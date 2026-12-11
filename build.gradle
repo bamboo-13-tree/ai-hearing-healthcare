@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+    id 'war'
+    id 'org.springframework.boot' version '4.1.2'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'kim.boot'
+version = '0.0.1-SNAPSHOT'
+description = 'hearinghealthcare'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Spring MVC 및 REST API
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+
+    // Spring Data JPA
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+    // 로그인 및 권한 관리
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    // 입력값 유효성 검사
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // Oracle JDBC
+    runtimeOnly 'com.oracle.database.jdbc:ojdbc17'
+
+    // 외부 Tomcat 배포
+    providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat-runtime'
+
+    // 테스트
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
