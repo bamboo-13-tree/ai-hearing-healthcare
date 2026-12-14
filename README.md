@@ -1,0 +1,87 @@
+# AI 기반 보청기 헬스케어 통합 관리 시스템
+
+보청기 사용자, 기기, 사용 이력, 청력검사 및 고객지원 정보를 통합 관리하는 웹 애플리케이션입니다. Spring Boot와 Oracle을 기반으로 CRUD 기능을 구현하고, 이후 로컬 LLM 기반 AI Agent와 머신러닝 분석 기능을 연동합니다.
+
+## 1. 개발 환경
+
+| 구분 | 기술 및 버전 |
+| --- | --- |
+| 운영체제 | Windows 10 Pro 22H2 |
+| Java | JDK 21 |
+| Backend | Spring Boot 4.1.2, Spring Data JPA |
+| Database | Oracle Database 26ai |
+| Frontend | React, Vite |
+| Python API | FastAPI 0.165.0, Uvicorn 0.55.0 |
+| Local LLM | Ollama 0.40.21, gemma3:4b |
+| Machine Learning | NumPy 2.5.5, scikit-learn 1.9.1, SciPy 1.18.1, Joblib 1.6.0 |
+| Build / Version Control | Gradle Wrapper, Git, GitHub |
+
+위 버전은 확정된 개발 환경 기준이며, 모든 기능의 구현 및 연동이 완료되었다는 의미는 아닙니다.
+
+## 2. 주요 기능 (개발 예정 포함)
+
+| 구분 | 기능 |
+| --- | --- |
+| 회원 관리 | 회원가입, 로그인, 권한 관리, 계정 관리 |
+| 보청기 관리 | 제품, 등록 기기, 설정, 사용 기록, 상태 기록 관리 |
+| 청력 관리 | 청력검사 및 검사 결과 관리 |
+| 고객지원 | 사용자 피드백, 공지사항, FAQ, 문의 및 답변, 회사 정보 |
+| AI Agent | 로컬 LLM을 이용한 사용자 데이터 조회 및 안내 |
+| 지도학습 | 소음 환경 분류, 청력 변화 예측, 보청기 설정 추천, 보청기 이상 감지 |
+| 비지도학습 | 청력 변화 패턴 탐색, 사용자 생활환경 분석, 비정상 사용 패턴 감지 |
+
+일반 만족도 기반 추천, 강화학습, 보청기 자동 제어, 의료적 진단 및 외부 청력검사 결과 자동 수집은 개발 범위에서 제외합니다.
+
+## 3. 프로젝트 구조
+
+```text
+hearinghealthcare/
+├── src/main/java/kim/boot/hearinghealthcare/  # Java MVC 백엔드
+├── src/main/resources/                      # 애플리케이션 설정
+├── src/main/react/                          # React 프론트엔드
+├── python/                                  # FastAPI, AI Agent, ML
+├── database/                                # Oracle 스키마 및 초기 데이터 SQL
+├── data/                                    # 데이터 관련 경로
+├── docs/                                    # 설계 문서
+├── README.md
+├── AGENTS.md
+└── PROGRESS.md
+```
+
+단일 Git 저장소 안에서 백엔드, 프론트엔드 및 Python 기능을 관리합니다. Java는 Controller → Service → Repository의 단방향 MVC 구조를 사용하며, Python에서 Oracle에 직접 접속하지 않습니다.
+
+## 4. 데이터베이스
+
+- 테이블 16개, 컬럼 152개, IDENTITY 16개, View 0개
+- 명시적 제약조건 104개: PK 16개, FK 23개, UNIQUE 7개, CHECK 58개
+- [ERD](docs/ERD.md) / [DDL](database/schema.sql) / [초기 데이터 SQL](database/data.sql)
+- 현재 확정된 초기 데이터가 없어 `data.sql`에는 실행 SQL이 없습니다.
+
+## 5. 실행 환경
+
+| 구성 | 포트 |
+| --- | ---: |
+| Spring Boot | 8088 |
+| React / Vite | 5174 |
+| FastAPI | 8000 |
+| Ollama | 11434 |
+
+Oracle 접속 설정은 `src/main/resources/application.properties`와 해당 환경변수를 기준으로 합니다. 실제 비밀번호 및 비밀값은 Git에 등록하지 않습니다.
+
+Oracle 스키마가 구축된 환경에서 PowerShell로 Spring Boot를 실행할 수 있습니다.
+
+```powershell
+.\gradlew.bat bootRun
+```
+
+React, FastAPI, Ollama 및 머신러닝의 통합 실행 절차는 해당 기능을 구현하고 실제로 검증한 후 갱신합니다.
+
+## 6. 개발 순서 및 현재 상태
+
+초기 개발환경 구축 및 Oracle 데이터베이스 구축·Spring Boot 연결 확인을 완료했습니다.
+
+이후 개발 순서는 CRUD → 로그인·권한 → AI Agent → 지도학습(4개) → 비지도학습(3개) → 통합 검증입니다. 다음 구현 대상은 Entity 및 Repository입니다.
+
+상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
+
+AI Agent 및 머신러닝 결과는 교육·참고용이며 의료적 진단이나 전문적인 청력검사를 대체하지 않습니다.
