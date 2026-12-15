@@ -1,4 +1,19 @@
 package kim.boot.hearinghealthcare.repository;
 
-public interface NoticeRepository {
+import java.util.List;
+import java.util.Optional;
+
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+
+import kim.boot.hearinghealthcare.entity.Notice;
+
+public interface NoticeRepository extends JpaRepository<Notice, Long> {
+
+    List<Notice> findByStatusOrderByCreatedAtDesc(String status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Notice> findLockedByNoticeId(Long noticeId);
 }

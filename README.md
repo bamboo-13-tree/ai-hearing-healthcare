@@ -78,9 +78,11 @@ React, FastAPI, Ollama 및 머신러닝의 통합 실행 절차는 해당 기능
 
 ## 6. 개발 순서 및 현재 상태
 
-초기 개발환경 구축 및 Oracle 데이터베이스 구축·Spring Boot 연결 확인을 완료했습니다.
+초기 개발환경과 Oracle 데이터베이스 구축·Spring Boot 연동을 완료했습니다. Entity 16개와 영속 필드 152개 매핑, Repository 16개와 Query Method 52개(일반 38개, 비관적 잠금 14개)의 구현 및 실제 Oracle 검증도 완료했습니다.
 
-이후 개발 순서는 CRUD → 로그인·권한 → AI Agent → 지도학습(4개) → 비지도학습(3개) → 통합 검증입니다. 다음 구현 대상은 Entity 및 Repository입니다.
+JPA 매핑·Repository Bean 통합 테스트 5개와 실제 Repository 통합 테스트 4개는 서로 다른 시점에 개별 실행하여 모두 통과했습니다. Entity 16개 CRUD, Query Method 52개 실행, 잠금 메서드 14개 호출 및 대표 잠금 경쟁 사례의 Commit/Rollback 동작을 검증했습니다. 테스트용 Oracle 스키마 삭제와 개발용 DB 최종 보호 확인도 완료했습니다.
+
+현재는 COMMIT-004 GitHub 반영을 준비하고 있습니다. 이후 개발 순서는 CRUD → 로그인·권한 → AI Agent → 지도학습(4개) → 비지도학습(3개) → 통합 검증이며, 다음 구현 대상은 4단계 CRUD 업무 기능입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 
