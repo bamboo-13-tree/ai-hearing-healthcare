@@ -47,5 +47,20 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    maxParallelForks = 1
+    mustRunAfter 'initialSchemaTest'
+    useJUnitPlatform {
+        excludeTags 'initial-schema'
+    }
+}
+
+tasks.register('initialSchemaTest', Test) {
+    description = 'Runs checks that require a newly created test-only Oracle schema.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    maxParallelForks = 1
+    useJUnitPlatform {
+        includeTags 'initial-schema'
+    }
 }

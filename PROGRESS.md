@@ -11,8 +11,8 @@
 | 1 | 초기 개발환경 및 프로젝트 구조 구축 | 완료 |
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
-| 3 | Entity 및 Repository 구현 | 완료 (3-1~3-12, COMMIT-004 반영 전) |
-| 후속 | Service, Controller, DTO 및 CRUD 검증 | 예정 |
+| 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-2-2 완료) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
@@ -93,10 +93,11 @@
 | COMMIT-001 | chore: 보청기 헬스케어 프로젝트 초기 개발환경 구축 | `42a93e6ecc1cb9bd900d4c719a70f11f5afe8891` | Push 확인 |
 | COMMIT-002 | feat: Oracle 데이터베이스 구축 및 Spring Boot 연동 | `425e5ac3089f9e915e246911b0bb2bc0a313f3a8` | Push 확인 |
 | COMMIT-003 | docs: 프로젝트 개발 지침 및 진행 기록 작성 | `e7840728d40f8e71835bad8f2b8db5b48738af1c` | Push 확인, `main`과 `origin/main` 일치 |
+| COMMIT-004 | feat: Entity 및 Repository 구현 | `e1ddf72d9125291bab2902862a93f5e033a39b3f` | Push 확인, `main`과 `origin/main` 일치 |
 
 2026-12-14 COMMIT-002 반영 직후 확인: `main`과 `origin/main`이 동일 SHA를 가리켰으며 커밋 2개, 추적 파일 97개, working tree clean, 미반영 커밋 0개였다. 이는 문서 추가 이전 상태이다.
 
-COMMIT-003은 실제 Git 이력과 원격 추적 상태로 반영을 확인하였다. 현재 HEAD는 `e7840728d40f8e71835bad8f2b8db5b48738af1c`이며 작업 브랜치는 `main`이다.
+COMMIT-003과 COMMIT-004는 실제 Git 이력과 원격 추적 상태로 반영을 확인하였다. 현재 기준 HEAD는 `e1ddf72d9125291bab2902862a93f5e033a39b3f`이며 작업 브랜치는 `main`이다.
 
 ## 5. 2026-12-15 — Entity 및 Repository 구현 결과
 
@@ -245,7 +246,7 @@ class RepositoryExecutionIntegrationTests {
 
 ### 8.1 재현 전제와 순서
 
-현재 `HEARINGHEALTHCARE_TEST` 사용자는 삭제되어 두 통합 테스트를 즉시 재실행할 수 없다. 재현 시 SYS/FREEPDB1 확인 → 테스트 계정 존재 여부 확인 → 개발 DB 보호 기준 확보 → CREATE SESSION/TABLE/SEQUENCE와 USERS 500M quota만 부여 → 확정 `schema.sql` 적용 → 337개 구조 비교 → 데이터 0건/IDENTITY 초기 상태 확인 → 3-8 실행 → 결과 보존 → 3-9 실행 → 데이터 정리 확인 → 접속 종료 → 테스트 사용자 삭제 → 개발 DB 보호 재검증 순서를 지킨다. 실제 비밀번호는 기록하지 않고 `HEARING_TEST_DB_PASSWORD`로만 전달한다. 3-8은 초기 IDENTITY 상태를 검사하므로 3-9보다 먼저 실행해야 한다.
+`HEARINGHEALTHCARE_TEST`는 4-2-2에서 재구축되어 4단계 최종 검증까지 유지한다. 현재는 실제 테스트 INSERT로 초기 IDENTITY 상태를 벗어났으므로 `initialSchemaTest`를 다시 실행하지 않는다. 신규 스키마를 다시 구축해야 하는 경우에만 SYS/FREEPDB1 확인 → 개발 DB 보호 기준 확보 → CREATE SESSION/TABLE/SEQUENCE와 USERS 500M quota 부여 → 확정 `schema.sql` 적용 → 337개 구조 비교 → 데이터 0건/IDENTITY 초기 상태 확인 → initialSchemaTest 실행 → 결과 보존 → 일반 test 실행 순서를 지킨다. 실제 비밀번호는 기록하지 않고 `HEARING_TEST_DB_PASSWORD`로만 전달한다.
 
 ```powershell
 $securePassword = Read-Host "HEARINGHEALTHCARE_TEST password" -AsSecureString
@@ -269,7 +270,7 @@ finally {
 
 ### 8.2 전체 Gradle test 안전성
 
-`HearinghealthcareApplicationTests`는 `@SpringBootTest`만 사용하고 테스트 전용 속성을 제공하지 않아 main `application.properties`의 개발용 사용자 `HEARINGHEALTHCARE`와 `HEARING_DB_PASSWORD`를 사용한다. `ddl-auto=validate`, `spring.sql.init.mode=never`라 contextLoads 자체의 DDL/DML은 확인되지 않았지만 개발 DB 접속이 발생할 수 있다. 두 통합 테스트는 고정된 테스트 사용자와 환경변수 누락 차단 장치가 있으나 현재 테스트 스키마가 삭제돼 실패한다. 또한 3-8은 초기 상태를 전제로 하므로 전체 test의 클래스 실행 순서에 의존해서는 안 된다. 따라서 현재 `gradlew test`와 `gradlew build`는 안전한 재현 명령으로 사용하지 않는다. 향후 별도 테스트 프로필 또는 초기 context 테스트의 안전한 DataSource 분리가 필요하며 수정에는 사용자 승인이 필요하다.
+4-1에서 `HearinghealthcareApplicationTests`가 main DataSource를 상속해 개발 DB에 접속할 수 있는 구성 위험을 확인했다. 실제 개발 DB 접속 사고가 발생한 것으로 기록하지 않는다. 4-2-1에서 세 테스트 클래스 모두 URL과 사용자를 `HEARINGHEALTHCARE_TEST`로 고정하고 `HEARING_TEST_DB_PASSWORD`가 없으면 실행을 차단하도록 개선했다. 초기 데이터 0건과 LAST_NUMBER=1 검증은 `@Tag("initial-schema")`로 분리했으며 일반 `test`와 `build`에서는 제외한다. 두 Task를 함께 지정하면 `initialSchemaTest`가 먼저 실행되고 각 Test Task의 `maxParallelForks`는 1이다.
 
 ## 9. 3-12 최종 검토 및 COMMIT-004 준비
 
@@ -288,7 +289,7 @@ finally {
 - 이번 3-11~3-12에서는 Oracle 접속, DDL/DML, 통합 테스트, 전체 test/build를 실행하지 않는다.
 - 별도 DB 제약조건 거부·허용 3건과 PK 범위 직접 위반 16건은 기존 기록대로 BLOCKED/NOT TESTED이다.
 - CRUD API 입력 검증·소유권·업무 트랜잭션, 로그인·권한, AI Agent, 지도/비지도학습 및 전체 통합은 아직 구현·검증하지 않았다.
-- COMMIT-004는 아직 Add/Commit/Push하지 않았다. 추천 메시지는 `feat: Entity 및 Repository 구현`이다.
+- COMMIT-004는 `e1ddf72d9125291bab2902862a93f5e033a39b3f`로 Commit·Push 완료했다.
 
 ### 9.3 DB 비접속 컴파일 및 빌드 검증
 
@@ -302,9 +303,56 @@ finally {
 
 `assemble`은 기존 `build/libs` 산출물을 확인·유지했으며 테스트와 Oracle 접속은 실행하지 않았다. Gradle의 configuration cache 권고 외 컴파일·조립 오류나 경고는 없었다. 컴파일 성공은 향후 CRUD 업무 기능 검증을 의미하지 않는다.
 
-## 10. 다음 작업
+## 10. 2026-12-15 — 4-1 및 4-2 테스트 안전성
 
-1. 3-13에서 사용자가 COMMIT-004 대상 36개 파일(Entity 16, Repository 16, 통합 테스트 2, PROGRESS.md 1, README.md 1)을 명시적으로 검토·스테이징한다.
-2. 민감정보와 제외 파일을 재확인한 뒤 `feat: Entity 및 Repository 구현`으로 Commit/Push한다.
-3. Commit 후 `git status`, 로컬·원격 SHA와 GitHub 반영을 확인한다.
-4. COMMIT-004 반영이 끝난 뒤에만 4단계 CRUD 업무 기능 구현으로 진행한다.
+### 10.1 4-1 정적 검토
+
+- Controller 16, Service 17, common 7, security 2는 기본 구조이고 DTO Java 파일과 CRUD 전용 테스트는 아직 없다.
+- 기존 contextLoads의 개발용 DB 접속 가능성, 초기 IDENTITY 검증과 반복 CRUD 테스트의 순서 의존성을 확인했다.
+- ActorContext를 사용하지 않고 서버에서 확인한 `Long` 회원 ID를 Service에 전달하는 계약, PasswordEncoder 최소 선행, 업무별 DTO 패키지와 4-1~4-20 순서를 사용자 승인으로 확정했다.
+
+### 10.2 4-2-1 구현
+
+- `HearinghealthcareApplicationTests`: `@DynamicPropertySource`, 테스트 URL·사용자 고정, 비밀번호 환경변수 누락 차단, USER/CURRENT_SCHEMA/FREEPDB1 확인.
+- `JpaRepositoryMappingIntegrationTests`: 초기 전용 `keepsTestSchemaEmptyAndIdentityMetadataUnconsumed`에 `@Tag("initial-schema")` 적용, 반복 가능한 `verifiesRepeatableTestSchemaAndIdentityConfiguration` 추가. 기존 Assertion은 제거하지 않았다.
+- `build.gradle`: 일반 test에서 초기 태그 제외, `initialSchemaTest` 등록, 두 Task `maxParallelForks=1`, 함께 실행할 때 초기 Task 우선, build에 초기 Task 자동 포함 없음.
+- `RepositoryExecutionIntegrationTests`와 BigDecimal, 잠금, Rollback, 데이터 정리 코드는 변경하지 않았다. 신규 의존성도 추가하지 않았다.
+- `compileTestJava`, `tasks --all`, `test/initialSchemaTest/build --dry-run`, `assemble` 및 순서 보완 dry-run 5개는 모두 종료 코드 0이었다.
+
+### 10.3 4-2-2 테스트 스키마 및 실제 검증
+
+사용자가 SQL Developer에서 `HEARINGHEALTHCARE_TEST`를 재구축했다. 권한은 CREATE SESSION/TABLE/SEQUENCE, ADMIN_OPTION 없음, 별도 ROLE 없음, USERS quota 500M이다. 확정 schema.sql을 적용해 TABLE 16, INDEX 34, LOB 11, SEQUENCE 16, 합계 77개 객체를 생성했다. 개발·테스트 DB 구조 비교는 TABLE 16, COLUMN 152, CONSTRAINT 104, KEY_COLUMN 49, IDENTITY 16으로 337/337 PASS였고 길이 위험과 교차 스키마 FK는 0이었다.
+
+| 실행 | 결과 | 테스트 | 성공/실패/스킵 | 사용자 전달 테스트 시간 | Gradle 시간 |
+| --- | --- | ---: | --- | ---: | ---: |
+| initialSchemaTest | BUILD SUCCESSFUL, exit 0 | 1 | 1/0/0 | 7.223초 | 16초 |
+| 일반 test 최초 | BUILD SUCCESSFUL, exit 0 | 10 | 10/0/0 | 10.221초 | 19초 |
+| 일반 test 반복 | BUILD SUCCESSFUL, exit 0 | 10 | 10/0/0 | 9.641초 | 18초 |
+| 전체 build | BUILD SUCCESSFUL, exit 0 | 10 | 10/0/0 | 9.826초 | 21초 |
+
+현재 로컬 XML에서도 initialSchemaTest 1/1과 최종 build의 HearinghealthcareApplicationTests 1, JpaRepositoryMappingIntegrationTests 5, RepositoryExecutionIntegrationTests 4가 모두 실패·오류·스킵 0임을 확인했다. XML 클래스 시간은 초기 6.160초, 최종 일반 세 클래스 합계 8.831초이며 위 표의 사용자 전달 전체 테스트 시간과 구분한다. 서로 다른 테스트 메서드는 11개이고 반복 실행을 포함한 누적 성공 횟수는 31회이지 서로 다른 테스트 31개가 아니다.
+
+전체 build에서 8개 Task가 실행됐고 `plain.jar` 53,877 bytes, `plain.war` 52,810,586 bytes, 실행 WAR 63,354,424 bytes를 생성했다. 산출물의 실제 배포·실행은 NOT TESTED이다.
+
+최종 데이터는 양쪽 스키마 모두 0건이고 제약조건 104개 ENABLED/VALIDATED이다. 개발 DB LAST_NUMBER는 모두 1, 테스트 DB는 MEMBERS 41과 나머지 15개 21이며 정상적인 테스트 INSERT 결과로 유지하고 초기화하지 않는다. 테스트 스키마는 4단계 종료까지 유지한다.
+
+### 10.4 어노테이션과 미검증
+
+- 신규 `@Tag`: `org.junit.jupiter.api.Tag`, 1회, 초기 스키마 검증 분류. 태그 자체는 실행 순서를 보장하지 않아 Gradle includeTags/excludeTags와 순서 설정을 함께 사용한다.
+- `@DynamicPropertySource`는 contextLoads에 추가되어 프로젝트 전체 3회, `@Autowired`는 DataSource 필드에 추가되어 전체 23회이다.
+- 단일 CHECK 독립 검증 3건 BLOCKED, PK 범위 직접 위반 16건 NOT TESTED, 비밀번호 미설정 차단 별도 실행 NOT TESTED, 빌드 산출물 배포·실행 NOT TESTED를 유지한다.
+
+## 11. 사용자 승인 및 4단계 계약
+
+- 4단계 동안 테스트 스키마 유지, Rollback 우선, 자신이 생성한 Commit 데이터만 정리, IDENTITY 증가 허용 및 초기화 금지.
+- ActorContext 금지, 서버 확인 `Long` 회원 ID 전달, Service에서 회원·ROLE·소유권 검증, 실제 인증은 5단계.
+- 회원 업무에 필요한 PasswordEncoder Bean과 해시만 4단계에서 최소 선행.
+- DTO 업무별 패키지 14개와 JsonNode PATCH 계약 적용.
+- CRUD 순서는 4-3 Product부터 4-20 기록 정리까지 AGENTS.md 8장의 확정 순서를 따른다.
+
+## 12. COMMIT-005 준비 및 다음 작업
+
+- COMMIT-005는 아직 Add/Commit/Push하지 않았다.
+- 대상: `build.gradle`, `HearinghealthcareApplicationTests.java`, `JpaRepositoryMappingIntegrationTests.java`, `AGENTS.md`, `PROGRESS.md`, `README.md`의 6개 수정 파일.
+- 추천 메시지: `test: 테스트용 DB 연결 보호 및 초기 스키마 검증 분리`.
+- COMMIT-005 반영과 로컬·원격 SHA 확인 후 다음 작업은 4-2-3 `ApiErrorResponse` 및 공통 예외 처리 구현이다.

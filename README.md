@@ -82,8 +82,18 @@ React, FastAPI, Ollama 및 머신러닝의 통합 실행 절차는 해당 기능
 
 JPA 매핑·Repository Bean 통합 테스트 5개와 실제 Repository 통합 테스트 4개는 서로 다른 시점에 개별 실행하여 모두 통과했습니다. Entity 16개 CRUD, Query Method 52개 실행, 잠금 메서드 14개 호출 및 대표 잠금 경쟁 사례의 Commit/Rollback 동작을 검증했습니다. 테스트용 Oracle 스키마 삭제와 개발용 DB 최종 보호 확인도 완료했습니다.
 
-현재는 COMMIT-004 GitHub 반영을 준비하고 있습니다. 이후 개발 순서는 CRUD → 로그인·권한 → AI Agent → 지도학습(4개) → 비지도학습(3개) → 통합 검증이며, 다음 구현 대상은 4단계 CRUD 업무 기능입니다.
+COMMIT-004 GitHub 반영을 완료했고 현재 4단계 CRUD의 공통 처리와 테스트 안전성을 개발하고 있습니다. 테스트용 Oracle 연결 보호, 초기 스키마 검증 분리 및 반복 실행 가능한 일반 테스트 구성을 완료했으며, 다음 구현 대상은 4-2-3 `ApiErrorResponse`와 공통 예외 처리입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 
 AI Agent 및 머신러닝 결과는 교육·참고용이며 의료적 진단이나 전문적인 청력검사를 대체하지 않습니다.
+
+## 7. 테스트용 Oracle 실행 기준
+
+Oracle 통합 테스트는 개발용 사용자가 아닌 `HEARINGHEALTHCARE_TEST`만 사용하며 비밀번호는 `HEARING_TEST_DB_PASSWORD` 환경변수로 전달합니다. 환경변수가 없으면 테스트는 개발 DB로 대체하지 않고 중단됩니다.
+
+- `initialSchemaTest`: 신규 테스트 스키마 구축 직후 데이터 0건과 초기 IDENTITY를 1회 검증합니다.
+- `test`: 초기 상태 태그를 제외한 반복 가능한 일반 테스트 10개를 실행합니다.
+- `build`: 일반 테스트 10개를 포함하지만 초기 스키마 테스트는 자동 실행하지 않습니다.
+
+현재 테스트 스키마는 실제 CRUD·잠금 테스트로 IDENTITY가 증가했으므로 `initialSchemaTest`를 다시 실행하면 안 됩니다. 실제 검증에서는 초기 테스트 1/1, 일반 테스트 10/10, 반복 일반 테스트 10/10, 전체 build 테스트 10/10이 모두 성공했고 테스트 데이터는 0건으로 정리됐습니다. 테스트 스키마는 4단계 최종 검증까지 유지합니다.

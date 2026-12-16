@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -252,6 +253,30 @@ class JpaRepositoryMappingIntegrationTests {
     }
 
     @Test
+    void verifiesRepeatableTestSchemaAndIdentityConfiguration() throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            assertEquals(16, querySingleInt(connection,
+                    "SELECT COUNT(*) FROM USER_TABLES"));
+            assertEquals(16, querySingleInt(connection,
+                    "SELECT COUNT(*) FROM USER_TAB_IDENTITY_COLS"));
+            assertEquals(16, querySingleInt(connection, """
+                    SELECT COUNT(*)
+                    FROM USER_TAB_IDENTITY_COLS I
+                    JOIN USER_SEQUENCES S
+                      ON S.SEQUENCE_NAME = I.SEQUENCE_NAME
+                    """));
+            assertEquals(0, querySingleInt(connection, """
+                    SELECT COUNT(*)
+                    FROM USER_TAB_IDENTITY_COLS I
+                    JOIN USER_SEQUENCES S
+                      ON S.SEQUENCE_NAME = I.SEQUENCE_NAME
+                    WHERE S.CACHE_SIZE <> 20
+                    """));
+        }
+    }
+
+    @Test
+    @Tag("initial-schema")
     void keepsTestSchemaEmptyAndIdentityMetadataUnconsumed() throws SQLException {
         try (Connection connection = dataSource.getConnection()) {
             assertEquals(16, querySingleInt(connection,

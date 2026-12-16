@@ -71,3 +71,14 @@
 - 개발 진행, 실제 검증, 미완료 항목 및 다음 작업은 `PROGRESS.md`에 기록한다. 기능과 실행 안내가 변경되면 `README.md`도 갱신한다.
 - 완료 보고에는 실제 수정 파일, 변경 내용과 이유, 실행한 검증 및 결과, 미실행·차단 항목, Git 상태와 후속 작업을 포함한다.
 - 현재 단계가 끝나지 않았더라도 다음 단계로 임의 진입하지 않는다.
+
+## 8. 4단계 CRUD 추가 확정 지침
+
+- 4단계 동안 테스트 전용 Oracle 사용자 `HEARINGHEALTHCARE_TEST`를 유지하고 확정 `schema.sql`만 적용한다. 실제 비밀번호는 `HEARING_TEST_DB_PASSWORD`로만 전달하며 개발용 DB로 대체하지 않는다.
+- 신규 스키마 직후 `initialSchemaTest`를 먼저 실행하고, 일반 `test`와 `build`에서는 `initial-schema` 태그를 제외한다. 테스트용 IDENTITY 증가는 허용하되 연속 번호를 가정하거나 시퀀스를 초기화하지 않는다.
+- 일반 테스트는 Rollback을 우선하고 Commit이 필요한 테스트는 자신이 생성한 ID만 정리한다. 다른 테스트 데이터를 전체 삭제하지 않는다. 테스트 스키마는 4단계 최종 검증 후 삭제한다.
+- `ActorContext` 및 유사한 인증 문맥 클래스를 만들지 않는다. 서버에서 확인한 회원 ID를 `Long`으로 Service에 전달하고 Service에서 회원 존재, 실제 ROLE, 소유권과 업무 조건을 검증한다. JSON의 `member_id`와 `role`을 인증정보로 신뢰하지 않는다.
+- 4단계에서는 회원가입과 비밀번호 변경에 필요한 `PasswordEncoderFactories.createDelegatingPasswordEncoder()` Bean과 해시 처리만 선행할 수 있다. 로그인, SecurityFilterChain, HttpSession, CSRF와 세션 무효화 연동은 5단계에서 구현한다.
+- DTO는 `dto/member`, `product`, `hearingaid`, `setting`, `usage`, `status`, `hearingtest`, `feedback`, `notice`, `faq`, `company`, `inquiry`, `analysis`, `recommendation` 업무별 패키지로 구분한다. 필요한 CreateRequest, PatchRequest, Response만 만들고 Entity를 직접 반환하지 않는다. PATCH의 생략과 명시적 null은 JsonNode로 구분한다.
+- 확정 순서는 4-1 준비 → 4-2 공통 처리·테스트 안전성 → 4-3 Product → 4-4 Member 기본 → 4-5 HearingAid → 4-6 Setting → 4-7 UsageLog → 4-8 StatusLog → 4-9 HearingTest/Result → 4-10 Feedback → 4-11 Notice → 4-12 Faq → 4-13 CompanyInfo → 4-14 Inquiry/Answer → 4-15 분석 조회·삭제/추천 조회 → 4-16 Member 탈퇴 → 4-17 React → 4-18 CRUD 통합 검증 → 4-19 테스트 환경 정리 → 4-20 기록 정리이다.
+- 분석·추천 생성은 머신러닝 단계로 남기고 추천 직접 등록·수정·삭제 API는 만들지 않는다. React는 각 백엔드 기능 검증 후 순차 연결한다.
