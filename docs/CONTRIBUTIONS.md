@@ -27,3 +27,15 @@
 - **테스트(수행 주체 및 실제 결과):**
 - **학습 성과:**
 - **근거 및 관련 파일:**
+
+### 4-3 Product Oracle 통합 테스트
+
+- **작업 ID 및 날짜:** PRODUCT-ORACLE-001 / 2026-12-17
+- **직접 설계:** 사용자가 테스트 범위, 안전장치, 금지 범위와 완료 기준 승인
+- **직접 구현:** 기존 Product CRUD 운영 코드 및 프로젝트 구조는 사용자 작업 범위에 보존
+- **AI 지원 구현:** Codex가 ProductService Oracle 통합 테스트 파일과 관련 진행 문서를 작성
+- **직접 검토:** 사용자가 안전한 환경변수 전달 방식으로 Product 전용 테스트를 직접 실행
+- **오류 분석(주체별):** 과거 환경변수 부재 BLOCKED를 Codex가 확인했고, 사용자가 실행 조건을 충족해 해제
+- **테스트(수행 주체 및 실제 결과):** 사용자가 Oracle 통합 테스트 실행, BUILD SUCCESSFUL in 15s; Codex가 테스트 코드와 XML 4/4 PASS 대조
+- **학습 성과:** 사용자 확인 전 학습 완료로 기록하지 않음
+- **근거 및 관련 파일:** `ProductServiceOracleIntegrationTests.java`, `PROGRESS.md`, `docs/TEST_RESULTS.md`

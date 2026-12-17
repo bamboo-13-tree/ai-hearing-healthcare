@@ -28,3 +28,29 @@
 - **관련 기록 참조:**
 - **Git 반영 상태:**
 - **다음 작업:**
+
+### ProductService Oracle 통합 테스트 코드 작성
+
+- **작업일:** 2026-12-17
+- **개발 단계:** 4-3 Product CRUD
+- **작업 목적 및 승인 범위:** 운영 코드를 변경하지 않고 실제 Service→Repository→테스트 Oracle 검증용 테스트만 추가
+- **실제 수행 작업:** Product CRUD, 권한, 정확 중복, 참조 삭제 거부, 잠금 경로, rollback·fixture 잔존 확인 시나리오 작성
+- **변경 파일:** `src/test/java/kim/boot/hearinghealthcare/ProductServiceOracleIntegrationTests.java`
+- **실행 명령 및 결과:** `gradlew.bat --no-daemon compileJava compileTestJava` — exit 0, BUILD SUCCESSFUL in 33s
+- **미완료·차단 사항:** 환경변수 미설정과 BCrypt 설정 충돌로 실제 Oracle 테스트 BLOCKED
+- **관련 기록 참조:** `PROGRESS.md` 22장, `docs/TEST_RESULTS.md`
+- **Git 반영 상태:** 미반영
+- **다음 작업:** 대체 해시 정책 승인 및 안전한 실행 조건 확인 후 Product 전용 테스트 실행
+
+### ProductService Oracle 통합 테스트 실제 실행 확인
+
+- **작업일:** 2026-12-17
+- **개발 단계:** 4-3 Product CRUD 최종 확인
+- **작업 목적 및 승인 범위:** 기존 테스트 코드와 사용자 실제 실행 결과를 대조하고 4-3 완료 여부 확정
+- **실제 수행 작업:** 테스트 소스 assertion 26개 요구사항 대조, Gradle XML 4/4 PASS 확인, 관련 문서 후속 갱신
+- **변경 파일:** Java 코드 변경 없음; 진행·테스트·분석 관련 문서 갱신
+- **실행 명령 및 결과:** 사용자가 Product 전용 테스트 실행 — BUILD SUCCESSFUL in 15s; XML tests=4, failures=0, errors=0, skipped=0
+- **미완료·차단 사항:** 실제 인증 세션 기반 HTTP는 로그인 단계 선행으로 BLOCKED
+- **관련 기록 참조:** `PROGRESS.md` 23장, `docs/TEST_RESULTS.md`
+- **Git 반영 상태:** 미반영
+- **다음 작업:** COMMIT-008 사용자 반영 검토; 4-4는 별도 승인 전 시작하지 않음

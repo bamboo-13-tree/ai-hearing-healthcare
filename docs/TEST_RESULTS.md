@@ -31,3 +31,35 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기
 - **DB 변경·복구 및 확인:**
 - **발생 오류 참조:**
 - **미검증 범위 및 후속 작업:**
+
+### ProductService Oracle 통합 테스트 컴파일
+
+- **테스트 ID 및 날짜:** PRODUCT-ORACLE-COMPILE-001 / 2026-12-17
+- **개발 단계:** 4-3 Product CRUD
+- **검증 대상 및 목적:** 신규 ProductService Oracle 통합 테스트의 Java 컴파일
+- **코드 분석 또는 실제 실행:** 실제 Gradle 컴파일 실행
+- **환경 및 테스트 DB:** Java 21 / Oracle 접속 없음
+- **사전 조건:** 기존 working tree 보존, `initialSchemaTest` 실행 금지
+- **실행 명령·입력:** `gradlew.bat --no-daemon compileJava compileTestJava`
+- **기대 결과:** 운영·테스트 소스 컴파일 성공
+- **실제 결과 및 증거:** exit 0, BUILD SUCCESSFUL in 33s, `compileTestJava` 실행
+- **검증 상태:** 컴파일 PASS / Product Oracle 기능 BLOCKED
+- **DB 변경·복구 및 확인:** DB 접속·변경 0건, rollback·잔존 여부 NOT TESTED
+- **발생 오류 참조:** 없음
+- **미검증 범위 및 후속 작업:** 실제 CRUD·권한·잠금·rollback은 환경변수 및 BCrypt 정책 충돌 해소 후 실행
+
+### ProductService Oracle 통합 테스트 실제 실행
+
+- **테스트 ID 및 날짜:** PRODUCT-ORACLE-001 / 2026-12-17
+- **개발 단계:** 4-3 Product CRUD 최종 확인
+- **검증 대상 및 목적:** 실제 ProductService Bean→Repository→테스트 Oracle 업무 로직
+- **코드 분석 또는 실제 실행:** 사용자 실제 Gradle 실행 및 Codex의 테스트 소스·XML 대조
+- **환경 및 테스트 DB:** Java 21, Oracle FREEPDB1, HEARINGHEALTHCARE_TEST; 비밀번호는 프로세스 환경변수로만 전달 후 제거
+- **사전 조건:** `initialSchemaTest` 제외, 기존 테스트 스키마 사용
+- **실행 명령·입력:** `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.ProductServiceOracleIntegrationTests"`
+- **기대 결과:** 테스트 4개 성공, 실패·오류·스킵 없음
+- **실제 결과 및 증거:** BUILD SUCCESSFUL in 15s; XML tests=4, failures=0, errors=0, skipped=0, time=7.227s; HikariPool 정상 종료
+- **검증 상태:** PASS
+- **DB 변경·복구 및 확인:** 각 시나리오 rollback 실행 후 고유 Product/Member token 잔존 없음 assertion PASS
+- **발생 오류 참조:** 없음; 기존 ERR-037은 사용자 문서 반영 완료
+- **미검증 범위 및 후속 작업:** Product 전용 독립 트랜잭션 경쟁은 미실시; 실제 인증 HTTP는 로그인 단계 선행으로 BLOCKED
