@@ -82,7 +82,7 @@ React, FastAPI, Ollama 및 머신러닝의 통합 실행 절차는 해당 기능
 
 JPA 매핑·Repository Bean 통합 테스트 5개와 실제 Repository 통합 테스트 4개는 서로 다른 시점에 개별 실행하여 모두 통과했습니다. Entity 16개 CRUD, Query Method 52개 실행, 잠금 메서드 14개 호출 및 대표 잠금 경쟁 사례의 Commit/Rollback 동작을 검증했습니다. 테스트용 Oracle 스키마 삭제와 개발용 DB 최종 보호 확인도 완료했습니다.
 
-COMMIT-004 GitHub 반영을 완료했고 현재 4단계 CRUD의 공통 처리와 테스트 안전성을 개발하고 있습니다. 테스트용 Oracle 연결 보호, 초기 스키마 검증 분리 및 반복 실행 가능한 일반 테스트 구성을 완료했으며, 다음 구현 대상은 4-2-3 `ApiErrorResponse`와 공통 예외 처리입니다.
+COMMIT-008 GitHub 반영을 완료했으며 4-2 공통 처리와 4-3 Product CRUD 구현 및 Oracle 통합 검증까지 완료했습니다. ProductService Oracle 전용 통합 테스트 4개는 모두 PASS했고, 실제 ProductService Bean과 Repository를 통해 CRUD·권한·정확 중복·PATCH·Product 잠금 경로·참조 삭제 거부·flush·rollback·고유 fixture 잔존 없음을 확인했습니다. 실제 인증 세션과 CSRF를 포함한 실서버 HTTP 쓰기 검증은 로그인 단계 선행으로 아직 BLOCKED이며, 다음 CRUD 개발 대상은 4-4 Member CRUD입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 
@@ -97,3 +97,80 @@ Oracle 통합 테스트는 개발용 사용자가 아닌 `HEARINGHEALTHCARE_TEST
 - `build`: 일반 테스트 10개를 포함하지만 초기 스키마 테스트는 자동 실행하지 않습니다.
 
 현재 테스트 스키마는 실제 CRUD·잠금 테스트로 IDENTITY가 증가했으므로 `initialSchemaTest`를 다시 실행하면 안 됩니다. 실제 검증에서는 초기 테스트 1/1, 일반 테스트 10/10, 반복 일반 테스트 10/10, 전체 build 테스트 10/10이 모두 성공했고 테스트 데이터는 0건으로 정리됐습니다. 테스트 스키마는 4단계 최종 검증까지 유지합니다.
+
+## 8. 공통 오류 응답
+
+공통 오류 JSON은 `code`와 `message` 두 필드로 구성하며 원본 예외, SQL, 스택 트레이스, 접속정보 및 민감정보를 포함하지 않습니다. 405·415 등 업무 오류로 매핑되지 않는 프레임워크 응답은 HTTP 상태와 헤더를 유지하고 본문을 비워 둡니다.
+
+4-2-3 v2 보완 후 컴파일과 `assemble`은 각각 BUILD SUCCESSFUL로 확인했습니다. 4-2-9에서는 요청 매핑과 테스트 전용 DataSource가 준비되지 않아 실제 HTTP 응답 검증이 BLOCKED로 남았습니다.
+
+```json
+{
+  "code": "RESOURCE_NOT_FOUND",
+  "message": "요청한 데이터를 찾을 수 없습니다."
+}
+```
+
+개발계획서의 오류 코드 22개와 HTTP 상태 매핑은 정적 검토 및 컴파일을 완료했습니다. 실제 HTTP 요청별 오류 응답, 405·415 유지와 정상 응답 영향은 후속 공통 기능 통합 검증 대상입니다.
+
+## 9. JSON 처리 기준
+
+Spring Boot 4.1.2가 관리하는 Jackson Databind 3.1.7을 사용합니다. 외부 DTO는 snake_case, 알 수 없는 POJO 필드는 거부하며 숫자·문자열·Boolean 사이의 자동 변환과 실수의 정수 절삭을 허용하지 않습니다. JsonNode에서는 BigDecimal 정밀도와 후행 0, 명시적 null을 보존합니다.
+
+Mapper 직접 검증에서 `12.3400`과 `12.345` 보존, 정수 대상의 `12.0`·`1e2` 거부, 금지된 scalar 변환, null/누락 구분과 Map 키 유지가 통과했습니다. Product DTO의 Java 시간 직렬화와 PATCH 구분도 직접 검증했으며 Spring MVC HTTP 경로는 후속 재검증 대상입니다.
+
+## 10. 원본 JSON 입력 검증
+
+`JsonInputValidator`는 요청 객체의 허용 필드, 필수 여부와 nullable 계약을 호출부에서 전달받아 누락과 명시적 null을 구분합니다. 정수는 원본 JSON 정수만, 소수는 원본 JSON 숫자만 허용하며 변환 전에 범위와 자릿수를 검사합니다. 문자열 길이는 UTF-16 코드 유닛 수가 아닌 Unicode 코드 포인트 수를 사용합니다.
+
+외부 ID는 ASCII 십진 숫자 문자열과 1~`Long.MAX_VALUE` 범위를 검사합니다. 날짜는 `yyyy-MM-dd`, 시각은 오프셋 없는 ISO LocalDateTime과 입력 소수부 최대 6자리만 허용합니다. 자동 trim, 대소문자 변경, 반올림, 절삭, 기본값 입력 및 시간대 변환은 하지 않습니다.
+
+실제 Jackson 3.1.7 Mapper 직접 검증에서 미등록 필드, 누락/null, 자료형 교차 입력, 소수 자릿수와 음수 범위, ID 경계, 혼합 문자 길이, 윤년 및 시각 소수부·오프셋 사례가 모두 예상 결과와 HTTP 400 오류 코드로 확인됐습니다. Spring MVC HTTP 요청은 4-2-9에서 BLOCKED였고 DTO·PATCH의 최종 업무 조건은 4-3 Product CRUD에서 연결합니다.
+
+## 11. MVC 및 SPA 경로 기준
+
+개발 중에는 Vite `localhost:5174`가 `/api` 요청을 Spring Boot `localhost:8088`로 프록시합니다. 이 흐름을 위해 Spring MVC에 별도 CORS 허용이나 인증·CSRF 인터셉터를 추가하지 않습니다.
+
+현재 React는 라우터 없이 단일 화면만 렌더링하고, Gradle은 로컬 Vite `dist` 결과를 WAR 정적 리소스로 복사하지 않습니다. 현재 WAR에도 `index.html`과 assets가 포함되지 않으므로 계획서의 UI 경로를 `forward:/index.html`로 연결하지 않았습니다. `WebMvcConfig`는 기존 빈 상태를 유지합니다.
+
+React Router의 실제 허용 UI 경로와 WAR 패키징이 구현되면 해당 UI 경로만 명시적으로 포워딩합니다. `/api`, `/api/**`, `/error`, 실제 정적 리소스, 미등록 경로 및 전체 `/**`는 SPA 포워딩 대상에서 제외합니다. 외부 WAR Context Path와 Router basename/API base도 배포 연결 단계에서 함께 검증합니다.
+
+## 12. Product DTO 및 PATCH 입력
+
+Product 등록 입력은 제조사, 상품명, 모델명과 보청기 유형을 필수로 받습니다. 설명은 생략하거나 null로 지정할 수 있고, 상태를 생략하면 DTO가 생략 상태를 유지하여 후속 Service에서 `ACTIVE` 기본값을 적용할 수 있습니다. 서버 생성 ID와 시각 및 미등록 필드는 요청에서 거부합니다.
+
+PATCH DTO는 각 필드의 존재 여부를 값과 별도로 보존합니다. 따라서 빈 객체의 description 생략, `{"description":null}`의 값 제거, 문자열 지정의 값 변경을 구분합니다. non-null 필드의 명시적 null은 거부하고 status 생략 시 기본값을 자동 입력하지 않습니다.
+
+Product 응답은 9개 확정 필드만 제공하며 ID는 문자열, 생성·수정 시각은 `LocalDateTime`을 사용합니다. 직접 Mapper 검증 결과 snake_case 필드, nullable description 및 `2026-12-09T10:00:00`과 `2026-12-09T10:00:00.123456` 형식의 시각 직렬화가 통과했습니다. 실제 HTTP는 4-2-9에서 BLOCKED였으며 Oracle 저장, 수정 후 전체 업무 조건과 Entity 매핑은 4-3 검증 대상입니다.
+
+## 13. 비밀번호 해시 정책
+
+4-2-8에서 Spring Security Crypto 7.1.2의 `PasswordEncoderFactories.createDelegatingPasswordEncoder()`를 사용한 Encoder Bean과 BCrypt cost 10을 구현·검증했으나, 이후 최신 사용자 승인에 따라 해당 방식은 현재 사용 금지 상태입니다. 당시 구현·검증 이력은 PROGRESS.md에 보존합니다.
+
+현재는 BCrypt 직접 사용뿐 아니라 `DelegatingPasswordEncoder`의 기본 BCrypt를 포함한 간접 사용도 금지합니다. 비밀번호 최소 길이 15자는 유지하며 평문 비밀번호 저장은 금지합니다. 대체 비밀번호 해시 방식과 최대 비밀번호 입력 길이는 아직 확정하지 않았으므로 기존 BCrypt 기준 UTF-8 최대 72바이트를 현재 입력 제한으로 적용하지 않습니다.
+
+기존 `SecurityConfig.java`의 Encoder는 로그인·인증 관련 별도 승인 작업에서 교체해야 하며, 대체 해시 방식이 확정되기 전에는 해시 의존 기능을 확정 구현하지 않습니다. 이메일 인증 및 이메일 기반 비로그인 계정 복구는 현재 개발 범위에서 제외합니다. 실제 로그인, 세션, CSRF 및 비밀번호 변경 후 세션 무효화도 아직 구현·검증하지 않았습니다.
+
+## 14. 공통 기능 HTTP 검증 상태
+
+4-3에서 Product의 공개 조회와 관리자 등록·수정·삭제 요청 매핑을 추가했습니다. 일반 실행 설정은 개발 DB 사용자를 가리키고 테스트의 동적 DataSource 설정은 일반 WAR 기동에 적용되지 않습니다. 테스트 DB 비밀번호가 준비되지 않아 서버를 시작하지 않았습니다.
+
+Product 정상 응답, 대표 400 오류, 405·415 헤더와 예외 정보 미노출은 Security 필터와 DB를 제외한 standalone MockMvc에서 검증했습니다. 미등록 경로와 실제 Security·DataSource를 거친 실서버 HTTP는 아직 검증되지 않았습니다. 기존 Mapper, 입력 검증기, Product DTO·PATCH와 PasswordEncoder의 직접 검증 PASS도 실서버 결과와 구분합니다.
+
+현재 Boot WAR에는 최신 Java 클래스가 포함됐지만 `index.html`과 asset 파일은 없습니다. 정적 리소스 제공과 SPA 새로고침은 현재 적용 대상이 아닙니다. 실제 요청 매핑과 안전한 테스트 DataSource가 준비된 후 HTTP 항목을 다시 검증해야 하며, 공통 기능 전체가 HTTP 검증을 통과한 것으로 기록하지 않습니다.
+
+4-2 단계별 결과와 4-3 Product CRUD의 빌드·BLOCKED 상세 내용은 [PROGRESS.md](PROGRESS.md)를 참고합니다. 승인된 테스트용 DataSource와 신뢰 가능한 관리자 회원 ID 공급 경로가 준비되면 정상 응답, 대표 오류 JSON, 405·415 헤더와 오류 원문 미노출을 다시 확인합니다.
+
+## 15. Product CRUD 상태
+
+`/api/products`에 ACTIVE 상품 목록·상세와 관리자 등록·수정·삭제 Controller/Service를 구현했습니다. 외부 ID 문자열 검증, DTO 응답, 상태 기본값, PATCH 생략·null 구분, 수정·삭제 비관적 잠금, 보청기 참조 상품 삭제의 `RESOURCE_IN_USE` 처리를 적용했습니다. `compileJava compileTestJava`와 `assemble`은 현재 소스에서 통과했습니다.
+
+쓰기 요청은 서버가 검증한 회원 ID만 Service에 전달하고 회원 존재와 ADMIN 역할을 다시 확인합니다. 로그인 연동 전에는 이 값을 공급하는 신뢰 경로가 없으므로 관리자 HTTP 쓰기는 허용되지 않으며, 임시 관리자나 보안 완화는 적용하지 않았습니다.
+
+상품 정확 중복은 승인된 기존 `400 INVALID_VALUE`로 거부합니다. trim한 제조사·모델명으로 후보를 조회하고 제조사·모델명·상품명·보청기 유형이 모두 같을 때만 중복으로 판정하며, PATCH에서는 자기 ID를 제외합니다. 직접 검증에서 중복 등록·PATCH 거부, 저장 미호출, 거부된 PATCH의 엔티티 미변경과 이름·유형이 다른 후보의 허용을 확인했습니다. 복합 UNIQUE가 없으므로 DB 수준의 동시 중복 방지를 보장하지는 않습니다.
+
+초기 Product 검증에서는 테스트 DB 비밀번호가 미설정되어 Oracle 통합 검증이 BLOCKED였으나, 이후 승인된 방식으로 테스트 전용 환경변수를 전달하여 ProductService Oracle 전용 통합 테스트를 완료했습니다. 실제 인증 세션을 통한 관리자 HTTP 쓰기는 로그인 단계 선행으로 아직 BLOCKED이며 임시 관리자나 보안 완화는 적용하지 않습니다. 4-4 Member CRUD는 별도 작업으로 진행합니다.
+
+Oracle 없이 수행한 standalone MockMvc 검증에서는 Product 목록·상세 200, 문자열 ID와 9개 snake_case 필드, 없는 상품 404, 잘못된 ID와 JSON 400, 405 `Allow: POST, GET`, 415 `Accept: application/json`을 확인했습니다. 400·404 본문에는 예외·스택·SQL 정보가 없었고 405·415 본문은 비어 있었습니다. 이 검증은 실제 Controller·전역 예외 처리·Jackson 설정을 사용했지만 Service 조회 응답을 대역하고 Security 필터를 적용하지 않았으므로 실서버 인증·DB 결과와 구분합니다.
+
+ProductService Oracle 전용 통합 테스트 4개를 테스트 전용 `HEARINGHEALTHCARE_TEST`/`FREEPDB1`에서 실행해 모두 통과했습니다. 실제 ProductService Bean과 Repository를 통해 조회·등록·수정·삭제, 권한, 정확 중복, Product 잠금 경로, 참조 삭제 거부, flush, rollback 및 고유 fixture 잔존 없음을 확인했습니다. 과거 비밀번호 미설정 BLOCKED는 당시 이력으로 유지하되 이번 안전한 환경변수 전달 실행으로 해제됐습니다. 실제 인증 세션을 포함한 실서버 HTTP는 로그인 단계 선행으로 아직 BLOCKED입니다.
