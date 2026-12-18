@@ -761,3 +761,13 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - 비밀번호 최소 길이 15자 정책은 유지하지만, 대체 비밀번호 해시 방식과 최대 비밀번호 입력 길이는 아직 확정하지 않았다. 따라서 기존 BCrypt 기준 UTF-8 최대 72바이트를 현재 확정 입력 제한으로 적용하지 않는다.
 - 평문 비밀번호 저장은 금지하며, 이메일 인증 및 이메일 기반 비로그인 계정 복구는 현재 개발 범위에서 제외한다.
 - 기존 `SecurityConfig.java`의 Encoder 교체는 Product CRUD 범위에 포함하지 않으며 로그인·인증 관련 별도 승인 작업에서 처리한다.
+
+## 24. 2026-12-18 — Argon2id 의존성 및 실제 성능 검증
+
+- Spring Boot 4.1.2 BOM 로컬 POM에는 Bouncy Castle 관리 항목이 확인되지 않아 승인 후보 `org.bouncycastle:bcprov-jdk18on:1.87`을 명시적으로 추가했다. `dependencyInsight`에서 runtimeClasspath의 실제 선택 버전 1.87과 중복 없음, Java 21 variant 선택을 확인했다.
+- 운영 `SecurityConfig`는 변경하지 않았다. Spring Context와 Oracle을 기동하지 않는 `Argon2PasswordEncoderPerformanceTests`를 추가하여 후보 A(19,456 KiB/t2/p1), B(48,128 KiB/t1/p1), C(65,536 KiB/t3/p4)를 순차 검증했다.
+- 각 후보의 준비 실행은 encode·정상 matches·오류 matches 각각 20회, 본 측정은 각각 100회였다. 동시성 1·2·4는 각 100개 요청으로 측정했으며 요청 하나는 encode와 정상·오류 matches를 모두 수행했다.
+- Java 21, Spring Security Crypto 7.1.2, BC 1.87 조합에서 테스트 1개가 238.674초에 PASS했다. 세 후보 모두 Argon2id PHC, v=19, Salt 16바이트, Hash 32바이트, 설정값, 97자 문자열, Unicode·공백·대소문자 구분, 128 코드 포인트와 동시 실행을 통과했다.
+- 순차 평균 encode는 A 26.160ms, B 40.102ms, C 160.976ms였다. 동시 4개 혼합 요청 처리량은 A 24.841/s, B 12.084/s, C 4.556/s였고 C의 p99는 1,035.866ms였다. 후보 A가 이번 PC와 실행 조건에서 가장 빠르고 초기 1초 검토 목표 안에 있었지만 최종 운영 설정은 4-4-2-5 사용자 승인 전까지 미확정이다.
+- Oracle·Ollama는 기존 실행 상태를 유지했고 별도 시작·종료하지 않았다. Oracle 접속·DB 변경은 없었다. 기존 Oracle 테스트는 환경변수와 DB 접속을 요구하므로 재실행하지 않았으며, `build -x test`는 32초에 PASS했다.
+- 다음 단계는 4-4-2-5 비밀번호 정책과 Argon2id 최종 설정 확정이다. `SecurityConfig` 교체와 Member CRUD에는 진입하지 않는다.

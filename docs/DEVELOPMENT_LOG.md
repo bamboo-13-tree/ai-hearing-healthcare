@@ -54,3 +54,16 @@
 - **관련 기록 참조:** `PROGRESS.md` 23장, `docs/TEST_RESULTS.md`
 - **Git 반영 상태:** 미반영
 - **다음 작업:** COMMIT-008 사용자 반영 검토; 4-4는 별도 승인 전 시작하지 않음
+
+### Bouncy Castle 의존성 추가 및 Argon2id 성능 검증
+
+- **작업일:** 2026-12-18
+- **개발 단계:** 4-4-2-4
+- **작업 목적 및 승인 범위:** BC 의존성 추가, 운영 코드와 분리된 Argon2id 기능·성능 검증, 승인 문서의 중간 결과 기록
+- **실제 수행 작업:** `bcprov-jdk18on:1.87` 선택 확인, 후보 A·B·C의 PHC·Salt·Hash·Unicode 기능 검증, 순차 100회 및 동시 1·2·4 수준 측정
+- **변경 파일:** `build.gradle`, `Argon2PasswordEncoderPerformanceTests.java`, 진행·검증·성능·기여도 문서
+- **실행 명령 및 결과:** `dependencyInsight` 1분 10초 PASS, `compileTestJava` 32초 PASS, 전용 테스트 4분 7초 PASS, `build -x test` 32초 PASS
+- **미완료·차단 사항:** 최종 설정·Unicode 정규화·운영 Encoder 미확정; Oracle 저장과 HTTP 인증 NOT TESTED
+- **관련 기록 참조:** `PROGRESS.md` 24장, `docs/TEST_RESULTS.md`, `docs/PERFORMANCE.md`
+- **Git 반영 상태:** 미반영
+- **다음 작업:** 사용자 승인 후 4-4-2-5에서 최종 정책과 설정 확정

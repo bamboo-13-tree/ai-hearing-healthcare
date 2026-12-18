@@ -39,3 +39,15 @@
 - **테스트(수행 주체 및 실제 결과):** 사용자가 Oracle 통합 테스트 실행, BUILD SUCCESSFUL in 15s; Codex가 테스트 코드와 XML 4/4 PASS 대조
 - **학습 성과:** 사용자 확인 전 학습 완료로 기록하지 않음
 - **근거 및 관련 파일:** `ProductServiceOracleIntegrationTests.java`, `PROGRESS.md`, `docs/TEST_RESULTS.md`
+
+### 4-4-2-4 Argon2id 실제 성능 검증
+
+- **작업 ID 및 날짜:** ARGON2-PERF-001 / 2026-12-18
+- **직접 설계:** 사용자가 Argon2id·BC 도입 방향, 세 설정 후보, 반복·동시성·입력 검증 범위를 승인
+- **직접 구현:** 없음; 운영 코드와 기존 프로젝트 구조는 보존
+- **AI 지원 구현:** Codex가 BC 의존성, 격리된 검증 테스트와 승인된 중간 문서를 작성
+- **직접 검토:** 사용자 최종 검토 및 설정 결정 대기
+- **오류 분석(주체별):** 이번 실행에서 신규 오류 없음
+- **테스트(수행 주체 및 실제 결과):** Codex가 dependencyInsight, 컴파일, 전용 테스트와 DB 비접속 빌드를 실행; 전용 테스트 1/1 PASS
+- **학습 성과:** 실제 측정 자료를 제공했으나 사용자 학습 완료로 기록하지 않음
+- **근거 및 관련 파일:** `Argon2PasswordEncoderPerformanceTests.java`, `PROGRESS.md`, `docs/TEST_RESULTS.md`, `docs/PERFORMANCE.md`
