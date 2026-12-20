@@ -1,13 +1,13 @@
 # AGENTS.md — 보청기 헬스케어 통합 개발 지침
 
-**통합 기준일: 2026.12.17 | 사용자 승인 반영본**
+**통합 기준일: 2026.12.18 | 사용자 승인 반영본**
 
 ## 적용 방법 및 우선순위
 
 - 사용자 최신 명시적 승인 → 최신 공통 기준 및 승인 변경사항 → 확정 개발계획서·DB/API 상세 명세 → AGENTS.md → 개별 작업 프롬프트. 명확히 변경된 사항만 최신 기준으로 대체하며 불명확한 충돌은 보고한다. 개별 프롬프트로 상위 기준을 임의 변경하지 않는다.
 - 아래 A~D는 모두 적용되는 기준이다. 중복은 동일 의무이며 별도 반복 보고를 요구하지 않는다. ChatGPT 프로젝트 소스나 다른 채팅에 Codex가 접근할 수 있다고 가정하지 않는다. 필요한 명세가 없으면 요청한다.
-- BCrypt 직접·간접 사용 금지는 확정이며 재승인 대상이 아니다. 대체 해시와 최대 입력 길이만 미확정이다. 해시 의존 작업 전에 해결한다. 기존 dto 단일 패키지를 유지한다.
-- 현재 상태: 최초 통합본 로컬 해시 및 docs 16개 파일명·수량 확인 완료. 이번 개정본 로컬 적용, Codex 전체 인식 및 기존 해시 코드 수정은 실제 확인 전까지 완료 처리하지 않는다. 원본의 초기 상태 표는 역사적 기준이며 현재 진행 상태는 PROGRESS.md 및 실제 증거로 확인한다.
+- BCrypt 직접·간접 사용 금지는 확정이며 재승인 대상이 아니다. 2026.12.18 사용자 승인에 따라 Argon2id를 비밀번호 해시 방식으로 확정하고 최소 15, 최대 128 Unicode 코드 포인트 정책을 적용한다. 상세 설정과 입력 정책은 A의 제4장을 따른다. 기존 dto 단일 패키지를 유지한다.
+- 현재 상태: 최초 통합 AGENTS.md의 로컬 적용 및 해시 확인 이력을 유지한다. Argon2id 정책 선정, 의존성 추가, 성능 검증, SecurityConfig 적용 및 PasswordEncoder Bean 검증을 완료하였다. 이번 개정본의 실제 로컬 반영 및 Codex 전체 인식 여부는 별도로 확인한다. 과거 상태 기록은 역사적 기준이며 현재 개발 진행 상태는 PROGRESS.md 및 실제 검증 증거를 기준으로 확인한다.
 - Pandas 등 명세에 있는 기술도 실제 설치 여부를 확인하고 미승인 설치·버전 변경을 하지 않는다.
 
 
@@ -52,7 +52,21 @@
 ## 4. 로그인 및 보안
 
 - 확정 로그인 방식은 HttpSession(30분), 로그인 성공 시 세션 ID 재발급, HttpOnly, SameSite=Lax, HTTPS 환경에서 Secure, CSRF 보호이다.
-- BCrypt는 직접·간접 사용 모두 금지한다. 최소 15자 정책은 유지한다. 기존 cost 10 및 72바이트 제한은 현행 확정 정책에서 제외하며 최대 입력 길이와 대체 해시 방식은 사용자 승인 후 확정한다. 평문 저장은 금지한다.
+- BCrypt는 직접·간접 사용 모두 금지한다. 기본 BCrypt를 사용하는 DelegatingPasswordEncoder 구성도 사용하지 않는다.
+- 2026.12.18 사용자 승인에 따라 Argon2id를 비밀번호 해시 방식으로 확정한다.
+- Spring Security의 PasswordEncoder 인터페이스와 Argon2PasswordEncoder를 사용하며, Bouncy Castle 의존성은 `org.bouncycastle:bcprov-jdk18on:1.87`을 사용한다.
+- 최종 Encoder 설정은 `new Argon2PasswordEncoder(16, 32, 1, 19456, 2)`로 유지한다.
+- Argon2id 설정은 Salt 16 bytes, Hash 32 bytes, Memory 19,456 KiB(19 MiB), Iterations 2, Parallelism 1, Argon2 버전 19이다.
+- Salt는 Encoder가 자동으로 생성하며 해시 설정 및 Salt를 포함한 PHC 문자열을 MEMBERS.PASSWORD_HASH에 저장한다. 별도 Salt 컬럼을 추가하지 않는다.
+- 비밀번호 최소 길이는 15 Unicode 코드 포인트, 최대 길이는 128 Unicode 코드 포인트이다.
+- 영문, 한글, 숫자, 특수문자, 이모지 및 공백을 허용하되 전체가 공백인 비밀번호는 거부한다.
+- 비밀번호의 앞뒤 공백과 대소문자를 보존하며 자동 trim, 절삭, 대소문자 변환 및 Unicode 정규화를 적용하지 않는다.
+- 특정 문자 종류의 조합을 강제하지 않으며 비밀번호 확인값은 원본과 정확히 일치해야 한다.
+- JsonInputValidator는 원본 JSON 자료형 및 필수 입력 여부를 검증하고, MemberService는 승인된 비밀번호 업무 정책을 검증한다.
+- 비밀번호 해시 생성에는 PasswordEncoder.encode(), 일치 검증에는 PasswordEncoder.matches()를 사용한다.
+- 평문 비밀번호 저장 및 비밀번호·해시의 API 응답 또는 로그 출력을 금지한다.
+- MEMBERS.PASSWORD_HASH의 기존 VARCHAR2(255 CHAR) NOT NULL 구조를 유지한다.
+- Argon2id Encoder 구현과 검증 완료를 회원가입, 로그인, 실제 Oracle 해시 저장 및 세션 기능의 구현 완료로 간주하지 않는다.
 - 이메일 인증 및 이메일 인증에 의존하는 비로그인 계정 복구(아이디 찾기 및 비밀번호 재설정)는 구현 범위에서 제외한다.
 - 이메일 주소는 회원 정보로 관리하며 형식 및 중복 여부를 검증한다. 이메일의 실제 소유 여부는 확인하지 않는다.
 - 비밀번호 변경은 로그인한 본인만 수행하며 현재 비밀번호 및 새 비밀번호 확인값을 검증한다. 비밀번호 변경 및 탈퇴 후에는 기존 인증 세션을 무효화한다. 기존 비밀번호를 제공하지 않는다.
@@ -74,10 +88,16 @@
 
 - 저장소: `bamboo-13-tree/ai-hearing-healthcare` (Private), 브랜치: `main`, remote: `origin`.
 - 커밋 메시지는 `영문 유형(Type): 한글 작업 내용` 형식으로 작성한다.
-- Git Add, Commit, Push는 사용자가 직접 수행한다. 오류 MD도 사용자 직접 갱신 대상으로 유지한다. AI는 명령어와 검토 결과를 제공하고 임의로 실행하지 않는다.
+- Git Add에 해당하는 Commit 대상 파일 선택, Commit, Push는 사용자가 직접 수행한다. ChatGPT와 Codex는 직접 실행하지 않는다. 오류 MD도 사용자 직접 갱신 대상으로 유지한다.
+- 2026.12.18 사용자 승인에 따라 COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용한다.
+- IntelliJ에서 변경 파일 확인, Diff 검토, 승인된 파일만 체크박스 선택, Commit 메시지 입력, Commit, Git Log 확인, Push, 원격 반영 검증 순서로 진행한다.
+- Commit과 Push는 각각 검증한 후 진행하며 전체 변경 파일을 일괄 선택하지 않는다.
+- 제외 대상 파일은 선택하지 않고 Working Tree에 그대로 보존한다.
+- PowerShell 및 Git CLI는 기본 반영 방식으로 안내하지 않는다. 정확한 Commit SHA, 원격 HEAD, 파일 해시, 스테이징 상태 등 IntelliJ 화면만으로 확인하기 어려운 사항은 필요한 경우 읽기 전용 명령으로 검증한다.
+- CLI를 통한 Add, Commit, Push가 필요한 경우 사용자 확인 후 사용자가 직접 실행한다.
 - 사용자 승인 없이 브랜치, remote, 기존 커밋 이력을 변경하거나 amend, reset, rebase, force push 등을 수행하지 않는다.
 - 커밋 전 변경 파일 목록, diff, 민감정보, 제외 파일 및 관련 검증 결과를 확인한다. 승인된 파일만 명시적으로 스테이징한다.
-- 커밋·Push 후 `git status`, 커밋 목록 및 로컬·원격 SHA 일치 여부를 확인한다.
+- Commit 후 IntelliJ Git Log에서 실제 Commit과 변경 파일을 확인한다. Push 후 로컬·원격 반영 상태를 검증하며, 정확한 SHA 일치 여부 등 추가 확인이 필요한 경우 읽기 전용 Git 명령을 사용한다.
 
 ## 7. 진행 관리 및 완료 보고
 
@@ -92,7 +112,7 @@
 - 신규 스키마 직후 `initialSchemaTest`를 먼저 실행하고, 일반 `test`와 `build`에서는 `initial-schema` 태그를 제외한다. 테스트용 IDENTITY 증가는 허용하되 연속 번호를 가정하거나 시퀀스를 초기화하지 않는다.
 - 일반 테스트는 Rollback을 우선하고 Commit이 필요한 테스트는 자신이 생성한 ID만 정리한다. 다른 테스트 데이터를 전체 삭제하지 않는다. 테스트 스키마는 4단계 최종 검증 후 삭제한다.
 - `ActorContext` 및 유사한 인증 문맥 클래스를 만들지 않는다. 서버에서 확인한 회원 ID를 `Long`으로 Service에 전달하고 Service에서 회원 존재, 실제 ROLE, 소유권과 업무 조건을 검증한다. JSON의 `member_id`와 `role`을 인증정보로 신뢰하지 않는다.
-- 4단계의 회원가입 및 비밀번호 변경에 필요한 해시 처리는 승인된 비-BCrypt 방식으로만 선행할 수 있다. 기존 `PasswordEncoderFactories.createDelegatingPasswordEncoder()` 기본 BCrypt 설정은 수정 대상이다. 대체 방식 승인 및 기존 설정 수정·검증 전까지 해시 의존 기능 구현·검증은 BLOCKED로 관리한다. 이번 문서 변경은 실제 코드 수정 승인이 아니다. 로그인, SecurityFilterChain, HttpSession, CSRF와 세션 무효화 연동은 5단계에서 구현한다.
+- 4단계의 회원가입 및 비밀번호 변경에 필요한 해시 처리는 승인된 Argon2id 방식으로 선행한다. 기존 PasswordEncoderFactories.createDelegatingPasswordEncoder() 기본 BCrypt 설정은 Argon2PasswordEncoder로 교체하였으며 실제 PasswordEncoder Bean 검증을 완료하였다. 해시 방식 미확정 및 기존 Encoder 설정에 따른 선행 BLOCKED는 해제한다. 실제 회원가입, 비밀번호 입력 정책, Oracle 해시 저장 및 비밀번호 변경 업무 기능은 4-4 Member CRUD에서 별도로 구현·검증한다. 로그인, SecurityFilterChain, HttpSession, CSRF와 세션 무효화 연동은 5단계에서 구현한다.
 - DTO는 기존 `dto` 패키지에 유지한다. 업무별 하위 패키지 및 신규 하위 패키지를 임의 생성하지 않는다. 필요한 CreateRequest, PatchRequest, Response만 만들고 Entity를 직접 반환하지 않는다. PATCH의 생략과 명시적 null은 JsonNode로 구분한다.
 - 확정 순서는 4-1 준비 → 4-2 공통 처리·테스트 안전성 → 4-3 Product → 4-4 Member 기본 → 4-5 HearingAid → 4-6 Setting → 4-7 UsageLog → 4-8 StatusLog → 4-9 HearingTest/Result → 4-10 Feedback → 4-11 Notice → 4-12 Faq → 4-13 CompanyInfo → 4-14 Inquiry/Answer → 4-15 분석 조회·삭제/추천 조회 → 4-16 Member 탈퇴 → 4-17 React → 4-18 CRUD 통합 검증 → 4-19 테스트 환경 정리 → 4-20 기록 정리이다.
 - 분석·추천 생성은 머신러닝 단계로 남기고 추천 직접 등록·수정·삭제 API는 만들지 않는다. React는 각 백엔드 기능 검증 후 순차 연결한다.
@@ -252,6 +272,8 @@
 | API | REST API | 시스템 간 통신 |
 | 데이터 형식 | JSON, CSV | API 및 학습 데이터 |
 | 인증·권한 | Spring Security | 로그인 및 접근 권한 |
+| 비밀번호 해시 | Argon2id / Argon2PasswordEncoder | 비밀번호 해시 생성 및 일치 검증 |
+| 암호 기술 라이브러리 | Bouncy Castle 1.87 | Argon2 연산 구현 제공 |
 | 인증 | Session | 로그인 상태 관리 |
 | AI·ML | Python | AI Agent 및 머신러닝 개발 |
 | AI·ML API | FastAPI | Spring Boot와 Python 연결 |
@@ -273,7 +295,7 @@
 - BCrypt는 직접 및 간접 사용 모두 금지합니다.
 - 이메일 인증 및 이메일 인증 기반 비로그인 계정 복구는 구현하지 않습니다.
 
-**비밀번호 처리 관련 추가 확인사항:** 개발계획서에는 `PasswordEncoderFactories.createDelegatingPasswordEncoder()`가 명시되어 있습니다. 이 팩토리의 기본 인코더는 BCrypt이므로, BCrypt 자체를 사용하지 않는다는 사용자 승인사항과 충돌할 수 있습니다. 로그인 개발 단계 및 해시 의존 CRUD 작업 전에 대체 비밀번호 해시 방식과 최대 입력 길이를 확인하고 승인받아야 합니다. 기존 기본 BCrypt 설정은 수정 대상이며 사용 유지가 아닙니다. 임의로 평문 저장이나 다른 해시 방식으로 변경하지 않습니다.
+**비밀번호 처리 관련 최신 승인사항:** 개발계획서의 PasswordEncoderFactories.createDelegatingPasswordEncoder() 기본 BCrypt 설정은 2026.12.18 사용자 승인에 따라 Argon2PasswordEncoder로 대체하였다. Argon2id 설정 및 최소 15·최대 128 Unicode 코드 포인트 입력 정책은 A의 제4장을 따른다. Bouncy Castle 1.87 사용을 승인하였으며 의존성 추가, 성능 비교, SecurityConfig 적용 및 실제 Bean 검증을 완료하였다. 기존 DB 구조는 유지한다. 평문 저장, BCrypt 직접·간접 사용 및 승인되지 않은 해시 방식 사용은 금지한다.
 
 ---
 
@@ -932,6 +954,33 @@ Git Add, Commit, Push는 사용자가 직접 수행합니다.
 
 실제 검증된 변경사항을 기준으로 Commit을 안내합니다.
 
+## 20.3 IntelliJ IDEA 기반 GitHub 반영
+
+2026.12.18 사용자 승인에 따라 COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용합니다.
+
+Git Add에 해당하는 Commit 대상 파일 선택, Commit, Push는 사용자가 직접 수행합니다.
+
+ChatGPT는 다음 순서로 안내합니다.
+
+1. IntelliJ 변경 파일 목록 확인
+2. 신규·수정·삭제 파일 확인
+3. Diff 및 민감정보 검토
+4. 승인된 Commit 대상 파일만 체크박스 선택
+5. Commit 메시지 입력
+6. 사용자 직접 Commit
+7. Git Log 및 Commit 결과 확인
+8. 사용자 직접 Push
+9. 실제 원격 반영 상태 검증
+
+Commit과 Push는 각각 검증 후 진행합니다.
+
+전체 변경 파일을 일괄 선택하지 않으며 제외 대상 파일은 Working Tree에 그대로 보존합니다.
+
+PowerShell 또는 Git CLI를 기본 반영 방식으로 안내하지 않습니다. 정확한 SHA, 원격 HEAD, 파일 해시, 스테이징 상태 등의 확인이 필요한 경우 읽기 전용 Git 명령을 사용할 수 있습니다.
+
+CLI를 통한 Add, Commit, Push가 필요한 경우 사용자 확인 후 사용자가 직접 실행합니다.
+
+실제 IntelliJ 화면, GitHub 화면 또는 검증 명령 결과를 확인하기 전에는 Commit 및 Push를 완료 처리하지 않습니다.
 ---
 
 # 21. 개발 작업별 진행 절차
@@ -1049,11 +1098,16 @@ Git Add, Commit, Push는 사용자가 직접 수행합니다.
 | 개인 기여도 및 AI 활용 기록 | 승인 |
 | 개발 중 지속적인 학습 및 문서화 | 승인 |
 | 로컬 Markdown 파일 실제 생성 | 16개 생성 및 로컬 파일명·수량 확인 완료 |
-| 기존 AGENTS.md 지침 반영 | 최초 통합본 로컬 해시 확인 완료. 이번 개정본 적용 및 Codex 전체 인식 검증 대기 |
-| BCrypt 제외에 따른 비밀번호 해시 방식 | 추가 확인 필요 |
+| 기존 AGENTS.md 지침 반영 | 기존 통합본 로컬 확인 이력 유지. 2026.12.18 개정본의 로컬 적용 및 Codex 전체 인식 여부는 별도 검증 |
+| BCrypt 제외에 따른 비밀번호 해시 방식 | Argon2id 확정 및 SecurityConfig 적용·검증 완료 |
+| 비밀번호 입력 길이 | 최소 15, 최대 128 Unicode 코드 포인트 승인 |
+| Argon2id 의존성 | Bouncy Castle 1.87 승인 및 검증 완료 |
+| Argon2id 설정 | Salt 16 bytes, Hash 32 bytes, Memory 19,456 KiB, Iterations 2, Parallelism 1 |
+| 기존 DB 구조 | 유지 |
+| 오류 관리 방식 | TROUBLESHOOTING.md 단일 관리 및 사용자 직접 갱신 |
+| GitHub 반영 방식 | COMMIT-011부터 IntelliJ IDEA 기본 사용 승인 |
 
-**이 정리본을 앞으로 프로젝트 공통 기준으로 사용합니다.** 이번 개정본의 프로젝트 소스 및 로컬 적용은 사용자 확인 전까지 완료 처리하지 않습니다.
-
+**이 정리본을 앞으로 프로젝트 공통 기준으로 사용합니다.** 2026.12.18 개정본의 실제 로컬 적용 및 Codex 전체 인식 여부는 확인 후 완료 처리합니다.
 
 # C. 세션 인수인계 전체 (25장)
 
@@ -1097,8 +1151,26 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 유지한다. 코드 작성, 빌드, 실
 ## 25.11 형식
 하나의 완성된 인수인계 프롬프트를 제공한다. 참조 문서 및 첨부 필요 파일을 명시한다. 원본 접근이 불가능하면 상세 기준을 직접 포함하거나 첨부를 요청한다. 인수인계 때문에 추가 설계, 코드 수정, 테스트, Git 작업을 임의 수행하지 않는다.
 
-## 25.12 진행 상태(2026.12.17 개정)
+## 25.12 진행 상태 및 승인 이력
+
+### 2026.12.17 당시 진행 상태
 포트폴리오용 로컬 Markdown 16개 생성 및 파일명·수량 확인, 최초 통합 AGENTS.md 로컬 해시 확인 완료. 이번 오류 관리 개정본의 적용 및 Codex 전체 인식, ERR-001~034 통합 오류 문서의 최종 로컬 해시 검증은 대기. BCrypt 대체 해시 및 최대 입력 길이는 추가 승인 필요. 이후 실제 확인된 결과로만 갱신한다.
+
+### 2026.12.18 최신 진행 상태
+
+- 비밀번호 해시 방식은 Argon2id로 확정하였다.
+- 최소 15, 최대 128 Unicode 코드 포인트 입력 정책을 승인하였다.
+- Bouncy Castle 1.87 의존성 추가 및 Argon2id 설정 후보 3개에 대한 실제 성능 검증을 완료하였다.
+- 최종 Argon2id 설정은 Salt 16 bytes, Hash 32 bytes, Memory 19,456 KiB, Iterations 2, Parallelism 1이다.
+- 기존 SecurityConfig의 기본 BCrypt Encoder를 Argon2PasswordEncoder로 교체하고 실제 Bean 검증을 완료하였다.
+- 기존 개발용 MEMBERS 데이터는 0건으로 확인하였으며 DB 구조를 유지하였다.
+- 실제 회원가입, 비밀번호 업무 정책, Oracle 해시 저장, 로그인 및 세션 기능은 후속 구현·검증 대상으로 유지한다.
+- TROUBLESHOOTING.md를 오류 기록의 단일 관리 기준으로 사용하며 사용자가 직접 갱신한다.
+- COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용한다.
+- 최신 개발 진행 상황, 오류 기록 상태, 실제 GitHub 반영 상태 및 미완료 검증은 PROGRESS.md와 관련 docs 및 실제 검증 증거를 기준으로 확인한다.
+- 이번 개정 AGENTS.md의 실제 로컬 적용 및 Codex 전체 인식 여부는 별도로 검증한다.
+
+2026.12.17 당시의 미확정 및 승인 대기 사항 중 2026.12.18에 명시적으로 승인된 항목은 최신 승인사항으로 대체한다.
 
 ## 25.13 최종 원칙
 세션 이동은 개발 기준 초기화가 아니다. 동일한 설계, 승인, 작업 방식, 검증, 포트폴리오 및 학습 기준을 프로젝트 종료까지 유지한다.
@@ -1287,6 +1359,20 @@ Codex 작업이 중단된 경우 실제 프로젝트 상태와 이전 작업 결
 오류 기록과 GitHub Commit이 모두 필요한 경우 두 가지 알림을 각각 제공한다.
 
 Git Add, Commit, Push는 사용자가 직접 수행한다.
+
+2026.12.18 사용자 승인에 따라 COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용한다.
+
+Git Add에 해당하는 Commit 대상 파일 선택은 IntelliJ의 체크박스로 수행하며 승인된 파일만 선택한다.
+
+ChatGPT는 변경 파일 확인, Diff 검토, Commit 대상 선택, Commit 메시지 입력, Commit, Git Log 확인, Push 및 원격 반영 검증 순서로 안내한다.
+
+Commit과 Push는 각각 검증 후 진행한다.
+
+전체 변경 파일을 일괄 선택하지 않으며 제외 대상 파일은 Working Tree에 그대로 보존한다.
+
+PowerShell 및 Git CLI는 기본 반영 방식으로 사용하지 않는다. 필요한 경우 읽기 전용 Git 명령을 통해 정확한 Commit SHA, 원격 HEAD, 파일 해시 및 스테이징 상태를 확인한다.
+
+CLI를 통한 Add, Commit, Push가 필요한 경우 사용자 확인 후 사용자가 직접 실행한다.
 
 사용자 승인 없이 Git 브랜치, remote, 작업 파일 및 변경 이력을 변경하지 않는다.
 

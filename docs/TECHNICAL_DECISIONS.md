@@ -10,7 +10,7 @@
 
 ## 2. 기록 현황
 
-초기 양식만 구성됨. 과거 이력 및 실제 작업 기록은 아직 입력하지 않았다.
+실제 개발 및 검증 과정에서 확인된 기록을 아래에 누적 관리한다.
 
 ## 3. 표준 기록 양식
 
@@ -29,3 +29,147 @@
 - **영향 범위:**
 - **실제 검증:**
 - **후속 과제:**
+
+
+### 비밀번호 해시 알고리즘 Argon2id 선정 및 적용
+
+- **결정 ID 및 날짜:** DECISION-ARGON2-001 / 2026-12-18
+- **개발 단계:** 4-4-2 비밀번호 해시 정책 확정 및 구현
+- **배경 및 문제:** 기존 SecurityConfig에서 생성한 DelegatingPasswordEncoder는 기본적으로 BCrypt를 사용한다. BCrypt 직접·간접 사용 금지 정책에 따라 대체 알고리즘 선정이 필요하였다.
+- **제약조건:** Java 21, Spring Boot 4.1.2, Spring Security 7.1.2, Oracle 26ai, RAM 16GB 환경을 유지한다. 기존 DB 구조와 MVC 계층을 변경하지 않으며 로컬 LLM 및 머신러닝의 자원 사용도 고려한다.
+- **검토 대안:** BCrypt, PBKDF2, Argon2id
+- **승인 상태·근거:** 2026-12-18 사용자 최종 승인
+- **영향 범위:** 비밀번호 해시 생성 및 검증, 회원가입, 로그인, 비밀번호 변경, 관련 보안·성능 검증
+- **실제 검증:** ARGON2-PERF-001, ARGON2-CONFIG-001
+- **후속 과제:** 회원 입력 정책 구현, Oracle 저장 검증, 실제 로그인·세션·HTTP 인증 및 통합 성능 검증
+
+#### 1. 알고리즘 비교
+
+| 비교 항목 | BCrypt | PBKDF2 | Argon2id |
+|---|---|---|---|
+| 주요 특징 | 비용 조절이 가능한 비밀번호 해시 | 반복 연산 기반 키 유도 함수 | 메모리와 연산 비용을 함께 사용하는 비밀번호 해시 |
+| 주요 자원 | 연산 비용 중심 | 연산 비용 중심 | 메모리 및 연산 비용 |
+| Salt 사용 | 지원 | 지원 | 지원 |
+| 비용 조절 | Cost | Iterations | Memory, Iterations, Parallelism |
+| 입력 제한 | 일반적으로 72바이트 제한 | 구현 및 정책에 따라 관리 | 애플리케이션 입력 정책으로 관리 |
+| 병렬 대입 공격 대응 | 연산 비용 증가 | 반복 연산 비용 증가 | 메모리와 연산 비용 증가 |
+| 프로젝트 적용 | 제외 | 대안 검토 | 최종 선정 |
+
+#### 2. BCrypt 제외 이유
+
+- 사용자 승인에 따라 BCrypt 직접·간접 사용을 금지한다.
+- DelegatingPasswordEncoder의 기본 BCrypt 사용도 금지 범위에 포함한다.
+- 일반적인 BCrypt 구현의 72바이트 입력 제한은 긴 Unicode 비밀번호 정책을 적용할 때 고려해야 하는 제약이다.
+- BCrypt 자체가 모든 환경에서 안전하지 않다는 의미는 아니며, 본 프로젝트의 승인 정책과 요구사항에 따라 제외하였다.
+
+#### 3. PBKDF2를 최종 선정하지 않은 이유
+
+PBKDF2는 반복적인 연산을 통해 비밀번호 대입 공격 비용을 증가시키는 검증된 방식이다.
+
+다만 본 프로젝트에서는 연산 비용뿐만 아니라 메모리 비용도 조절할 수 있는 Argon2id의 특성을 활용하고자 하였다.
+
+PBKDF2가 안전하지 않아서 제외한 것이 아니라 프로젝트의 보안 목표와 자원 관리 방향을 고려하여 Argon2id를 선정하였다.
+
+PBKDF2와 Argon2id의 직접적인 성능 비교 실험은 수행하지 않았다.
+
+#### 4. Argon2id 선정 이유
+
+- OWASP Password Storage Cheat Sheet의 권장 알고리즘이다.
+- Memory-hard 특성을 통해 공격자가 대량의 비밀번호 후보를 검증할 때 메모리와 연산 비용을 부담하도록 한다.
+- Spring Security의 Argon2PasswordEncoder를 이용할 수 있다.
+- Salt를 자동 생성하며 해시 결과에 검증에 필요한 설정값과 Salt를 함께 저장할 수 있다.
+- 기존 PASSWORD_HASH 컬럼을 변경하지 않고 적용할 수 있다.
+- Memory, Iterations, Parallelism을 조절하여 현재 PC 환경에 맞는 설정을 선택할 수 있다.
+
+#### 5. Bouncy Castle 선정
+
+- 의존성: `org.bouncycastle:bcprov-jdk18on:1.87`
+- 사용 목적: Spring Security Argon2PasswordEncoder의 Argon2 연산에 필요한 암호 기술 구현 제공
+- 기존 Spring Security의 PasswordEncoder 인터페이스를 유지한다.
+- 비밀번호 해시 알고리즘을 직접 구현하지 않는다.
+- 실제 Gradle 의존성 선택 결과와 Java 21 호환성을 검증하였다.
+
+#### 6. 설정 후보 비교
+
+| 후보 | Memory | Iterations | Parallelism | 선정 결과 |
+|---|---:|---:|---:|---|
+| A | 19 MiB | 2 | 1 | 최종 선정 |
+| B | 47 MiB | 1 | 1 | 미선정 |
+| C | 64 MiB | 3 | 4 | 미선정 |
+
+세 후보에 대해 실제 비밀번호 해시 생성, 일치 검증, 불일치 검증 및 동시 실행 성능을 측정하였다.
+
+후보 A는 OWASP 권장 설정 중 하나인 19 MiB, Iterations 2, Parallelism 1을 충족하며 실제 측정에서 가장 낮은 응답 시간과 가장 높은 처리량을 보였다.
+
+후보 B와 C가 안전하지 않다는 의미는 아니다. 설정별 공격 비용은 Memory, Iterations, Parallelism을 종합적으로 고려해야 한다.
+
+#### 7. 최종 확정 설정
+
+| 항목 | 확정값 |
+|---|---|
+| 알고리즘 | Argon2id |
+| 구현 클래스 | Argon2PasswordEncoder |
+| Bouncy Castle | 1.87 |
+| Salt 길이 | 16 bytes |
+| Hash 길이 | 32 bytes |
+| Memory | 19,456 KiB (19 MiB) |
+| Iterations | 2 |
+| Parallelism | 1 |
+| Argon2 버전 | 19 (0x13) |
+| 저장 형식 | PHC 문자열 |
+| 실제 생성 문자열 길이 | 97자 |
+| DB 저장 컬럼 | MEMBERS.PASSWORD_HASH |
+| 기존 컬럼 규격 | VARCHAR2(255 CHAR) 유지 |
+
+실제 적용 생성자:
+
+```java
+new Argon2PasswordEncoder(16, 32, 1, 19456, 2)
+```
+
+#### 8. 비밀번호 입력 정책
+
+- 최소 15 Unicode 코드 포인트
+- 최대 128 Unicode 코드 포인트
+- 영문, 한글, 숫자, 특수문자, 이모지, 공백 허용
+- 전체가 공백인 비밀번호 거부
+- 앞뒤 공백 유지
+- 대소문자 구분
+- 자동 trim, 절삭, 대소문자 변환 금지
+- Unicode 정규화 미적용
+- 특정 문자 종류의 조합 강제 없음
+- 비밀번호 확인값은 원본과 정확히 일치해야 함
+- 평문 비밀번호 저장 및 로그 출력 금지
+
+위 입력 정책은 사용자 승인 완료 상태이며 실제 MemberService 입력 검증은 후속 단계에서 구현한다.
+
+#### 9. 기존 회원 데이터 확인
+
+실제 개발용 Oracle FREEPDB1의 HEARINGHEALTHCARE 스키마에서 MEMBERS 테이블의 전체 회원 수를 읽기 전용으로 확인하였다.
+
+- 전체 회원: 0건
+- 기존 회원 비밀번호 해시 이전 대상: 없음
+- 기존 회원 비밀번호 변경: 없음
+- DB 구조 변경: 없음
+- DML 및 DDL 실행: 없음
+
+해당 결과는 조회 시점의 상태이며 이후 데이터 존재 여부까지 보장하지 않는다.
+
+#### 10. 최종 결정 및 적용 결과
+
+- Argon2id 후보 A 최종 승인 완료
+- Bouncy Castle 의존성 추가 완료
+- SecurityConfig의 기존 DelegatingPasswordEncoder 교체 완료
+- 실제 Argon2id PasswordEncoder Bean 검증 완료
+- BCrypt 직접·간접 사용 경로 제거 확인
+- 기존 DB 구조 유지
+- 별도 Salt 컬럼 추가 없음
+
+실제 회원가입, Oracle 저장, 로그인, 세션, CSRF 및 비밀번호 변경 기능 검증은 후속 단계에서 수행한다.
+
+관련 문서:
+- `SECURITY_AND_INTEGRITY.md`
+- `PERFORMANCE.md`
+- `TEST_RESULTS.md`
+- `CODE_ANALYSIS.md`
+- `IMPROVEMENTS.md`

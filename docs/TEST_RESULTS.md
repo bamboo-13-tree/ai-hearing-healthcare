@@ -10,7 +10,7 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기
 
 ## 2. 기록 현황
 
-초기 양식만 구성됨. 과거 이력 및 실제 작업 기록은 아직 입력하지 않았다.
+실제 개발 및 검증 과정에서 확인된 기록을 아래에 누적 관리한다.
 
 ## 3. 표준 기록 양식
 
@@ -83,3 +83,128 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기
 기능 assertion은 서로 다른 자동 Salt, 각 해시의 원문 검증, 오류 비밀번호 거부, PHC `$argon2id$v=19`, Salt 16바이트, Hash 32바이트, 후보별 m/t/p, 한글·특수문자·이모지·공백, 앞뒤 공백과 대소문자 구분, 128 Unicode 코드 포인트, 길이 97자와 동시 실행 성공을 포함한다. BCrypt Encoder는 호출하지 않았다.
 
 `gradlew.bat --no-daemon build -x test`도 32초에 PASS했다. 전체 기존 테스트는 Oracle 연결 환경변수를 요구하므로 이번 작업에서 실행하지 않았다.
+
+
+### 기존 회원 비밀번호 해시 이전 대상 확인
+
+- **테스트 ID 및 날짜:** ARGON2-PRECHECK-001 / 2026-12-18
+- **개발 단계:** 4-4-2-6 적용 전 사전 확인
+- **검증 대상 및 목적:** 실제 개발용 Oracle의 기존 회원 데이터 존재 여부 확인
+- **코드 분석 또는 실제 실행:** 사용자 SQL*Plus 직접 실행
+- **환경 및 테스트 DB:** Oracle FREEPDB1 / HEARINGHEALTHCARE 개발용 스키마
+- **사전 조건:** 읽기 전용 조회, 민감정보 출력 금지, DML·DDL 실행 금지
+- **실행 명령·입력:** SQL*Plus 접속 및 MEMBERS 전체 건수 조회
+- **기대 결과:** 기존 회원 데이터와 해시 이전 필요 여부 확인
+- **실제 결과 및 증거:** MEMBERS 전체 회원 수 0건
+- **검증 상태:** 회원 존재 여부 확인 PASS
+- **DB 변경·복구 및 확인:** 읽기 전용 확인, 회원 데이터 변경 없음
+- **발생 오류 참조:** ERR-039, ERR-040, ERR-041
+- **미검증 범위 및 후속 작업:** 기존 해시 형식 분류용 복합 SQL 자체의 정상 재실행은 미확인. 회원 0건이므로 조회 시점에 이전 대상 없음.
+
+회원 0건 확인을 기존 BCrypt 해시의 Argon2id 이전 기능 검증으로 해석하지 않는다.
+
+### SecurityConfig Argon2id 실제 Spring Bean 검증
+
+- **테스트 ID 및 날짜:** ARGON2-CONFIG-001 / 2026-12-18
+- **개발 단계:** 4-4-2-6
+- **검증 대상 및 목적:** 승인된 Argon2id 설정이 실제 SecurityConfig의 PasswordEncoder Bean에 적용되었는지 확인
+- **코드 분석 또는 실제 실행:** 실제 Java JUnit 테스트 및 Gradle 빌드
+- **환경 및 테스트 DB:** Windows 10 Pro, Java 21, Spring Security 7.1.2, Bouncy Castle 1.87; Oracle 접속 없음
+- **사전 조건:** 기존 DB 구조 유지, BCrypt 호출 금지, 실제 회원 비밀번호 미사용
+- **실행 명령·입력:** SecurityConfigArgon2IntegrationTests 전용 테스트, dependencyInsight, build -x test
+- **기대 결과:** 실제 Bean 생성 성공, 승인 설정 일치, 해시 생성 및 검증 성공
+- **실제 결과 및 증거:** BUILD SUCCESSFUL in 35s; XML tests=3, failures=0, errors=0, skipped=0, time=1.116s
+- **검증 상태:** PASS
+- **DB 변경·복구 및 확인:** Oracle 접속 및 변경 없음. DB 복구 N/A
+- **발생 오류 참조:** 해당 구현 및 검증 작업에서 신규 오류 없음
+- **미검증 범위 및 후속 작업:** 회원 입력 정책, 실제 Oracle 저장, 회원가입, 로그인, 세션, CSRF, 비밀번호 변경
+
+#### 1. 실제 테스트 실행
+
+```powershell
+.\gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.SecurityConfigArgon2IntegrationTests"
+```
+
+| 항목 | 결과 |
+|---|---|
+| Gradle 실행 | BUILD SUCCESSFUL |
+| 전체 실행 시간 | 35초 |
+| 테스트 수 | 3 |
+| 실패 | 0 |
+| 오류 | 0 |
+| 스킵 | 0 |
+| XML 테스트 시간 | 1.116초 |
+| 최종 판정 | PASS |
+
+#### 2. 의존성 검증
+
+| 검증 항목 | 결과 |
+|---|---|
+| Spring Security Crypto 7.1.2 | PASS |
+| Bouncy Castle bcprov-jdk18on 1.87 | PASS |
+| 승인 버전 선택 확인 | PASS |
+| dependencyInsight 실행 | 각각 6초, PASS |
+
+#### 3. 기능 검증 종합
+
+| 검증 항목 | 검증 근거 | 결과 |
+|---|---|---|
+| 독립 Argon2id 기능 및 성능 | ARGON2-PERF-001 | PASS |
+| 실제 Spring PasswordEncoder Bean | ARGON2-CONFIG-001 | PASS |
+| Argon2id 해시 생성 | 전용 테스트 | PASS |
+| 정상 비밀번호 일치 | 전용 테스트 | PASS |
+| 잘못된 비밀번호 거부 | 전용 테스트 | PASS |
+| 동일 비밀번호의 서로 다른 Salt 및 해시 | 전용 테스트 | PASS |
+| 승인된 Argon2id 설정 | 전용 테스트 | PASS |
+| PHC 문자열 형식 | 전용 테스트 | PASS |
+| Hash 및 Salt 길이 | 전용 테스트 | PASS |
+| Unicode 비밀번호 처리 | ARGON2-PERF-001 | PASS |
+| 128 코드 포인트 해시 처리 | ARGON2-PERF-001 | PASS |
+| 동시 1·2·4 혼합 요청 | ARGON2-PERF-001 | PASS |
+| BCrypt 사용 경로 제거 | 소스 및 설정 확인 | PASS |
+| 기존 DB 구조 유지 | 변경 범위 확인 | PASS |
+
+위 표는 두 전용 테스트의 결과와 정적 확인을 종합한 것이며 각 표의 행이 독립적인 JUnit 테스트 메서드 수를 의미하지 않는다.
+
+#### 4. 빌드 검증
+
+```powershell
+.\gradlew.bat --no-daemon build -x test
+```
+
+- 실제 결과: BUILD SUCCESSFUL in 31s
+- 판정: PASS
+- 전체 테스트 실행: 제외
+- Oracle 접속: 없음
+
+빌드 성공을 전체 서비스 기능 검증 완료로 판단하지 않는다.
+
+#### 5. 미검증 항목
+
+| 검증 항목 | 상태 | 후속 단계 |
+|---|---|---|
+| 최소 15 코드 포인트 미만 거부 | NOT TESTED | MemberService |
+| 최대 128 코드 포인트 초과 거부 | NOT TESTED | MemberService |
+| 전체 공백 비밀번호 거부 | NOT TESTED | MemberService |
+| 비밀번호 확인값 불일치 거부 | NOT TESTED | MemberService |
+| 실제 Oracle 해시 저장 및 재조회 | NOT TESTED | Member CRUD |
+| 평문 비밀번호 미저장 | NOT TESTED | Member CRUD |
+| 응답의 비밀번호·해시 제외 | NOT TESTED | Member CRUD |
+| 실제 회원가입 | NOT TESTED | Member CRUD |
+| 실제 로그인 성공·실패 | NOT TESTED | 로그인·권한 |
+| 로그인 실패 제한 | NOT TESTED | 로그인·권한 |
+| 세션 생성 및 무효화 | NOT TESTED | 로그인·권한 |
+| CSRF 보호 | NOT TESTED | 로그인·권한 |
+| 실제 인증 HTTP | NOT TESTED | 로그인·권한 |
+| 실제 동시 로그인 성능 | NOT TESTED | 통합 성능 검증 |
+| AI·ML 동시 실행 환경 인증 성능 | NOT TESTED | 통합 성능 검증 |
+
+#### 6. 최종 판정
+
+4-4-2-6에서 승인된 Argon2id PasswordEncoder 설정 교체 및 실제 Bean 검증은 완료하였다.
+
+회원가입과 로그인 기능 전체가 완료된 것은 아니다.
+
+전체 기존 테스트는 이번 작업에서 실행하지 않았다.
+
+후속 Member CRUD 및 로그인 단계에서 실제 Oracle·HTTP·세션 검증을 수행한다.

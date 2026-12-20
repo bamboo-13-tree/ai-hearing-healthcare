@@ -10,7 +10,7 @@
 
 ## 2. 기록 현황
 
-초기 양식만 구성됨. 과거 이력 및 실제 작업 기록은 아직 입력하지 않았다.
+실제 개발 및 검증 과정에서 확인된 기록을 아래에 누적 관리한다.
 
 ## 3. 표준 기록 양식
 
@@ -57,3 +57,185 @@
 - **이해도·직접 설명 여부:** 사용자 확인 필요
 - **학습 상태:** 코드 분석 필요
 - **관련 테스트 참조:** PRODUCT-ORACLE-001
+
+
+### SecurityConfig Argon2id PasswordEncoder 코드 분석
+
+- **분석일 및 소스 기준:** 2026-12-18 / 4-4-2-6 구현 결과
+- **파일·클래스:** `src/main/java/kim/boot/hearinghealthcare/security/SecurityConfig.java`
+- **계층 및 역할:** Spring Security 설정 클래스, 비밀번호 해시 구현체 Bean 등록
+- **필드·의존성:** Spring Security PasswordEncoder, Argon2PasswordEncoder, Bouncy Castle 1.87
+- **메서드별 입력·처리·반환:** passwordEncoder()는 입력 매개변수 없이 승인된 Argon2PasswordEncoder를 생성하고 PasswordEncoder 타입으로 반환한다.
+- **실행 흐름:** Spring 설정 클래스 인식 → Bean 생성 → PasswordEncoder 의존성 주입 → 해시 생성 및 검증
+- **검증·예외·트랜잭션:** 실제 Bean 생성 및 해시 검증 PASS. DB 트랜잭션은 해당 설정 클래스의 책임이 아니다.
+- **이해도·직접 설명 여부:** 사용자 직접 설명 및 이해도 확인 필요
+- **학습 상태:** 코드 분석 필요
+- **관련 테스트 참조:** ARGON2-CONFIG-001
+
+#### 1. 기존 코드의 문제
+
+기존 생성 방식:
+
+```java
+PasswordEncoderFactories.createDelegatingPasswordEncoder()
+```
+
+DelegatingPasswordEncoder는 여러 비밀번호 해시 형식을 처리할 수 있는 구조이며 해당 팩토리의 기본 해시 알고리즘은 BCrypt이다.
+
+본 프로젝트는 BCrypt 직접·간접 사용을 금지하므로 기존 설정을 유지할 수 없었다.
+
+#### 2. 변경된 핵심 코드
+
+```java
+@Bean
+public PasswordEncoder passwordEncoder() {
+    return new Argon2PasswordEncoder(16, 32, 1, 19456, 2);
+}
+```
+
+기존 PasswordEncoder 인터페이스는 유지하고 실제 반환 구현체를 Argon2PasswordEncoder로 교체하였다.
+
+#### 3. @Configuration
+
+Spring 설정 클래스를 나타내는 어노테이션이다.
+
+SecurityConfig에서 PasswordEncoder Bean을 등록하기 위해 사용한다.
+
+기존 설정인 `proxyBeanMethods = false`는 설정 클래스의 Bean 메서드 간 호출에 대한 프록시 기반 가로채기를 사용하지 않는다는 의미이다.
+
+#### 4. @Bean
+
+메서드에서 반환한 객체를 Spring 컨테이너가 관리하는 Bean으로 등록하는 어노테이션이다.
+
+다른 클래스에서 PasswordEncoder를 의존성으로 주입받아 사용할 수 있다.
+
+#### 5. PasswordEncoder 반환 타입
+
+```java
+public PasswordEncoder passwordEncoder()
+```
+
+PasswordEncoder는 인터페이스이다.
+
+실제 반환 객체는 Argon2PasswordEncoder이지만 다른 계층에서는 PasswordEncoder 인터페이스를 통해 해시 생성 및 검증 기능을 사용할 수 있다.
+
+기존 계층 구조를 유지하면서 구체적인 해시 구현체의 변경 영향을 줄일 수 있다.
+
+#### 6. Argon2PasswordEncoder 생성자
+
+```java
+new Argon2PasswordEncoder(16, 32, 1, 19456, 2)
+```
+
+| 순서 | 인자 | 적용값 | 설명 |
+|---:|---|---:|---|
+| 1 | saltLength | 16 | Salt 길이(bytes) |
+| 2 | hashLength | 32 | Hash 길이(bytes) |
+| 3 | parallelism | 1 | 알고리즘 내부 병렬성 |
+| 4 | memory | 19456 | 메모리 비용(KiB) |
+| 5 | iterations | 2 | 반복 횟수 |
+
+19456 KiB는 19 MiB이다.
+
+Memory 값은 전체 Java 프로세스의 최대 메모리 사용량을 의미하지 않는다.
+
+#### 7. encode() 메서드
+
+개념 설명용 예시:
+
+```java
+String encodedPassword = passwordEncoder.encode(rawPassword);
+```
+
+- 입력: 원본 비밀번호
+- 처리: 임의의 Salt 생성 및 Argon2id 해시 계산
+- 반환: 알고리즘, 설정값, Salt, Hash가 포함된 문자열
+
+동일한 원본 비밀번호를 여러 번 encode하더라도 자동 생성되는 Salt가 다르므로 서로 다른 해시가 생성될 수 있다.
+
+#### 8. matches() 메서드
+
+개념 설명용 예시:
+
+```java
+boolean matched = passwordEncoder.matches(
+        rawPassword,
+        encodedPassword
+);
+```
+
+- 입력: 원본 비밀번호 후보 및 저장된 해시 문자열
+- 처리: 저장 문자열에 포함된 설정과 Salt를 이용하여 입력값 검증
+- 반환: 일치하면 true, 일치하지 않으면 false
+
+저장된 해시를 복호화하여 원본 비밀번호를 구하는 방식이 아니다.
+
+#### 9. 잘못된 비교 방식
+
+개념 설명용 예시:
+
+```java
+passwordEncoder.encode(rawPassword).equals(encodedPassword)
+```
+
+위 방식은 올바른 비밀번호 검증 방식이 아니다.
+
+encode()를 새로 호출하면 다른 Salt가 사용될 수 있으므로 원본 비밀번호가 동일하더라도 해시 문자열이 달라질 수 있다.
+
+비밀번호 일치 검증은 PasswordEncoder.matches()를 사용한다.
+
+#### 10. 회원가입 및 로그인 적용 흐름
+
+회원가입 예정 흐름:
+
+```text
+Controller
+    → MemberService
+    → 비밀번호 입력 정책 검증
+    → PasswordEncoder.encode()
+    → MemberRepository
+    → Oracle PASSWORD_HASH 저장
+```
+
+로그인 예정 흐름:
+
+```text
+로그인 요청
+    → 승인된 인증 처리
+    → 회원 조회
+    → PasswordEncoder.matches()
+    → 인증 성공 또는 실패 처리
+```
+
+위 흐름은 승인된 후속 구현 방향이며 현재 회원가입과 로그인 기능이 실제로 구현·검증되었다는 의미가 아니다.
+
+#### 11. 실제 Bean 테스트 분석
+
+- 테스트 파일: `SecurityConfigArgon2IntegrationTests.java`
+- 테스트 목적: 실제 SecurityConfig에서 생성된 PasswordEncoder Bean 검증
+- 테스트 방식: 최소 AnnotationConfig 기반 Spring Context 사용
+- Oracle 접속: 없음
+- 전체 Spring Boot 애플리케이션 기동: 해당 테스트의 검증 범위가 아님
+- 실제 테스트 결과: 3개 PASS, 실패 0개, 오류 0개, 스킵 0개
+
+독립적으로 Argon2PasswordEncoder를 생성한 테스트와 실제 SecurityConfig의 Bean을 검증하는 테스트를 구분한다.
+
+#### 12. 계층별 책임 구분
+
+SecurityConfig는 PasswordEncoder Bean을 생성하는 역할을 담당한다.
+
+비밀번호 최소·최대 길이, 전체 공백 여부, 비밀번호 확인값, 회원 존재 여부 등의 업무 검증은 후속 MemberService에서 담당한다.
+
+MemberRepository는 해시 알고리즘을 직접 실행하지 않고 회원 데이터를 저장 및 조회한다.
+
+#### 13. 사용자 학습 확인 항목
+
+- PasswordEncoder 인터페이스를 반환 타입으로 사용하는 이유
+- Argon2PasswordEncoder 생성자 인자 5개의 의미
+- @Configuration과 @Bean의 역할
+- encode()와 matches()의 차이
+- 동일한 비밀번호에서 서로 다른 해시가 생성되는 이유
+- 별도 Salt 컬럼을 추가하지 않은 이유
+- 비밀번호 정책 검증과 해시 생성 책임을 구분하는 이유
+
+사용자가 직접 설명하고 관련 코드를 분석하기 전까지 학습 완료로 처리하지 않는다.

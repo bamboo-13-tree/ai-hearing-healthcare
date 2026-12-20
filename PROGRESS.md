@@ -1,6 +1,6 @@
 # PROGRESS.md — 개발 진행 기록
 
-기준일: 2026-12-15
+기준일: 2026-12-18
 
 이 문서는 실제 구현 및 검증 결과만 완료로 기록한다. 계획된 작업, 미실행 검증, 차단된 테스트를 구분한다.
 
@@ -12,7 +12,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-2-10 완료, 4-3 Product CRUD 및 Oracle 통합 검증 완료, 다음 4-4 Member CRUD) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-2-10 완료, 4-3 Product CRUD 및 Oracle 통합 검증 완료, 4-4-1~4-4-2-6 Argon2id 정책 확정·적용 및 Bean 검증 완료, 다음 4-4-3 Member CRUD 상세 명세 확정) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
@@ -98,10 +98,18 @@
 | COMMIT-006 | docs: 프로젝트 공통 개발 지침 및 세션 인수인계 규칙 확정 | `4a48d644570cc09407c93f5573e8547501ebf0cd` | Push 확인, `main`과 `origin/main` 일치 |
 | COMMIT-007 | docs: 포트폴리오 관리 문서 구축 및 오류 기록 통합 | `7c9a4087ea22906368923af185e3fe921316140c` | Push 확인, `main`과 `origin/main` 일치 |
 | COMMIT-008 | feat: Product CRUD 구현 및 Oracle 통합 검증 | `f7d6d61c40b54f3bc8adb3d11844530d4549282a` | 2026-12-17 Push 확인, `main`과 `origin/main` 일치 |
+| COMMIT-009 | docs: Product CRUD 완료 상태 및 오류 기록 갱신 | `bdba3bd835e9af7b1ba1d66828fe55714facb284` | Push 확인 |
+| COMMIT-010 | test: Argon2id 의존성 추가 및 성능 검증 | `024a110a3c6e0381c364264d1cc123af672fb5f2` | 2026-12-18 Push 확인, 로컬 및 원격 HEAD 일치 |
 
 2026-12-14 COMMIT-002 반영 직후 확인: `main`과 `origin/main`이 동일 SHA를 가리켰으며 커밋 2개, 추적 파일 97개, working tree clean, 미반영 커밋 0개였다. 이는 문서 추가 이전 상태이다.
 
-COMMIT-003~COMMIT-008은 실제 Git 이력과 원격 추적 상태로 반영을 확인하였다. 현재 기준 HEAD는 `f7d6d61c40b54f3bc8adb3d11844530d4549282a`이며 작업 브랜치는 `main`이다. 전체 Commit은 8개이다. COMMIT-008 기준 `main`, `origin/main`, `origin/HEAD`가 동일 Commit을 가리키는 것을 확인하였다.
+COMMIT-003~COMMIT-010은 기존 실제 Git 검증 결과를 기준으로 반영을 확인하였다.
+
+2026-12-18 COMMIT-010 반영 직후 확인된 HEAD는 `024a110a3c6e0381c364264d1cc123af672fb5f2`이며 작업 브랜치는 `main`이다. 당시 전체 Commit은 10개였으며 로컬 HEAD, origin/main 및 실제 원격 HEAD가 일치하였다.
+
+COMMIT-011은 Argon2id 운영 Encoder 적용, 실제 Bean 검증 및 관련 문서 정리 이후 별도로 진행한다.
+
+2026-12-18 사용자 승인에 따라 COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용한다. Commit 대상 선택, Commit 및 Push는 사용자가 직접 수행하며 ChatGPT와 Codex는 직접 실행하지 않는다.
 
 ## 5. 2026-12-15 — Entity 및 Repository 구현 결과
 
@@ -184,7 +192,7 @@ Entity별 필드 수는 Member 8, Product 9, HearingAid 11, HearingAidSetting 8,
 
 ## 7. 3-11 실제 어노테이션 사용 기록
 
-최신 `src/main/java`와 `src/test/java`의 실제 코드 출현 횟수이다. 주석 문자열은 제외했다.
+3-11 작업 당시 `src/main/java`와 `src/test/java`의 실제 코드 출현 횟수이다. 주석 문자열은 제외했다. 이후 개발 단계에서 추가된 어노테이션과 사용 횟수는 관련 후속 기록 및 docs/ANNOTATIONS.md에서 관리한다.
 
 | 어노테이션 | import / 기술 | 횟수 | 실제 위치와 목적 |
 | --- | --- | ---: | --- |
@@ -351,7 +359,7 @@ finally {
 - 4단계 동안 테스트 스키마 유지, Rollback 우선, 자신이 생성한 Commit 데이터만 정리, IDENTITY 증가 허용 및 초기화 금지.
 - ActorContext 금지, 서버 확인 `Long` 회원 ID 전달, Service에서 회원·ROLE·소유권 검증, 실제 인증은 5단계.
 - 회원 업무에 필요한 PasswordEncoder Bean과 해시만 4단계에서 최소 선행.
-- DTO 업무별 패키지 14개와 JsonNode PATCH 계약 적용.
+- 당시에는 DTO 업무별 패키지 14개와 JsonNode PATCH 계약을 승인하였다. 이후 사용자 승인에 따라 DTO 하위 패키지를 생성하지 않고 기존 dto 단일 패키지를 유지하는 방식으로 변경하였다. JsonNode PATCH 계약은 유지한다.
 - CRUD 순서는 4-3 Product부터 4-20 기록 정리까지 AGENTS.md 8장의 확정 순서를 따른다.
 
 ## 12. COMMIT-005 반영 완료
@@ -754,13 +762,15 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - 기존 SecurityConfig의 BCrypt 기반 Encoder는 이번 테스트 실패 원인이 아니며 Product 테스트는 성공했다. 직접·간접 BCrypt 금지에 따른 설정 교체 문제는 로그인·인증 관련 별도 승인 작업으로 유지한다.
 - 실제 인증 세션을 포함한 실서버 HTTP는 로그인 단계 선행으로 BLOCKED이며, 4-4 Member CRUD에는 진입하지 않았다.
 
-### 23.1 비밀번호 해시 관련 최신 승인 상태
+### 23.1 2026-12-17 당시 비밀번호 해시 승인 상태
 
 - 4-2-8에서 구현·검증한 `DelegatingPasswordEncoder` 및 BCrypt cost 10 기록은 당시 실제 작업 이력으로 보존한다.
 - 이후 최신 사용자 승인에 따라 BCrypt는 직접 사용뿐 아니라 `DelegatingPasswordEncoder`의 기본 BCrypt를 포함한 간접 사용도 금지한다.
 - 비밀번호 최소 길이 15자 정책은 유지하지만, 대체 비밀번호 해시 방식과 최대 비밀번호 입력 길이는 아직 확정하지 않았다. 따라서 기존 BCrypt 기준 UTF-8 최대 72바이트를 현재 확정 입력 제한으로 적용하지 않는다.
 - 평문 비밀번호 저장은 금지하며, 이메일 인증 및 이메일 기반 비로그인 계정 복구는 현재 개발 범위에서 제외한다.
 - 기존 `SecurityConfig.java`의 Encoder 교체는 Product CRUD 범위에 포함하지 않으며 로그인·인증 관련 별도 승인 작업에서 처리한다.
+
+위 내용은 2026-12-17 당시 승인 및 개발 상태이다. 이후 2026-12-18 사용자 승인에 따라 Argon2id 방식과 최소 15·최대 128 Unicode 코드 포인트 정책을 확정하였으며, 실제 SecurityConfig 적용 및 Bean 검증 결과는 제25장을 따른다.
 
 ## 24. 2026-12-18 — Argon2id 의존성 및 실제 성능 검증
 
@@ -771,3 +781,22 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - 순차 평균 encode는 A 26.160ms, B 40.102ms, C 160.976ms였다. 동시 4개 혼합 요청 처리량은 A 24.841/s, B 12.084/s, C 4.556/s였고 C의 p99는 1,035.866ms였다. 후보 A가 이번 PC와 실행 조건에서 가장 빠르고 초기 1초 검토 목표 안에 있었지만 최종 운영 설정은 4-4-2-5 사용자 승인 전까지 미확정이다.
 - Oracle·Ollama는 기존 실행 상태를 유지했고 별도 시작·종료하지 않았다. Oracle 접속·DB 변경은 없었다. 기존 Oracle 테스트는 환경변수와 DB 접속을 요구하므로 재실행하지 않았으며, `build -x test`는 32초에 PASS했다.
 - 다음 단계는 4-4-2-5 비밀번호 정책과 Argon2id 최종 설정 확정이다. `SecurityConfig` 교체와 Member CRUD에는 진입하지 않는다.
+
+## 25. 2026-12-18 — SecurityConfig Argon2id 적용 및 Bean 검증
+
+- 사용자 최종 승인과 개발용 `MEMBERS` 0건 사전 확인을 근거로 `SecurityConfig.passwordEncoder()`의 `PasswordEncoderFactories.createDelegatingPasswordEncoder()`를 제거하고 `new Argon2PasswordEncoder(16, 32, 1, 19456, 2)`를 적용했다. Bean 이름과 `PasswordEncoder` 반환 타입, 기존 `@Configuration`·`@Bean` 구조는 유지했다.
+- 실제 운영 `SecurityConfig`만 로딩하는 `SecurityConfigArgon2IntegrationTests`를 추가했다. Spring Boot 전체 Context와 Oracle은 기동하지 않았으며 PasswordEncoder Bean 1개, 이름 `passwordEncoder`, 실제 구현체 Argon2PasswordEncoder를 확인했다.
+- 전용 테스트 3개가 1.116초에 모두 PASS했다. 자동 Salt로 동일 원문의 서로 다른 PHC 문자열 생성, 두 해시의 정상 검증, 오류 비밀번호 거부, `$argon2id$v=19`, m=19456/t=2/p=1, Salt 16바이트, Hash 32바이트, 문자열 255자 이내, 한글·특수문자·이모지·공백·대소문자·128 코드 포인트를 실제 Bean으로 검증했다.
+- `dependencyInsight`에서 Spring Security Crypto 7.1.2와 BC 1.87 선택을 재확인했다. 프로젝트 운영·테스트 소스에서 BCrypt Encoder, DelegatingPasswordEncoder 팩토리 및 `{bcrypt}` 실행 경로는 발견되지 않았다.
+- `gradlew.bat --no-daemon build -x test`는 31초에 PASS했다. 기존 Oracle 테스트는 DB 접속을 요구하고 기존 Argon2 성능 테스트는 반복 대상이 아니어서 실행하지 않았다. Oracle 접속과 DB 변경은 없었다.
+- 입력 최소·최대 길이, 전체 공백 거부와 확인값 일치는 Member DTO/Service 후속 단계에서 구현·검증한다. 로그인·세션·CSRF·실제 HTTP 인증과 Oracle 해시 저장은 아직 NOT TESTED다.
+
+### 25.1 최종 승인 정책 및 후속 작업
+
+- 비밀번호 입력 길이는 최소 15, 최대 128 Unicode 코드 포인트로 확정하였다.
+- 전체 공백 비밀번호는 거부하며 앞뒤 공백, 대소문자 및 원본 Unicode 문자열을 보존한다. 자동 trim, 절삭, 대소문자 변환 및 Unicode 정규화를 적용하지 않는다.
+- 비밀번호 입력 정책의 실제 업무 검증은 Member DTO 및 Service 구현 단계에서 수행한다.
+- Argon2id 정책 확정, 의존성 추가, 성능 검증, SecurityConfig 적용 및 실제 Bean 검증을 완료하였다.
+- 관련 개발 문서, 학습 기록, 코드 분석 및 기술 의사결정 기록을 정리하고 최종 검토한다.
+- COMMIT-011은 관련 문서 및 변경 파일 검토 후 IntelliJ IDEA에서 사용자가 직접 수행한다.
+- COMMIT-011의 Push 및 원격 반영 검증 이후 4-4-3 Member CRUD 상세 명세 확정으로 진행한다.

@@ -82,7 +82,9 @@ React, FastAPI, Ollama 및 머신러닝의 통합 실행 절차는 해당 기능
 
 JPA 매핑·Repository Bean 통합 테스트 5개와 실제 Repository 통합 테스트 4개는 서로 다른 시점에 개별 실행하여 모두 통과했습니다. Entity 16개 CRUD, Query Method 52개 실행, 잠금 메서드 14개 호출 및 대표 잠금 경쟁 사례의 Commit/Rollback 동작을 검증했습니다. 테스트용 Oracle 스키마 삭제와 개발용 DB 최종 보호 확인도 완료했습니다.
 
-COMMIT-008 GitHub 반영을 완료했으며 4-2 공통 처리와 4-3 Product CRUD 구현 및 Oracle 통합 검증까지 완료했습니다. ProductService Oracle 전용 통합 테스트 4개는 모두 PASS했고, 실제 ProductService Bean과 Repository를 통해 CRUD·권한·정확 중복·PATCH·Product 잠금 경로·참조 삭제 거부·flush·rollback·고유 fixture 잔존 없음을 확인했습니다. 실제 인증 세션과 CSRF를 포함한 실서버 HTTP 쓰기 검증은 로그인 단계 선행으로 아직 BLOCKED이며, 다음 CRUD 개발 대상은 4-4 Member CRUD입니다.
+COMMIT-010까지 GitHub 반영을 완료했습니다. 4-2 공통 처리와 4-3 Product CRUD 구현 및 Oracle 통합 검증을 완료했으며, 4-4 Member CRUD의 선행 작업으로 Argon2id 의존성 추가 및 성능 검증까지 GitHub에 반영했습니다.
+
+4-4 Member CRUD의 선행 작업으로 Argon2id 비밀번호 해시 정책 선정, 의존성 추가, 실제 성능 비교, SecurityConfig 적용 및 PasswordEncoder Bean 검증을 완료했습니다. 회원가입과 실제 인증 기능은 아직 구현·검증하지 않았으며, 다음 작업은 4-4-3 Member CRUD 상세 명세 확정입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 
@@ -93,8 +95,8 @@ AI Agent 및 머신러닝 결과는 교육·참고용이며 의료적 진단이�
 Oracle 통합 테스트는 개발용 사용자가 아닌 `HEARINGHEALTHCARE_TEST`만 사용하며 비밀번호는 `HEARING_TEST_DB_PASSWORD` 환경변수로 전달합니다. 환경변수가 없으면 테스트는 개발 DB로 대체하지 않고 중단됩니다.
 
 - `initialSchemaTest`: 신규 테스트 스키마 구축 직후 데이터 0건과 초기 IDENTITY를 1회 검증합니다.
-- `test`: 초기 상태 태그를 제외한 반복 가능한 일반 테스트 10개를 실행합니다.
-- `build`: 일반 테스트 10개를 포함하지만 초기 스키마 테스트는 자동 실행하지 않습니다.
+- `test`: 초기 상태 태그를 제외한 반복 가능한 일반 테스트를 실행합니다.
+- `build`: 일반 테스트를 포함하지만 초기 스키마 테스트는 자동 실행하지 않습니다.
 
 현재 테스트 스키마는 실제 CRUD·잠금 테스트로 IDENTITY가 증가했으므로 `initialSchemaTest`를 다시 실행하면 안 됩니다. 실제 검증에서는 초기 테스트 1/1, 일반 테스트 10/10, 반복 일반 테스트 10/10, 전체 build 테스트 10/10이 모두 성공했고 테스트 데이터는 0건으로 정리됐습니다. 테스트 스키마는 4단계 최종 검증까지 유지합니다.
 
@@ -125,7 +127,7 @@ Mapper 직접 검증에서 `12.3400`과 `12.345` 보존, 정수 대상의 `12.0`
 
 외부 ID는 ASCII 십진 숫자 문자열과 1~`Long.MAX_VALUE` 범위를 검사합니다. 날짜는 `yyyy-MM-dd`, 시각은 오프셋 없는 ISO LocalDateTime과 입력 소수부 최대 6자리만 허용합니다. 자동 trim, 대소문자 변경, 반올림, 절삭, 기본값 입력 및 시간대 변환은 하지 않습니다.
 
-실제 Jackson 3.1.7 Mapper 직접 검증에서 미등록 필드, 누락/null, 자료형 교차 입력, 소수 자릿수와 음수 범위, ID 경계, 혼합 문자 길이, 윤년 및 시각 소수부·오프셋 사례가 모두 예상 결과와 HTTP 400 오류 코드로 확인됐습니다. Spring MVC HTTP 요청은 4-2-9에서 BLOCKED였고 DTO·PATCH의 최종 업무 조건은 4-3 Product CRUD에서 연결합니다.
+실제 Jackson 3.1.7 Mapper 직접 검증에서 미등록 필드, 누락/null, 자료형 교차 입력, 소수 자릿수와 음수 범위, ID 경계, 혼합 문자 길이, 윤년 및 시각 소수부·오프셋 사례가 모두 예상 결과와 HTTP 400 오류 코드로 확인됐습니다. Spring MVC HTTP 요청은 4-2-9에서 BLOCKED였으며, 이후 4-3 Product CRUD에서 DTO·PATCH 업무 조건을 연결하고 standalone MockMvc 및 ProductService Oracle 통합 검증을 수행했습니다. 실제 인증 세션을 포함한 실서버 HTTP 검증은 후속 단계에서 수행합니다.
 
 ## 11. MVC 및 SPA 경로 기준
 
@@ -141,15 +143,66 @@ Product 등록 입력은 제조사, 상품명, 모델명과 보청기 유형을 
 
 PATCH DTO는 각 필드의 존재 여부를 값과 별도로 보존합니다. 따라서 빈 객체의 description 생략, `{"description":null}`의 값 제거, 문자열 지정의 값 변경을 구분합니다. non-null 필드의 명시적 null은 거부하고 status 생략 시 기본값을 자동 입력하지 않습니다.
 
-Product 응답은 9개 확정 필드만 제공하며 ID는 문자열, 생성·수정 시각은 `LocalDateTime`을 사용합니다. 직접 Mapper 검증 결과 snake_case 필드, nullable description 및 `2026-12-09T10:00:00`과 `2026-12-09T10:00:00.123456` 형식의 시각 직렬화가 통과했습니다. 실제 HTTP는 4-2-9에서 BLOCKED였으며 Oracle 저장, 수정 후 전체 업무 조건과 Entity 매핑은 4-3 검증 대상입니다.
+Product 응답은 9개 확정 필드만 제공하며 ID는 문자열, 생성·수정 시각은 `LocalDateTime`을 사용합니다. 직접 Mapper 검증 결과 snake_case 필드, nullable description 및 `2026-12-09T10:00:00`과 `2026-12-09T10:00:00.123456` 형식의 시각 직렬화가 통과했습니다. 4-2-9에서는 실제 HTTP 검증이 BLOCKED였으나, 이후 4-3에서 ProductService Oracle 통합 검증 및 standalone MockMvc 검증을 완료했습니다. 실제 인증 세션을 포함한 실서버 HTTP 검증은 후속 로그인·권한 단계에서 수행합니다.
 
 ## 13. 비밀번호 해시 정책
 
-4-2-8에서 Spring Security Crypto 7.1.2의 `PasswordEncoderFactories.createDelegatingPasswordEncoder()`를 사용한 Encoder Bean과 BCrypt cost 10을 구현·검증했으나, 이후 최신 사용자 승인에 따라 해당 방식은 현재 사용 금지 상태입니다. 당시 구현·검증 이력은 PROGRESS.md에 보존합니다.
+4-2-8에서 Spring Security Crypto 7.1.2의 DelegatingPasswordEncoder와 기본 BCrypt cost 10을 구현·검증했으나, 이후 사용자 승인에 따라 BCrypt 직접·간접 사용을 금지하고 Argon2id로 교체했습니다. 기존 구현 및 검증 이력은 PROGRESS.md에 보존합니다.
 
-현재는 BCrypt 직접 사용뿐 아니라 `DelegatingPasswordEncoder`의 기본 BCrypt를 포함한 간접 사용도 금지합니다. 비밀번호 최소 길이 15자는 유지하며 평문 비밀번호 저장은 금지합니다. 대체 비밀번호 해시 방식과 최대 비밀번호 입력 길이는 아직 확정하지 않았으므로 기존 BCrypt 기준 UTF-8 최대 72바이트를 현재 입력 제한으로 적용하지 않습니다.
+### 13.1 적용 기술 및 설정
 
-기존 `SecurityConfig.java`의 Encoder는 로그인·인증 관련 별도 승인 작업에서 교체해야 하며, 대체 해시 방식이 확정되기 전에는 해시 의존 기능을 확정 구현하지 않습니다. 이메일 인증 및 이메일 기반 비로그인 계정 복구는 현재 개발 범위에서 제외합니다. 실제 로그인, 세션, CSRF 및 비밀번호 변경 후 세션 무효화도 아직 구현·검증하지 않았습니다.
+- Spring Security PasswordEncoder
+- Argon2PasswordEncoder
+- Bouncy Castle 1.87
+- Argon2id 기반 비밀번호 해시
+- 자동 Salt 생성 및 PHC 문자열 저장
+
+| 항목 | 적용값 |
+|---|---|
+| 알고리즘 | Argon2id |
+| Salt | 16 bytes |
+| Hash | 32 bytes |
+| Memory | 19,456 KiB (19 MiB) |
+| Iterations | 2 |
+| Parallelism | 1 |
+| Argon2 버전 | 19 |
+
+OWASP 권장 설정과 실제 개발환경에서 측정한 해시 생성·검증 시간 및 동시 실행 성능을 고려하여 최종 설정을 선정했습니다.
+
+### 13.2 비밀번호 입력 및 보안 정책
+
+- 최소 15 Unicode 코드 포인트
+- 최대 128 Unicode 코드 포인트
+- 영문, 한글, 숫자, 특수문자, 이모지 및 공백 허용
+- 전체 공백 비밀번호 거부
+- 앞뒤 공백 및 대소문자 보존
+- 자동 trim, 절삭, 대소문자 변환 및 Unicode 정규화 미적용
+- 특정 문자 종류의 조합 강제 없음
+- 비밀번호 확인값은 원본과 정확히 일치
+- 평문 비밀번호 저장 금지
+- 비밀번호 및 해시의 API 응답·로그 출력 금지
+- BCrypt 직접·간접 사용 금지
+- 이메일 인증 및 이메일 기반 비로그인 계정 복구 제외
+
+### 13.3 구현 및 검증 상태
+
+- Argon2id 의존성 추가 완료
+- 설정 후보 3개 기능 및 성능 비교 완료
+- 기존 SecurityConfig의 PasswordEncoder 교체 완료
+- 독립 Argon2id 기능·성능 테스트 1/1 PASS
+- 실제 SecurityConfig PasswordEncoder Bean 테스트 3/3 PASS
+- DB 비접속 빌드 PASS
+- 기존 개발용 MEMBERS 데이터 0건 확인
+- 기존 DB 구조 유지
+
+비밀번호 입력 정책의 업무 검증, 실제 회원가입, Oracle 해시 저장, 로그인, 세션, CSRF 및 비밀번호 변경 후 세션 무효화는 후속 단계에서 구현·검증합니다.
+
+### 13.4 관련 문서
+
+- [기술적 의사결정](docs/TECHNICAL_DECISIONS.md)
+- [보안 및 데이터 무결성](docs/SECURITY_AND_INTEGRITY.md)
+- [성능 측정 및 개선](docs/PERFORMANCE.md)
+- [테스트 및 검증](docs/TEST_RESULTS.md)
 
 ## 14. 공통 기능 HTTP 검증 상태
 

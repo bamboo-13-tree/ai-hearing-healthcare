@@ -10,7 +10,7 @@
 
 ## 2. 기록 현황
 
-초기 양식만 구성됨. 과거 이력 및 실제 작업 기록은 아직 입력하지 않았다.
+실제 개발 및 검증 과정에서 확인된 기록을 아래에 누적 관리한다.
 
 ## 3. 표준 기록 양식
 
@@ -39,7 +39,7 @@
 - **실행 명령 및 결과:** `gradlew.bat --no-daemon compileJava compileTestJava` — exit 0, BUILD SUCCESSFUL in 33s
 - **미완료·차단 사항:** 환경변수 미설정과 BCrypt 설정 충돌로 실제 Oracle 테스트 BLOCKED
 - **관련 기록 참조:** `PROGRESS.md` 22장, `docs/TEST_RESULTS.md`
-- **Git 반영 상태:** 미반영
+- **Git 반영 상태:** 작업 당시 미반영 상태였으며 이후 COMMIT-008 및 COMMIT-009를 통해 Product CRUD 구현·검증 및 관련 기록을 반영하였다. 상세 Commit SHA와 Push 상태는 PROGRESS.md 제4장을 참조한다.
 - **다음 작업:** 대체 해시 정책 승인 및 안전한 실행 조건 확인 후 Product 전용 테스트 실행
 
 ### ProductService Oracle 통합 테스트 실제 실행 확인
@@ -52,7 +52,7 @@
 - **실행 명령 및 결과:** 사용자가 Product 전용 테스트 실행 — BUILD SUCCESSFUL in 15s; XML tests=4, failures=0, errors=0, skipped=0
 - **미완료·차단 사항:** 실제 인증 세션 기반 HTTP는 로그인 단계 선행으로 BLOCKED
 - **관련 기록 참조:** `PROGRESS.md` 23장, `docs/TEST_RESULTS.md`
-- **Git 반영 상태:** 미반영
+- **Git 반영 상태:** 작업 당시 미반영 상태였으며 이후 COMMIT-008 및 COMMIT-009를 통해 Product CRUD 구현·검증 및 관련 기록을 반영하였다. 상세 Commit SHA와 Push 상태는 PROGRESS.md 제4장을 참조한다.
 - **다음 작업:** COMMIT-008 사용자 반영 검토; 4-4는 별도 승인 전 시작하지 않음
 
 ### Bouncy Castle 의존성 추가 및 Argon2id 성능 검증
@@ -65,5 +65,18 @@
 - **실행 명령 및 결과:** `dependencyInsight` 1분 10초 PASS, `compileTestJava` 32초 PASS, 전용 테스트 4분 7초 PASS, `build -x test` 32초 PASS
 - **미완료·차단 사항:** 최종 설정·Unicode 정규화·운영 Encoder 미확정; Oracle 저장과 HTTP 인증 NOT TESTED
 - **관련 기록 참조:** `PROGRESS.md` 24장, `docs/TEST_RESULTS.md`, `docs/PERFORMANCE.md`
-- **Git 반영 상태:** 미반영
+- **Git 반영 상태:** 2026-12-18 COMMIT-010 반영 완료. Commit SHA는 `024a110a3c6e0381c364264d1cc123af672fb5f2`이며 로컬 HEAD, origin/main 및 실제 원격 HEAD 일치를 확인하였다.
 - **다음 작업:** 사용자 승인 후 4-4-2-5에서 최종 정책과 설정 확정
+
+### SecurityConfig Argon2id 적용 및 실제 Bean 검증
+
+- **작업일:** 2026-12-18
+- **개발 단계:** 4-4-2-6
+- **작업 목적 및 승인 범위:** 기존 BCrypt 기반 DelegatingPasswordEncoder를 승인된 Argon2id 설정으로 교체하고 실제 Spring Bean을 DB 없이 검증
+- **실제 수행 작업:** `SecurityConfig` import·Bean 생성식 교체, 최소 AnnotationConfig Context 테스트 3개 추가, BCrypt 경로와 의존성 선택 재확인
+- **변경 파일:** `SecurityConfig.java`, `SecurityConfigArgon2IntegrationTests.java`, 진행·개발·기여도 문서
+- **실행 명령 및 결과:** 전용 테스트 BUILD SUCCESSFUL in 35s, tests=3/failures=0/errors=0/skipped=0/time=1.116s; dependencyInsight 각 6초 PASS; `build -x test` 31초 PASS
+- **미완료·차단 사항:** 회원 입력 정책, Oracle 저장, 실제 로그인·세션·HTTP 인증은 후속 단계
+- **관련 기록 참조:** `PROGRESS.md` 25장, 후속 `docs/TEST_RESULTS.md`·`docs/SECURITY_AND_INTEGRITY.md` 사용자 정리 대상
+- **Git 반영 상태:** COMMIT-011 후보, 사용자 반영 전
+- **다음 작업:** ChatGPT 결과 검토와 문서 정리 후 사용자 Commit; 별도 승인 전 Member CRUD로 진행하지 않음
