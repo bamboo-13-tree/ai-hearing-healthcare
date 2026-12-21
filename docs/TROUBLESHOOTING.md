@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 44 |
-| 해결 완료 | 42 |
+| 전체 등록 오류 | 46 |
+| 해결 완료 | 44 |
 | 부분 해결 | 2 |
 | 미해결 | 0 |
 | 미해결·진행 중 합계 | 2 |
-| 해결률(42/44) | 95.45% |
-| 다음 신규 오류 번호 | ERR-045 |
+| 해결률(44/46) | 95.65% |
+| 다음 신규 오류 번호 | ERR-047 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -73,6 +73,8 @@
 | ERR-042 | PowerShell MD 인벤토리 집계 구문 오류 | 2026-12-18 | 해결 완료 |
 | ERR-043 | Windows ripgrep 글로브 경로 오류 | 2026-12-18 | 해결 완료 |
 | ERR-044 | 동일 경로 Delete/Add 복합 패치 검증 실패 | 2026-12-20 | 해결 완료 |
+| ERR-045 | IntelliJ GitHub 인증 실패로 인한 Push 실패 | 2026-12-21 | 해결 완료 |
+| ERR-046 | JavaScript 템플릿 문자열과 PowerShell backtick 충돌 오류 | 2026-12-21 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -4404,6 +4406,344 @@ Git Diff 및 파일 해시를 검증하여 해결하였습니다.
 
 사용자가 해당 패치 명령을 직접 작성하거나
 오류를 직접 해결한 것으로 기록하지 않는다.
+
+---
+
+## ERR-045. IntelliJ GitHub 인증 실패로 인한 Push 실패
+
+### 1. 기본 정보
+
+- 발생일: 2026-12-21
+- 발생 시각: 00:16:07 KST
+- 해결일: 2026-12-21
+- 발생 단계: COMMIT-011 GitHub Push
+- 발생 환경: Windows 10 Pro 22H2 / IntelliJ IDEA
+- Git 버전: 2.52.0.windows.1
+- 관련 클래스 및 메서드: 해당 없음
+- 상태: 해결 완료
+
+### 2. 오류 발생 당시 작업
+
+IntelliJ IDEA를 이용하여 COMMIT-011의 로컬 Commit을
+완료하고 main 브랜치에서 origin/main으로
+일반 Push를 수행하고 있었다.
+
+### 3. 실제 실행 명령 및 오류
+
+실제 Git 실행 명령:
+
+```text
+git -c credential.helper= -c core.quotepath=false -c log.showSignature=false push --progress --porcelain origin refs/heads/main:main
+```
+
+실제 오류 메시지:
+
+```text
+Authentication request was cancelled
+Authentication request was cancelled
+remote: Repository not found.
+fatal: Authentication failed for 'https://github.com/bamboo-13-tree/ai-hearing-healthcare.git/'
+```
+
+### 4. 오류 원인
+
+#### 확정 원인 및 확인된 사실
+
+- GitHub 인증 요청 취소 메시지가 두 차례 발생하였다.
+- GitHub 원격 저장소 인증에 실패하였다.
+- 최초 Push가 실패하였다.
+- 이후 IntelliJ의 GitHub 설정에서 등록된 계정이 없는 상태를 확인하였다.
+- 기존 로컬 COMMIT-011은 정상적으로 유지되었다.
+
+#### 추정 원인
+
+IntelliJ의 GitHub 인증정보 미등록 상태가
+인증 실패에 영향을 준 것으로 판단하였다.
+
+최초 인증 요청의 정확한 취소 경위는 확인되지 않았다.
+
+### 5. 실패한 방법 및 검토한 대안
+
+- IntelliJ 일반 Push 최초 실행: FAIL
+- JetBrains OAuth 브라우저 인증 방식 검토
+- OAuth 방식에서 요청하는 권한 범위 확인
+
+사용자는 최소 권한 원칙을 적용하기 위해
+JetBrains OAuth 전체 권한 부여 대신
+Fine-grained Personal Access Token 방식을 선택하였다.
+
+OAuth 방식은 기술적 실패가 아니라
+접근 권한 범위를 고려하여 선택하지 않은 대안이다.
+
+### 6. 실제 해결 과정
+
+1. IntelliJ의 설정 → 버전 관리 → GitHub에서
+   계정 등록 상태를 확인하였다.
+2. GitHub 브라우저 인증에서 요청하는 접근 권한을 검토하였다.
+3. 사용자가 저장소 단위 최소 권한 인증 방식을 선택하였다.
+4. GitHub에서 본인 이메일 인증을 완료하였다.
+5. Fine-grained Personal Access Token 생성 화면에서
+   대상 저장소와 최소 권한을 설정하였다.
+6. 사용자가 토큰을 생성하였다.
+7. IntelliJ의 GitHub 토큰 로그인 기능을 이용하여
+   GitHub 계정을 등록하였다.
+8. IntelliJ에서 COMMIT-011의 일반 Push를 재실행하였다.
+9. GitHub 웹사이트에서 반영 결과를 확인하였다.
+10. 로컬 및 원격 Commit SHA의 일치를 확인하였다.
+
+### 7. 적용된 인증 설정
+
+- 인증 방식: Fine-grained Personal Access Token
+- 대상 저장소: ai-hearing-healthcare
+- 접근 범위: 선택한 저장소 1개
+- Contents: Read and write
+- Metadata: Read-only
+- 추가 계정 권한: 없음
+- 유효기간: 7일
+- 만료일: 2026-12-28
+
+실제 토큰 문자열, 인증번호 및 기타 인증정보는
+문서와 Git에 기록하지 않는다.
+
+### 8. 수정 파일 및 영향 범위
+
+- 프로젝트 코드 수정: 없음
+- Oracle DB 변경: 없음
+- Git remote 변경: 없음
+- 기존 Commit 수정: 없음
+- Force Push: 미사용
+
+IntelliJ의 GitHub 인증 계정을 등록하였으며,
+기존 COMMIT-011을 유지한 상태에서 Push를 완료하였다.
+
+### 9. 실제 재검증 결과
+
+| 검증 항목 | 결과 |
+|---|---|
+| IntelliJ GitHub 계정 등록 | PASS |
+| 최소 권한 토큰 인증 | PASS |
+| 일반 Push 재실행 | PASS |
+| GitHub 웹사이트 Commit 반영 | PASS |
+| 로컬 HEAD 확인 | PASS |
+| origin/main 일치 | PASS |
+| 실제 원격 HEAD 일치 | PASS |
+| Working Tree Clean | PASS |
+| 누적 Commit 11개 확인 | PASS |
+
+최종 Commit SHA:
+
+```text
+27455e938e3e6737519c910e2feb59c0e54ff0e6
+```
+
+위 SHA가 로컬 HEAD, origin/main 및
+GitHub 실제 원격 HEAD에서 동일하게 확인되었다.
+
+### 10. 최종 상태
+
+- 오류 상태: 해결 완료
+- 실제 Push 재검증: PASS
+- 프로젝트 기능 영향: 없음
+- 별도 운영 코드 수정: 불필요
+
+### 11. 재발 방지
+
+- Push 전 IntelliJ의 GitHub 계정 등록 상태를 확인한다.
+- 대상 저장소에 필요한 최소 권한만 부여한다.
+- 토큰 유효기간을 확인한다.
+- 만료된 토큰은 필요한 경우 갱신하거나 재발급한다.
+- 토큰을 코드, 문서, 로그 및 Git에 기록하지 않는다.
+- 인증 오류 발생 시 Git remote 또는 기존 이력을 임의 변경하지 않는다.
+- 인증 오류 해결을 목적으로 Force Push를 사용하지 않는다.
+
+### 12. 학습 및 면접 정리
+
+#### 학습 개념
+
+- GitHub 인증
+- OAuth
+- Personal Access Token
+- Fine-grained Personal Access Token
+- 최소 권한 원칙
+- Git 원격 저장소 인증
+- Commit과 Push의 차이
+
+#### 면접 답변
+
+IntelliJ에서 GitHub 인증 실패로 Push가 실패하였습니다.
+대상 저장소에만 최소 권한을 부여한 세분화된 토큰으로
+인증을 복구하고 원격 Commit SHA의 일치까지 검증하였습니다.
+
+- 학습 상태: 학습 필요
+
+### 13. 미해결 및 미검증 사항
+
+- 최초 인증 요청 취소의 정확한 경위: 미확인
+- 토큰 만료 이후 재인증 절차: 미실행
+- 프로젝트 기능 관련 미해결 사항: 없음
+
+### 14. GitHub 반영 여부
+
+- 별도 운영 코드 Commit: 불필요
+- COMMIT-011 Push: 완료
+- 오류 기록 문서 반영: 필요
+
+ERR-045는 COMMIT-011의 로컬 Commit 생성 이후에
+발생하였으므로 해당 Commit에는 포함되지 않았다.
+
+기존 COMMIT-011을 수정하지 않으며,
+사용자 승인 후 후속 Commit에 오류 기록을 반영한다.
+
+### 15. 개인 기여도 및 AI 활용
+
+- GitHub 인증 및 토큰 생성: 사용자 직접 수행
+- 토큰 권한 범위 결정: 사용자
+- IntelliJ Push 및 GitHub 확인: 사용자 직접 수행
+- 오류 분석 및 해결 절차 안내: ChatGPT
+- 기술 명세 및 재검증 결과 검토: ChatGPT
+- 오류 기록 작성: ChatGPT
+- TROUBLESHOOTING.md 실제 반영: 사용자 직접 수행 대상
+
+---
+## ERR-046. JavaScript 템플릿 문자열과 PowerShell backtick 충돌 오류
+
+### 1. 기본 정보
+
+- 오류 번호: ERR-046
+- 발생일: 2026-12-21
+- 해결일: 2026-12-21
+- 개발 단계: 4-4-3-1 기존 설계 및 실제 Member 코드 대조
+- 발생 환경: Windows 10 Pro 22H2, PowerShell, Codex 도구 실행 환경
+- 발생 주체: Codex
+- 오류 유형: 검증 도구 명령 문자열 구성 오류
+- 해결 상태: 해결 완료
+- 해결 유형: 직접 해결
+
+### 2. 오류 발생 당시 작업
+
+Member CRUD 구현 전 기존 개발계획서, AGENTS.md, MEMBERS DDL, Member Entity, Repository 및 관련 공통 처리 코드를 읽기 전용으로 확인하고 있었다.
+
+Codex가 PowerShell 명령을 JavaScript 템플릿 문자열에 포함하여 파일 및 Git 상태 조회 명령을 구성하는 과정에서 구문 오류가 발생하였다.
+
+### 3. 실제 오류 메시지
+
+```text
+SyntaxError: Unexpected identifier 'n'
+```
+
+JavaScript 템플릿 문자열 내부에 PowerShell의 backtick 문자가 포함된 상태에서 오류가 발생하였다.
+
+오류가 발생한 전체 실행 명령과 정확한 발생 시각은 Codex 보고서에 포함되지 않아 확인하지 못하였다.
+
+### 4. 오류 원인
+
+#### 확정된 원인
+
+Codex 보고에 따르면 JavaScript 템플릿 문자열 안에 PowerShell backtick 문자를 포함하면서 JavaScript 문자열 구문이 정상적으로 해석되지 않았다.
+
+JavaScript에서 backtick은 템플릿 문자열의 시작과 끝을 나타내는 문자이며, PowerShell에서는 이스케이프 문자로 사용된다.
+
+서로 다른 실행 환경에서 동일한 문자가 다른 의미로 사용되면서 명령 문자열 구성 과정에서 구문 충돌이 발생하였다.
+
+#### 추가 확인이 필요한 사항
+
+실제 오류가 발생한 전체 JavaScript 및 PowerShell 명령이 제공되지 않았으므로 정확한 문자 위치와 전체 파싱 과정은 확인하지 못하였다.
+
+### 5. 실패한 해결 방법
+
+최초 JavaScript 템플릿 문자열에 PowerShell 명령을 포함한 방식에서 구문 오류가 발생하였다.
+
+추가로 실패한 해결 시도는 보고되지 않았다.
+
+### 6. 실제 해결 과정
+
+1. JavaScript 템플릿 문자열과 PowerShell backtick을 함께 사용하는 명령 구성 방식을 변경하였다.
+2. PowerShell backtick이 포함되지 않도록 명령 문자열을 분리하였다.
+3. 읽기 전용 파일 조회 및 Git 상태 확인 명령을 다시 실행하였다.
+4. 후속 조회가 정상적으로 완료되었음을 확인하였다.
+
+### 7. 수정 파일 및 영향 범위
+
+- 프로젝트 Java 수정 파일: 없음
+- 프로젝트 설정 수정 파일: 없음
+- DB 구조 및 데이터 변경: 없음
+- Git 상태 변경: 없음
+- 신규 의존성: 없음
+
+프로젝트 소스 코드 수정이 아니라 Codex의 도구 실행 명령 구성 방식을 변경하여 해결하였다.
+
+실제 수정 전·후 전체 명령 문자열은 보고되지 않아 기록하지 않는다.
+
+### 8. 실제 재검증 결과
+
+| 검증 항목 | 결과 |
+|---|---|
+| 수정된 명령 문자열 실행 | PASS |
+| 후속 파일 조회 | PASS |
+| Git 상태 조회 | PASS |
+| 기존 프로젝트 파일 보존 | PASS |
+| DB 변경 여부 | 변경 없음 |
+| Git 변경 여부 | 변경 없음 |
+| Member CRUD 기능 테스트 | N/A |
+
+이번 오류는 프로젝트 명령 실행 전에 발생하였으며 Member CRUD 기능 자체의 오류가 아니다.
+
+후속 읽기 전용 명령이 정상적으로 실행되었다는 Codex 보고를 기준으로 해결 완료 처리하였다.
+
+### 9. 최종 해결 상태
+
+- 상태: 해결 완료
+- 해결 유형: 직접 해결
+- 프로젝트 기능 영향: 없음
+- 추가 코드 수정 필요 여부: 없음
+- 추가 DB 검증 필요 여부: 없음
+
+### 10. 재발 방지
+
+- 서로 다른 언어 및 Shell의 이스케이프 문자 사용 규칙을 구분한다.
+- JavaScript 템플릿 문자열에 PowerShell backtick을 직접 혼합하는 방식을 피한다.
+- 복잡한 명령 문자열은 단순한 문자열 또는 개별 호출로 분리한다.
+- 구문 오류 발생 시 프로젝트 코드 결함과 도구 실행 명령 오류를 구분한다.
+- 실제 명령 실행 여부와 프로젝트 파일 변경 여부를 확인한다.
+
+### 11. 학습 및 기술 면접 정리
+
+#### 학습 개념
+
+- JavaScript 템플릿 문자열: backtick으로 문자열을 표현하는 문법
+- PowerShell backtick: 특수문자를 이스케이프하는 데 사용하는 문자
+- SyntaxError: 실행 환경이 코드의 문법을 정상적으로 해석하지 못할 때 발생하는 오류
+
+#### 기술 면접 답변
+
+서로 다른 언어의 명령 문자열을 결합하는 과정에서 이스케이프 문자의 의미가 충돌할 수 있습니다.
+이번에는 JavaScript와 PowerShell 명령을 분리하여 구문 오류를 해결하였습니다.
+프로젝트 코드 오류와 도구 실행 오류를 구분하고 재실행 결과를 검증하였습니다.
+
+- 학습 상태: 학습 필요
+
+### 12. 미해결 및 추가 확인 사항
+
+- 실제 오류 발생 명령 전체: 미확인
+- 수정 전·후 명령 문자열 전체: 미확인
+- 정확한 발생 및 해결 시각: 미확인
+
+확인되지 않은 내용을 추정하여 실제 명령이나 실행 로그로 기록하지 않는다.
+
+### 13. GitHub 반영
+
+- 오류 해결을 위한 프로젝트 코드 변경: 없음
+- 오류 기록 문서 변경: 사용자 직접 반영 대상
+- Commit 필요 여부: 후속 관련 Commit에 포함
+- Git Add, Commit, Push: 사용자가 직접 수행
+
+### 14. 사용자 기여도 및 AI 지원 범위
+
+- Codex: 실제 오류 발생, 명령 구성 방식 수정, 재실행 및 검증
+- ChatGPT: 오류 보고 검토, 오류 기록용 Markdown 작성
+- 사용자: TROUBLESHOOTING.md 직접 반영 및 후속 GitHub 관리
+
+Codex가 해결한 명령 오류를 사용자가 직접 해결한 것으로 기록하지 않는다.
 
 ---
 

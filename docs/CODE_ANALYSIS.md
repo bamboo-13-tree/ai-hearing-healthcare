@@ -239,3 +239,14 @@ MemberRepository는 해시 알고리즘을 직접 실행하지 않고 회원 데
 - 비밀번호 정책 검증과 해시 생성 책임을 구분하는 이유
 
 사용자가 직접 설명하고 관련 코드를 분석하기 전까지 학습 완료로 처리하지 않는다.
+
+### Member DTO 입력 구조 분석
+
+- **분석일:** 2026-12-21 / 4-4-4
+- `MemberCreateRequest.fromJson()`은 객체와 허용 필드를 확인한 뒤 login_id, password, password_confirm, member_name, email을 필수 문자열로 읽는다.
+- `MemberPatchRequest.fromJson()`은 member_name 하나만 허용하며 빈 객체와 명시적 null을 거부하고 `memberNamePresent`를 보존한다.
+- `MemberEmailPatchRequest.fromJson()`은 email의 존재·null·문자열 자료형만 검증하고 정규화와 형식 검증은 Service에 남긴다.
+- `MemberPasswordPatchRequest.fromJson()`은 세 비밀번호 필드를 필수 문자열로 읽되 문자열을 변경하지 않는다.
+- 공통 처리 순서는 `requireObject` → `validateAllowedFields` → `field` → `string` → DTO 생성이다.
+- Product DTO와 같이 `JsonNode`와 `ALLOWED_FIELDS`를 사용하지만, Member DTO는 이번 단계에서 업무 길이·허용값을 적용하지 않고 원문을 Service로 전달한다.
+- `MemberResponse`는 기존 생성자·Getter 구조를 유지하며 Jackson snake_case 설정에서 승인된 7개 필드만 직렬화된다.

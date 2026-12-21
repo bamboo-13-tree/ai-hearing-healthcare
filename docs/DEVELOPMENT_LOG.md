@@ -79,4 +79,15 @@
 - **미완료·차단 사항:** 회원 입력 정책, Oracle 저장, 실제 로그인·세션·HTTP 인증은 후속 단계
 - **관련 기록 참조:** `PROGRESS.md` 25장, 후속 `docs/TEST_RESULTS.md`·`docs/SECURITY_AND_INTEGRITY.md` 사용자 정리 대상
 - **Git 반영 상태:** COMMIT-011 후보, 사용자 반영 전
-- **다음 작업:** ChatGPT 결과 검토와 문서 정리 후 사용자 Commit; 별도 승인 전 Member CRUD로 진행하지 않음
+- **다음 작업 및 후속 결과:** ChatGPT 결과 검토와 문서 정리 후 COMMIT-011을 완료하였다. 2026-12-21 IntelliJ IDEA를 통한 Push 및 원격 반영 검증을 완료하였으며, 이후 사용자 승인에 따라 Member 상세 명세 확정과 DTO 구현을 진행하였다. 상세 Git 반영 결과는 PROGRESS.md 제4장을 참조한다.
+
+### Member DTO 입력값 검증 구현
+
+- **작업일:** 2026-12-21
+- **개발 단계:** 4-4-4
+- **작업 목적 및 승인 범위:** 기존 Member DTO 기본 구조를 유지하면서 요청 DTO 4개의 JSON 구조 검증 및 전용 테스트 구현
+- **실제 수행 작업:** 허용 필드·필수 필드·명시적 null·문자열 자료형 검증, PATCH 빈 객체 거부, 비밀번호 원문 보존, 응답 직렬화 검증
+- **변경 파일:** Member 요청 DTO 4개, `MemberDtoValidationTests.java`, 관련 진행·명세·검증·학습 문서
+- **실행 명령 및 결과:** 컴파일 PASS, 전용 테스트 8/8 PASS, `build -x test` 10초 PASS
+- **미완료·차단 사항:** Member 업무 검증, Service·Controller, Oracle 저장, 인증·세션 NOT TESTED
+- **다음 작업:** 사용자 및 ChatGPT 검토 후 4-4-5 Member Service 구현 범위 확정

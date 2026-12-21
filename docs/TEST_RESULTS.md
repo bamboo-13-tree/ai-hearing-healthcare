@@ -208,3 +208,18 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기
 전체 기존 테스트는 이번 작업에서 실행하지 않았다.
 
 후속 Member CRUD 및 로그인 단계에서 실제 Oracle·HTTP·세션 검증을 수행한다.
+
+### Member DTO 입력값 검증
+
+- **검증일:** 2026-12-21
+- **개발 단계:** 4-4-4
+- **테스트 클래스:** `MemberDtoValidationTests`
+- **실행 명령:** `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.MemberDtoValidationTests"`
+- **최초 실행 결과:** BUILD SUCCESSFUL in 33s, tests=8, failures=0, errors=0, skipped=0, XML time=0.363s
+- **최종 재실행 결과:** BUILD SUCCESSFUL in 31s, tests=8, failures=0, errors=0, skipped=0, XML time=0.298s
+- **결과 관리:** 두 실행 모두 8/8 PASS이며, 현재 build/test-results의 XML은 최종 재실행 결과이다. 서로 다른 테스트 메서드는 8개이며, 반복 실행을 포함한 누적 성공 횟수는 16회이다.
+- **PASS 범위:** 비객체 입력, 누락·null·오류 자료형·미허용 필드 거부, PATCH 존재 여부, 비밀번호 공백·대소문자·한글·특수문자·이모지·분해 Unicode 원문 보존, MemberResponse 7개 snake_case 필드 및 민감 필드 제외
+- **추가 빌드:** `build -x test` BUILD SUCCESSFUL in 10s
+- **회귀 범위:** 공통 `JsonInputValidator`를 실제 호출하는 DTO 전용 테스트 PASS. Product 전용 단위 테스트는 존재하지 않고 Product 테스트는 Oracle 통합 테스트이므로 실행하지 않음
+- **미검증:** 업무 길이·형식·전체 공백·확인값·중복·해시·Oracle·HTTP·인증·세션
+- **Oracle 접속:** 없음

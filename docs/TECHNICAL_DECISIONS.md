@@ -173,3 +173,13 @@ new Argon2PasswordEncoder(16, 32, 1, 19456, 2)
 - `TEST_RESULTS.md`
 - `CODE_ANALYSIS.md`
 - `IMPROVEMENTS.md`
+
+### Member DTO와 Service 입력 검증 책임 분리
+
+- **결정일:** 2026-12-21
+- **개발 단계:** 4-4-4
+- DTO는 JSON 객체, 허용 필드, 필수 필드, null, 문자열 자료형 및 PATCH 필드 존재 여부를 검증한다.
+- Service는 login/email/memberName 정규화와 길이·형식, 비밀번호 정책·확인값, 중복, 해시, 실제 변경 여부를 검증한다.
+- 비밀번호 DTO는 `JsonInputValidator.string(..., Integer.MAX_VALUE, true, true)`로 문자열 자료형만 확인하여 trim·정규화·절삭 없이 원문을 반환한다.
+- 기존 `JsonInputValidator`와 Product DTO 방식을 재사용했으며 신규 검증 라이브러리·정규표현식·공통 추상화를 도입하지 않았다.
+- Member PATCH는 허용 필드가 하나뿐이고 빈 요청을 400으로 처리하기로 승인되어 DTO에서 `member_name`을 필수로 요구한다.

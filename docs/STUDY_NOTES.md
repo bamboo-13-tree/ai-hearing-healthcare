@@ -53,6 +53,30 @@
 - **면접 답변(3줄 이내):** Salt는 비밀번호 해시를 생성할 때 사용하는 임의의 데이터입니다. 동일한 비밀번호라도 다른 해시가 생성되도록 하여 사전 계산 공격의 효율을 낮춥니다.
 - **학습 상태:** 학습 필요
 
+### DTO의 fromJson과 필수 필드 검증
+
+- **기술 및 개념:** `final` DTO, 생성자, Getter, static `fromJson()`, `ALLOWED_FIELDS`, `JsonNode`
+- **정의:** DTO는 계층 사이의 데이터를 전달하며 `fromJson()`은 외부 JSON 구조를 검사하여 DTO 객체를 생성하는 정적 팩토리 메서드이다.
+- **사용 목적:** 허용되지 않은 필드, 누락, null, 잘못된 자료형을 업무 로직 진입 전에 구분한다.
+- **프로젝트 적용 위치:** Member 요청 DTO 4개
+- **동작 원리:** JSON 객체와 허용 필드를 확인하고 각 필드를 검증한 뒤 final 필드를 생성자에서 한 번 설정한다. Getter는 저장된 값을 반환한다.
+- **코드 예시:** `JsonInputValidator.field(object, "email", true, false)`
+- **혼동하기 쉬운 개념:** 필드 생략은 노드가 없고, 명시적 null은 필드는 존재하지만 값이 null이다. 두 경우 모두 필수 필드에서는 거부되지만 PATCH 정책에 따라 의미가 달라질 수 있다.
+- **면접 답변(3줄 이내):** fromJson 메서드에서 JSON 객체와 허용 필드, 필수값 및 자료형을 검증합니다. DTO는 구조 검증을 담당하고 중복·해시·트랜잭션 같은 업무 검증은 Service가 담당합니다.
+- **학습 상태:** 학습 필요
+
+### 비밀번호 원본 보존과 DTO 책임
+
+- **기술 및 개념:** 비밀번호 문자열 원본 보존
+- **정의:** 입력된 비밀번호에 trim, 대소문자 변환, 정규화 또는 절삭을 적용하지 않고 그대로 전달하는 정책이다.
+- **사용 목적:** 사용자 입력과 PasswordEncoder가 처리하는 값이 달라지는 문제를 막는다.
+- **프로젝트 적용 위치:** `MemberCreateRequest`, `MemberPasswordPatchRequest`
+- **동작 원리:** `JsonInputValidator.string()`의 반환값을 변경 없이 final 필드에 저장한다.
+- **코드 예시:** `JsonInputValidator.string(value, Integer.MAX_VALUE, true, true)`
+- **혼동하기 쉬운 개념:** DTO 원본 보존은 비밀번호 길이·전체 공백·확인값 일치 검증의 완료를 의미하지 않는다.
+- **면접 답변(3줄 이내):** 비밀번호는 공백과 Unicode 표현까지 원본 그대로 보존합니다. DTO는 문자열 자료형을 확인하고, 길이와 일치 여부 같은 업무 정책은 Service에서 검증합니다.
+- **학습 상태:** 학습 필요
+
 ### Rainbow Table
 
 - **기술 및 개념:** Rainbow Table

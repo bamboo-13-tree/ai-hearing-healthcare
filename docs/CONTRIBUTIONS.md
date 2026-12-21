@@ -63,3 +63,15 @@
 - **테스트(수행 주체 및 실제 결과):** Codex가 실제 Bean 테스트 3개와 DB 비접속 빌드를 실행해 모두 PASS
 - **학습 성과:** 코드와 검증 근거를 제공했으나 사용자 학습 완료로 기록하지 않음
 - **근거 및 관련 파일:** `SecurityConfig.java`, `SecurityConfigArgon2IntegrationTests.java`, `PROGRESS.md`
+
+### 4-4-4 Member DTO 입력값 검증
+
+- **작업 ID 및 날짜:** MEMBER-DTO-001 / 2026-12-21
+- **직접 설계:** 사용자가 Member 상세 정책과 DTO·Service 책임, 수정·금지 범위를 승인
+- **직접 구현:** 사용자가 Member DTO 5개와 업무 필드 16개의 기본 구조를 작성하고 ChatGPT 보완 코드를 반영
+- **AI 지원 구현:** ChatGPT가 구조를 검토하고 Codex가 요청 DTO 4개의 JSON 검증, 전용 테스트와 관련 문서를 구현
+- **직접 검토:** ChatGPT가 Member DTO 5개, 전용 테스트 코드, JsonInputValidator 및 관련 문서의 변경 내용을 검토하였다. 사용자 직접 코드 분석 및 이해도 확인은 후속 학습 대상으로 유지한다.
+- **오류 분석(주체별):** Codex가 테스트 코드의 deprecated API 경고 위치를 확인하고 기존 JsonMapper API로 교체; 프로젝트 기능 오류는 발생하지 않음
+- **테스트(수행 주체 및 실제 결과):** Codex가 컴파일, DTO 테스트 8/8 및 `build -x test`를 실행해 PASS 확인
+- **학습 성과:** 코드와 분석 자료를 제공했으나 사용자 학습 완료로 기록하지 않음
+- **근거 및 관련 파일:** Member DTO 5개, `MemberDtoValidationTests.java`, `docs/TEST_RESULTS.md`

@@ -31,3 +31,16 @@
 - **완료 조건:**
 - **실제 구현·검증 상태:**
 - **제외 범위:**
+
+### Member DTO JSON 입력 계약
+
+- **기능 ID 및 이름:** MEMBER-DTO-001 / Member 요청·응답 DTO
+- **개발 단계:** 4-4-4
+- **목적 및 사용자:** 회원가입 및 본인정보 변경 API에 전달될 JSON 구조를 엄격하게 구분
+- **승인된 요구사항:** Member 접두사 DTO, snake_case JSON, 필수값·null·자료형·허용 필드 검증, 비밀번호 원본 보존
+- **요청·응답 및 오류 계약:** 객체가 아니면 `INVALID_DATA_TYPE`, 필수 필드 누락·null·미허용 필드는 `INVALID_REQUEST`; 응답은 승인된 7개 필드만 직렬화
+- **업무 로직:** DTO는 구조만 검증하며 trim·소문자화·길이·중복·해시·비밀번호 일치 검사는 수행하지 않음
+- **관련 파일:** Member 요청 DTO 4개, `MemberResponse.java`, `MemberDtoValidationTests.java`
+- **완료 조건:** 전용 테스트와 비접속 빌드 성공
+- **실제 구현·검증 상태:** DTO 전용 테스트 8/8 PASS, Service·Oracle·HTTP NOT TESTED
+- **제외 범위:** Member Service·Controller·Repository·인증·세션·DB 변경

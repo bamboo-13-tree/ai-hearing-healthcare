@@ -1,6 +1,6 @@
 # PROGRESS.md — 개발 진행 기록
 
-기준일: 2026-12-18
+기준일: 2026-12-21
 
 이 문서는 실제 구현 및 검증 결과만 완료로 기록한다. 계획된 작업, 미실행 검증, 차단된 테스트를 구분한다.
 
@@ -12,7 +12,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-2-10 완료, 4-3 Product CRUD 및 Oracle 통합 검증 완료, 4-4-1~4-4-2-6 Argon2id 정책 확정·적용 및 Bean 검증 완료, 다음 4-4-3 Member CRUD 상세 명세 확정) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-4 Member 구조·Argon2id·상세 명세·DTO 입력 구조 검증 완료, 다음 4-4-5 Member Service 구현 전 검토) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
@@ -100,14 +100,17 @@
 | COMMIT-008 | feat: Product CRUD 구현 및 Oracle 통합 검증 | `f7d6d61c40b54f3bc8adb3d11844530d4549282a` | 2026-12-17 Push 확인, `main`과 `origin/main` 일치 |
 | COMMIT-009 | docs: Product CRUD 완료 상태 및 오류 기록 갱신 | `bdba3bd835e9af7b1ba1d66828fe55714facb284` | Push 확인 |
 | COMMIT-010 | test: Argon2id 의존성 추가 및 성능 검증 | `024a110a3c6e0381c364264d1cc123af672fb5f2` | 2026-12-18 Push 확인, 로컬 및 원격 HEAD 일치 |
+| COMMIT-011 | feat: Argon2id 비밀번호 해시 적용 및 보안 검증 | `27455e938e3e6737519c910e2feb59c0e54ff0e6` | 2026-12-21 Push 확인, 로컬 및 원격 HEAD 일치 |
 
 2026-12-14 COMMIT-002 반영 직후 확인: `main`과 `origin/main`이 동일 SHA를 가리켰으며 커밋 2개, 추적 파일 97개, working tree clean, 미반영 커밋 0개였다. 이는 문서 추가 이전 상태이다.
 
-COMMIT-003~COMMIT-010은 기존 실제 Git 검증 결과를 기준으로 반영을 확인하였다.
+COMMIT-003~COMMIT-011은 기존 실제 Git 검증 결과를 기준으로 반영을 확인하였다.
 
 2026-12-18 COMMIT-010 반영 직후 확인된 HEAD는 `024a110a3c6e0381c364264d1cc123af672fb5f2`이며 작업 브랜치는 `main`이다. 당시 전체 Commit은 10개였으며 로컬 HEAD, origin/main 및 실제 원격 HEAD가 일치하였다.
 
-COMMIT-011은 Argon2id 운영 Encoder 적용, 실제 Bean 검증 및 관련 문서 정리 이후 별도로 진행한다.
+COMMIT-011은 Argon2id 운영 Encoder 적용, 실제 Bean 검증 및 관련 문서 정리 이후 2026-12-20 Commit을 완료하였으며, 2026-12-21 IntelliJ IDEA를 통한 Push 및 원격 반영 검증을 완료하였다.
+
+COMMIT-011 반영 직후 HEAD는 `27455e938e3e6737519c910e2feb59c0e54ff0e6`이며, 로컬 HEAD, origin/main 및 GitHub 원격 HEAD가 일치하였다. 전체 Commit은 11개였다.
 
 2026-12-18 사용자 승인에 따라 COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용한다. Commit 대상 선택, Commit 및 Push는 사용자가 직접 수행하며 ChatGPT와 Codex는 직접 실행하지 않는다.
 
@@ -798,5 +801,14 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - 비밀번호 입력 정책의 실제 업무 검증은 Member DTO 및 Service 구현 단계에서 수행한다.
 - Argon2id 정책 확정, 의존성 추가, 성능 검증, SecurityConfig 적용 및 실제 Bean 검증을 완료하였다.
 - 관련 개발 문서, 학습 기록, 코드 분석 및 기술 의사결정 기록을 정리하고 최종 검토한다.
-- COMMIT-011은 관련 문서 및 변경 파일 검토 후 IntelliJ IDEA에서 사용자가 직접 수행한다.
-- COMMIT-011의 Push 및 원격 반영 검증 이후 4-4-3 Member CRUD 상세 명세 확정으로 진행한다.
+- COMMIT-011은 관련 문서 및 변경 파일 검토 후 IntelliJ IDEA에서 사용자가 직접 Commit 및 Push를 완료하였다.
+- COMMIT-011의 원격 반영 검증 이후 4-4-3 Member CRUD 상세 명세를 확정하였으며, 4-4-4 Member DTO 구현 및 테스트 결과는 제26장을 따른다.
+
+## 26. 2026-12-21 — Member DTO 입력값 검증 구현 및 테스트
+
+- 사용자가 작성한 Member DTO 5개의 final 클래스·final 필드·생성자·Getter 구조를 유지하고, 요청 DTO 4개에 `fromJson(JsonNode)`과 허용 필드 검증을 추가했다.
+- `MemberCreateRequest`는 5개 필수 문자열, `MemberPatchRequest`는 필수 `member_name`, `MemberEmailPatchRequest`는 필수 `email`, `MemberPasswordPatchRequest`는 3개 필수 비밀번호 문자열의 객체·필드·null·자료형을 검증한다.
+- DTO는 입력 문자열을 trim·소문자화·정규화·절삭하지 않는다. 비밀번호 길이·전체 공백·확인값 일치와 회원 업무 검증은 MemberService 후속 단계로 남겼다.
+- `MemberDtoValidationTests` 8개는 failures=0, errors=0, skipped=0으로 PASS했다. 요청 구조 거부, 비밀번호 원문 보존, MemberResponse의 snake_case 7개 필드와 민감 필드 제외를 확인했다.
+- `compileJava compileTestJava`와 `build -x test`가 PASS했다. Oracle 접속과 DB 변경은 없었고 Oracle 통합 테스트는 실행하지 않았다.
+- 실제 Member Service·Controller·Oracle 저장·인증·세션은 아직 구현 또는 검증하지 않았다. 4-4-5는 별도 사용자 검토 후 진행한다.
