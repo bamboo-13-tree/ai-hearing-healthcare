@@ -75,3 +75,14 @@
 - **테스트(수행 주체 및 실제 결과):** Codex가 컴파일, DTO 테스트 8/8 및 `build -x test`를 실행해 PASS 확인
 - **학습 성과:** 코드와 분석 자료를 제공했으나 사용자 학습 완료로 기록하지 않음
 - **근거 및 관련 파일:** Member DTO 5개, `MemberDtoValidationTests.java`, `docs/TEST_RESULTS.md`
+
+### 4-4-5 MemberService 상세 업무 로직
+
+- **작업 ID 및 날짜:** MEMBER-SERVICE-001 / 2026-12-22
+- **직접 설계:** 사용자가 이메일·이름·Unicode 공백 범위와 charAt 사용을 승인
+- **직접 구현:** 사용자가 ChatGPT 제공 MemberService 생성자·메서드 골격을 반영
+- **AI 지원 구현:** ChatGPT가 설계와 프롬프트를 지원하고 Codex가 상세 로직·테스트·문서를 구현
+- **오류 분석:** Codex가 Java Unicode escape 컴파일 오류(ERR-047), 이름 제어문자 우회 가능성, PowerShell 보간 문자열 콜론 해석 오류(ERR-048)를 확인·수정했다. ERR-048은 검사 명령만 수정했으며 프로젝트 코드 영향은 없었다.
+- **테스트:** Codex가 최초 mock Service 14개와 DTO 8개를 검증하고, ChatGPT 검토 요구에 따라 변경 객체·시간·실패 경로·권한 테스트를 보완하여 최종 Service 15개와 DTO 8개, 총 23/23 및 비접속 빌드를 PASS
+- **학습 성과:** 분석 자료를 제공했으나 사용자 학습 상태는 학습 필요 유지
+- **근거:** `MemberService.java`, `MemberServiceTests.java`, `docs/TEST_RESULTS.md`

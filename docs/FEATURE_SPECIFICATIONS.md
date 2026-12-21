@@ -44,3 +44,13 @@
 - **완료 조건:** 전용 테스트와 비접속 빌드 성공
 - **실제 구현·검증 상태:** DTO 전용 테스트 8/8 PASS, Service·Oracle·HTTP NOT TESTED
 - **제외 범위:** Member Service·Controller·Repository·인증·세션·DB 변경
+
+### MemberService 업무 계약
+
+- **기능 ID 및 이름:** MEMBER-SERVICE-001 / 회원 생성·본인정보 관리
+- **개발 단계:** 4-4-5
+- **업무 로직:** login/email 정규화, 이름·이메일 승인 문자, 비밀번호 15~128 코드 포인트와 전체 Unicode 공백 거부, 중복 검사, Argon2id, USER 역할 및 timestamp
+- **권한·소유권:** 서버 검증 Long ID, USER/ADMIN만 허용, 수정은 pessimistic lock 조회
+- **요청·응답 및 오류 계약:** INVALID_VALUE, UNAUTHENTICATED, INVALID_CREDENTIALS, FORBIDDEN, DUPLICATE_LOGIN_ID, DUPLICATE_EMAIL
+- **실제 구현·검증 상태:** mock Service 테스트 14/14 및 DTO 회귀 8/8 PASS
+- **제외 범위:** Controller, 실제 Oracle, HTTP, 세션·CSRF, 회원 탈퇴, 동시 UNIQUE 충돌의 정확한 409 변환

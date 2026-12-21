@@ -57,3 +57,11 @@
 - **실제 검증 및 성능 참조:** `ARGON2-PERF-001`, `ARGON2-CONFIG-001`, `PERFORMANCE.md`, `TEST_RESULTS.md`. 후보 A·B·C 기능 및 동시 실행 검증과 실제 PasswordEncoder Bean 테스트 3/3은 PASS다. PBKDF2 직접 비교, 실제 HTTP 로그인 성능, 실제 Oracle Argon2id 저장은 NOT TESTED다.
 - **남은 한계:** 독립 Encoder 측정에는 HTTP, Oracle 조회, 실제 인증 흐름, 세션 생성과 로그인 실패 제한 비용이 포함되지 않았다. 구간 종료 CPU와 JVM committed heap은 실제 구간 평균·최대 CPU 또는 프로세스 최대 working set과 동일하지 않다. 실제 회원 데이터 0건 확인으로 기존 해시 이전은 N/A였지만 이후 생성될 회원 데이터의 저장·조회는 별도 검증이 필요하다.
 - **후속 작업:** Member DTO·Service에서 승인된 입력 정책을 구현하고 실제 Oracle 저장을 검증한다. 로그인 단계에서 실제 인증·세션·CSRF·요청 제한과 동시 요청 자원 사용을 확인한다. 운영 설정 변경이나 추가 자원 제어가 필요하면 영향 범위를 보고하고 사용자 승인을 받는다.
+
+### Member 중복 경쟁 오류 응답 한계
+
+- **기록일:** 2026-12-22 / 4-4-5
+- **현재 한계:** exists 사전 검사 이후 동시 요청이 같은 login/email을 저장하면 Oracle UNIQUE는 무결성을 지키지만 현재 Service만으로 정확한 409 코드를 보장하지 못한다.
+- **선택 이유:** 사용자 학습 범위를 우선해 이번 단계에는 `saveAndFlush()`와 `DataIntegrityViolationException` 변환을 도입하지 않았다.
+- **검증 상태:** 사전 중복 검사는 mock PASS, 실제 Oracle 경쟁·flush 시점·HTTP 오류는 NOT TESTED다.
+- **후속 작업:** 별도 승인 후 실제 Oracle 통합 및 동시 요청에서 제약조건명과 공통 예외 처리 범위를 검토한다.

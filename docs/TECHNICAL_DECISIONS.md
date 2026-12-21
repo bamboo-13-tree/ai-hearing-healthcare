@@ -183,3 +183,11 @@ new Argon2PasswordEncoder(16, 32, 1, 19456, 2)
 - 비밀번호 DTO는 `JsonInputValidator.string(..., Integer.MAX_VALUE, true, true)`로 문자열 자료형만 확인하여 trim·정규화·절삭 없이 원문을 반환한다.
 - 기존 `JsonInputValidator`와 Product DTO 방식을 재사용했으며 신규 검증 라이브러리·정규표현식·공통 추상화를 도입하지 않았다.
 - Member PATCH는 허용 필드가 하나뿐이고 빈 요청을 400으로 처리하기로 승인되어 DTO에서 `member_name`을 필수로 요구한다.
+
+### Member 업무 입력 정책과 학습 기술 적용
+
+- **결정일:** 2026-12-22 / 4-4-5
+- login ID는 ASCII 영문·숫자·밑줄, 이름은 영문·완성형 한글·호환 자모·U+0020, 이메일 local은 영문·숫자·`.`·`_`·`%`·`+`·`-`만 허용한다.
+- 이메일은 전체 RFC 구현이 아니라 사용자 승인 일반 형식이며 domain 점·하이픈 위치를 반복문으로 검증한다.
+- Unicode White_Space 25개와 surrogate 쌍을 `charAt()`·반복문·조건문·숫자 비교로 검사하고 신규 라이브러리·정규표현식을 도입하지 않았다.
+- 학습 범위를 우선해 `saveAndFlush()`와 `DataIntegrityViolationException`을 사용하지 않았다. Oracle UNIQUE는 무결성을 보호하지만 동시 충돌의 정확한 409 변환은 보장하지 못하는 한계가 남는다.

@@ -184,3 +184,11 @@ Controller → Service → Repository 단방향 구조를 유지한다.
 - 앞뒤·내부 공백, 한글, 특수문자, 이모지 및 분해 Unicode가 Getter까지 동일하게 유지됨을 전용 테스트로 확인했다.
 - 이는 DTO 원본 보존 검증만 PASS한 것이며 최소 15·최대 128 코드 포인트, 전체 공백 거부, 확인값 일치 및 기존 비밀번호와의 차이는 MemberService에서 검증해야 한다.
 - 비밀번호·해시는 `MemberResponse` JSON에 포함되지 않음을 확인했다. 실제 Oracle 저장과 로그 노출 여부는 NOT TESTED다.
+
+### MemberService 비밀번호 및 입력 무결성
+
+- 정상 surrogate 쌍을 한 코드 포인트로 계산하고 단독·잘못 연결된 surrogate를 거부한다.
+- Unicode White_Space 25개 각각과 혼합 공백만으로 된 비밀번호를 최소 길이 이상에서 거부함을 확인했다.
+- 정상 비밀번호의 앞뒤·Unicode 공백, 대소문자 및 분해 표현은 변경하지 않고 실제 Argon2id matches로 검증했다.
+- 현재 비밀번호 불일치와 동일한 새 비밀번호를 각각 거부하고 응답에는 평문·해시를 포함하지 않는다.
+- 사전 중복 검사는 구현했지만 실제 Oracle UNIQUE 경쟁과 정확한 HTTP 409 변환은 NOT TESTED다.

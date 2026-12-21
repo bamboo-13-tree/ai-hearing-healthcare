@@ -223,3 +223,25 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기
 - **회귀 범위:** 공통 `JsonInputValidator`를 실제 호출하는 DTO 전용 테스트 PASS. Product 전용 단위 테스트는 존재하지 않고 Product 테스트는 Oracle 통합 테스트이므로 실행하지 않음
 - **미검증:** 업무 길이·형식·전체 공백·확인값·중복·해시·Oracle·HTTP·인증·세션
 - **Oracle 접속:** 없음
+
+### MemberService 업무 로직 검증
+
+- **검증일:** 2026-12-22 / 4-4-5
+- **컴파일:** `compileJava compileTestJava` BUILD SUCCESSFUL in 10s
+- **Service 단독:** `test --tests "kim.boot.hearinghealthcare.MemberServiceTests"` BUILD SUCCESSFUL in 32s, tests=14, failures=0, errors=0, skipped=0
+- **기존 최종 회귀:** Service+DTO 결합 BUILD SUCCESSFUL in 34s, Service 14/14와 DTO 8/8, 총 22/22 PASS; 당시 확인 XML time은 Service 2.742s, DTO 0.300s
+- **빌드:** `build -x test` BUILD SUCCESSFUL in 10s
+- **PASS 범위:** 승인 login/name/email 문자·경계, surrogate, 비밀번호 14/15/128/129, Unicode 공백 25개 각각과 혼합, Argon2id, 중복, 역할, 조회, lock 변경, no-op, 자격정보 오류
+- **검증 방식:** mock MemberRepository와 실제 승인 설정 Argon2PasswordEncoder 사용
+- **NOT TESTED:** Oracle 저장·rollback·UNIQUE 경쟁·HTTP·실제 인증·세션·CSRF
+
+### MemberService 최종 보완 검증
+
+- **검증일:** 2026-12-22 / 4-4-5-8
+- **컴파일:** `compileJava compileTestJava` BUILD SUCCESSFUL in 1m 11s
+- **최종 결합:** BUILD SUCCESSFUL in 11s, Service 15/15와 DTO 8/8, 총 23/23 PASS
+- **최종 XML:** Service tests=15/failures=0/errors=0/skipped=0/time=2.826s; DTO tests=8/failures=0/errors=0/skipped=0/time=0.311s
+- **빌드:** `build -x test` BUILD SUCCESSFUL in 28s
+- **추가 검증:** 이모지 포함 15·128·129 코드 포인트, 실제 변경 객체·save 인자·응답, updatedAt 변경/유지, 동일 email 중복 조회 미호출, 비밀번호 실패 3경로 저장·해시 변경 없음, ID 0·음수 및 ADMIN 허용
+- **검증 방식:** mock 기반. 운영 `MemberService`는 이번 보완 작업에서 수정하지 않음
+- **NOT TESTED:** Oracle·실제 transaction·lock·UNIQUE 경쟁·HTTP·인증·세션·CSRF

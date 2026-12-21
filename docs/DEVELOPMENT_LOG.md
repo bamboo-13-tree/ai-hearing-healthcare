@@ -91,3 +91,21 @@
 - **실행 명령 및 결과:** 컴파일 PASS, 전용 테스트 8/8 PASS, `build -x test` 10초 PASS
 - **미완료·차단 사항:** Member 업무 검증, Service·Controller, Oracle 저장, 인증·세션 NOT TESTED
 - **다음 작업:** 사용자 및 ChatGPT 검토 후 4-4-5 Member Service 구현 범위 확정
+
+### MemberService 상세 업무 로직 구현
+
+- **작업일:** 2026-12-22
+- **개발 단계:** 4-4-5
+- **실제 수행 작업:** 회원가입·본인 조회·이름/이메일/비밀번호 변경, 문자 범위·Unicode·Argon2id·중복·lock·no-op 검증 구현
+- **변경 파일:** `MemberService.java`, `MemberServiceTests.java`, 관련 문서
+- **실행 결과:** 컴파일 10초 PASS, Service 단독 14/14 PASS, Service+DTO 22/22 PASS(34초), `build -x test` 10초 PASS
+- **미완료:** Oracle·실제 트랜잭션·HTTP·인증·세션 및 동시 UNIQUE 오류 변환
+- **다음 작업:** 사용자와 ChatGPT 검토 및 오류 문서 사용자 반영 후 Commit 판단
+
+### MemberService COMMIT-013 전 테스트 보완
+
+- **작업일:** 2026-12-22 / 4-4-5-8
+- **목적:** 운영 코드를 유지하면서 코드 포인트 경계, 변경 객체·응답·updatedAt, no-op, 비밀번호 실패 경로, ID·역할 검증을 강화
+- **변경 파일:** `MemberServiceTests.java` 및 검증 결과 관련 문서
+- **최종 결과:** 컴파일 1분 11초 PASS, Service 15개+DTO 8개 총 23/23 PASS(11초), `build -x test` 28초 PASS
+- **미완료:** 실제 Oracle·rollback·lock·UNIQUE 경쟁·HTTP·인증·세션 검증

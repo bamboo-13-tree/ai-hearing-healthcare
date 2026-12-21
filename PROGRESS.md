@@ -1,6 +1,6 @@
 # PROGRESS.md — 개발 진행 기록
 
-기준일: 2026-12-21
+기준일: 2026-12-22
 
 이 문서는 실제 구현 및 검증 결과만 완료로 기록한다. 계획된 작업, 미실행 검증, 차단된 테스트를 구분한다.
 
@@ -12,7 +12,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-4 Member 구조·Argon2id·상세 명세·DTO 입력 구조 검증 완료, 다음 4-4-5 Member Service 구현 전 검토) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-5 Member 구조·Argon2id·상세 명세·DTO·Service 구현 및 mock 검증 완료, Oracle·HTTP 검증 미완료) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
@@ -101,10 +101,11 @@
 | COMMIT-009 | docs: Product CRUD 완료 상태 및 오류 기록 갱신 | `bdba3bd835e9af7b1ba1d66828fe55714facb284` | Push 확인 |
 | COMMIT-010 | test: Argon2id 의존성 추가 및 성능 검증 | `024a110a3c6e0381c364264d1cc123af672fb5f2` | 2026-12-18 Push 확인, 로컬 및 원격 HEAD 일치 |
 | COMMIT-011 | feat: Argon2id 비밀번호 해시 적용 및 보안 검증 | `27455e938e3e6737519c910e2feb59c0e54ff0e6` | 2026-12-21 Push 확인, 로컬 및 원격 HEAD 일치 |
+| COMMIT-012 | feat: Member DTO 입력값 검증 구현 | `18c933690baf5cbb0187c4f1122396549f9ad85d` | 2026-12-21 23:55 KST Push 및 로컬·origin/main·실제 원격 SHA 일치 확인 |
 
 2026-12-14 COMMIT-002 반영 직후 확인: `main`과 `origin/main`이 동일 SHA를 가리켰으며 커밋 2개, 추적 파일 97개, working tree clean, 미반영 커밋 0개였다. 이는 문서 추가 이전 상태이다.
 
-COMMIT-003~COMMIT-011은 기존 실제 Git 검증 결과를 기준으로 반영을 확인하였다.
+COMMIT-003~COMMIT-012는 기존 실제 Git 검증 결과를 기준으로 반영을 확인하였다.
 
 2026-12-18 COMMIT-010 반영 직후 확인된 HEAD는 `024a110a3c6e0381c364264d1cc123af672fb5f2`이며 작업 브랜치는 `main`이다. 당시 전체 Commit은 10개였으며 로컬 HEAD, origin/main 및 실제 원격 HEAD가 일치하였다.
 
@@ -113,6 +114,8 @@ COMMIT-011은 Argon2id 운영 Encoder 적용, 실제 Bean 검증 및 관련 문�
 COMMIT-011 반영 직후 HEAD는 `27455e938e3e6737519c910e2feb59c0e54ff0e6`이며, 로컬 HEAD, origin/main 및 GitHub 원격 HEAD가 일치하였다. 전체 Commit은 11개였다.
 
 2026-12-18 사용자 승인에 따라 COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용한다. Commit 대상 선택, Commit 및 Push는 사용자가 직접 수행하며 ChatGPT와 Codex는 직접 실행하지 않는다.
+
+COMMIT-012는 2026-12-21 23:49:05 KST에 생성되고 23:55 KST에 Push되었다. 신규 6개, 수정 10개, 삭제 0개, 추가 935줄, 삭제 11줄이며 누적 Commit은 12개였다. 반영 당시 Working Tree Clean과 로컬 HEAD·origin/main·실제 원격 SHA 일치를 확인하였다.
 
 ## 5. 2026-12-15 — Entity 및 Repository 구현 결과
 
@@ -812,3 +815,12 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - `MemberDtoValidationTests` 8개는 failures=0, errors=0, skipped=0으로 PASS했다. 요청 구조 거부, 비밀번호 원문 보존, MemberResponse의 snake_case 7개 필드와 민감 필드 제외를 확인했다.
 - `compileJava compileTestJava`와 `build -x test`가 PASS했다. Oracle 접속과 DB 변경은 없었고 Oracle 통합 테스트는 실행하지 않았다.
 - 실제 Member Service·Controller·Oracle 저장·인증·세션은 아직 구현 또는 검증하지 않았다. 4-4-5는 별도 사용자 검토 후 진행한다.
+
+## 27. 2026-12-22 — MemberService 상세 업무 로직 구현 및 mock 검증
+
+- 회원가입, 본인 조회, 이름·이메일·비밀번호 변경 로직을 `MemberService`에 구현했다. login/email 정규화, 승인 문자 검사, 중복 사전 검사, USER 역할, Asia/Seoul 마이크로초 시간, lock 조회 및 no-op 저장 방지를 적용했다.
+- 비밀번호는 15~128 Unicode 코드 포인트, 정상 surrogate 쌍, 승인된 Unicode White_Space 25개 전체 공백 거부, 원문 보존, 확인값 일치 및 Argon2id encode/matches를 검증한다.
+- 최초 `MemberServiceTests` 14개와 기존 `MemberDtoValidationTests` 8개, 총 22개가 failures=0, errors=0, skipped=0으로 PASS했다. 이후 변경 객체·updatedAt·no-op·비밀번호 변경 실패·ID/ADMIN·이모지 코드 포인트 경계 검증을 보완했다.
+- 최종 보완 실행은 Service 15개와 DTO 8개, 총 23개가 failures=0, errors=0, skipped=0으로 11초에 PASS했다. 최종 XML은 Service 2.826초, DTO 0.311초이며 `build -x test`는 28초에 PASS했다.
+- 테스트는 mock Repository 기반이며 Oracle 접속·DML·rollback·실제 UNIQUE 경쟁·HTTP·세션 검증은 수행하지 않았다. 사전 중복 검사 후 동시 UNIQUE 충돌의 정확한 409 변환은 미완료 한계로 유지한다.
+- 컴파일 과정에서 Java Unicode escape 전처리로 제어문자 literal이 깨지는 ERR-047이 발생했고 숫자 코드값 비교로 해결했다. 민감정보 검사 명령에서는 PowerShell 보간 문자열 콜론 해석 오류 ERR-048이 발생해 `${f}`로 변수 경계를 명시하여 해결했다. 두 오류는 사용자가 `TROUBLESHOOTING.md`에 반영 완료했다.

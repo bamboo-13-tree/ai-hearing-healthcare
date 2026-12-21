@@ -250,3 +250,13 @@ MemberRepository는 해시 알고리즘을 직접 실행하지 않고 회원 데
 - 공통 처리 순서는 `requireObject` → `validateAllowedFields` → `field` → `string` → DTO 생성이다.
 - Product DTO와 같이 `JsonNode`와 `ALLOWED_FIELDS`를 사용하지만, Member DTO는 이번 단계에서 업무 길이·허용값을 적용하지 않고 원문을 Service로 전달한다.
 - `MemberResponse`는 기존 생성자·Getter 구조를 유지하며 Jackson snake_case 설정에서 승인된 7개 필드만 직렬화된다.
+
+### MemberService 코드 분석
+
+- `create`: 입력 정규화·검증 → 중복 확인 → Argon2id encode → USER/timestamp 설정 → save → 응답 변환 순서다.
+- `getMe`: 서버 검증 ID로 실제 회원과 USER/ADMIN 역할을 확인하고 응답한다.
+- `patch`와 `changeEmail`: `findLockedByMemberId`로 조회하며 정규화 결과가 기존 값과 같으면 save와 updatedAt 변경 없이 기존 응답을 반환하는 no-op 처리다.
+- `changePassword`: 현재 비밀번호와 새 비밀번호 동일 여부를 해시 문자열이 아니라 `matches()`로 판단한다. 동일한 새 비밀번호는 no-op 반환이 아니라 `INVALID_VALUE` 검증 오류로 거부한다.
+- 실제 이름·email 변경 테스트는 stateful mock의 setter 결과, save 인자 및 MemberResponse를 함께 확인하고 updatedAt 변경도 검증한다. 비밀번호 실패 경로는 해시·시간·저장 모두 변경되지 않음을 확인한다.
+- 보조 메서드는 ASCII 소문자화, 승인 문자 범위, email 구간, surrogate, 코드 포인트 수, Unicode 공백 25개를 각각 담당한다.
+- 시간은 ProductService와 동일하게 Asia/Seoul 및 마이크로초 정밀도를 적용한다.
