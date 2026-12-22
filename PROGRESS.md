@@ -1,5 +1,17 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 34. 4-17~4-20 CRUD 단계 최종 마무리 (2026-12-23)
+
+- COMMIT-019 확인: `5280116cb0136f8cbca40329c572709488b41e83`, `feat: 회원 탈퇴 및 연관 데이터 순차 삭제 기능 구현`, 2026-12-22 22:42:25 KST, 신규 2·수정 14·삭제 0, 추가 831줄·삭제 7줄, 누적 19개. 시작 시 HEAD와 origin/main 일치 및 Working Tree clean.
+- AGENTS.md A~D 지침 전달 확인, 실파일 74,610 bytes와 기존 전체 열람본 SHA-256 `B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94` 일치. config.toml의 project_doc_max_bytes=131072 확인. 런타임 내부 자동 인식 범위와 설정 실제 적용은 독립 확인 불가.
+- 4-17: 확정 계획서 12장 API·14장 화면 및 실제 Controller/DTO에 맞춰 React Router, 공개 및 회원/관리자 CRUD, 가입·본인정보·탈퇴, 분석 이력/추천 조회, 관리자 답변·특정 상태 검증/정정 화면을 구현했다. 로그인·비밀번호 변경 HTTP 및 실제 세션/CSRF는 5단계 연결 대상으로 유지한다. ML/AI 실행은 후속 단계 대상이다.
+- 4-18: Node 계약 테스트 10개 및 Vite 읽기 전용 fixture HTTP 테스트 1개, 합계 11/11 PASS. 브라우저에서 홈/공개 메뉴, 가입 비밀번호 오류 및 입력 보존, 비로그인 보호 화면, 실제 fixture 상품 목록·상세와 Long ID 문자열 보존, FAQ 빈 목록, 서버 오류 표시를 확인했다. 기존 Vite 5174→Spring Boot 8088 설정 유지. `npm run build` 0.569초 PASS, 포낙 공식 외부 검사 링크 및 교육용 결과 안내 추가 후 최종 0.324초 PASS. `gradlew.bat --no-daemon build -x test` 1분 11초 PASS.
+- 실제 Spring Boot 8088 HTTP는 서버 미기동과 테스트 DB 비밀번호 미전달로 BLOCKED였으며 Vite의 ECONNREFUSED를 확인했다. 프록시 자체는 읽기 전용 fixture에서 200/404/403/500 응답 통과. 2026-12-23 사용자 승인으로 실제 Spring Boot 공개 HTTP와 로그인/세션/CSRF를 5단계에서 검증하고 기존 ACTIVE 전용 Product GET의 관리자 전체 상태 조회도 5단계에서 보강한다. 이번 단계는 fixture 연동 및 기존 실제 Oracle 결과로 마무리한다.
+- 4-19: 기존 실제 Oracle CRUD 테스트 결과와 fixture 복구 근거를 확인했다. 특히 4-16 최신 XML 5/5 및 16개 테이블 전후 count/생성 ID 미존재를 확인한 기존 기록을 유지한다. 사용자 승인에 따라 테스트 전용 스키마 삭제는 별도 작업으로 유보하고 현재 DB 접속·DML·DDL·삭제는 수행하지 않았다. 전체 기존 데이터 해시 비교 NOT TESTED.
+- 4-20: 변경 사항 중심으로 진행·기능·테스트·보안·기여도·코드 분석 및 실행 안내 문서를 갱신했다. ERR-063(8088 미기동 Vite 프록시 연결 오류)은 fixture 전송 검증 성공, 실제 서버 연결은 5단계 검증 대기로 부분 해결 상태다. 집계 63건, 해결 60건, 부분 해결 3건, 해결률 95.24%, 다음 ERR-064.
+- 최신 사용자 이관 승인까지 반영하여 이번 범위의 필수 구현·검증·기록을 완료했다. COMMIT-020 필요, 추천 메시지 `feat: React CRUD 화면 구현 및 백엔드 통합 연동`. 다음은 5단계 로그인·인증·권한 통합 구현이며 현재 작업에서 착수하지 않았다.
+- Git 최종 변경 신규 14개(React 11·테스트 3), 수정 12개(App.jsx 및 MD 11), 삭제 0개, staged 0개. Working Tree/index 공백 검사 및 신규 후행 공백 검사 PASS, 추가 내용의 비밀값 형식 검출 후보 0개. 시작한 Vite/fixture 서버 종료 확인.
+
 ## 33. 4-16 회원 탈퇴 구현 및 필수 통합 검증 완료 (2026-12-22)
 
 - COMMIT-018 확인: `d4370a91b952ea7a4e8b73f871f292760e4a732a`, `feat: 공지사항·FAQ·회사 소개·문의 및 분석 결과 관리 기능 구현`, 2026-12-22 22:01:11 KST, 신규 20·수정 26·삭제 0, 추가 2,629줄·삭제 6줄, 누적 18개. 작업 시작 HEAD와 origin/main 일치, clean 상태였다.
@@ -82,7 +94,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-16 최종 완료: 비DB 39/39·Oracle 5/5 PASS, COMMIT-019 대기) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 현재 승인 범위 완료, COMMIT-020 대기 (실제 HTTP·관리자 상품 전체 조회는 5단계, 테스트 스키마 삭제 별도 유보) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |

@@ -1,5 +1,9 @@
 # 코드 분석
 
+## 4-17 React 분석 대상
+
+- `App.jsx` 확인된 세션/라우팅, `ResourcePage.jsx` 목록/상세와 요청 상태, `resourceFields.js` 변경 필드 및 문자열 ID 보존, `api.js` Axios 응답 처리, `AccountPages.jsx` 회원 요청을 개발 완료 후 사용자 코드 분석 및 학습 대상으로 정리한다.
+
 ## 4-16 회원 탈퇴 분석 대상
 
 - `MemberController.withdraw`에서 인증된 ID만 전달하고 `MemberService.withdraw`에서 부모 조회/잠금, 선별 삭제 목록 구성, FK 순서별 flush, 회원 최종 삭제까지 수행한다. 학습 및 코드 분석 필요 대상은 트랜잭션의 flush와 commit 차이, 독립 트랜잭션 잠금 대기, 예외 발생 후 실제 rollback 및 테스트 fixture 정리이다. 상세 분석 및 사용자 학습은 개발 완료 후 진행한다.

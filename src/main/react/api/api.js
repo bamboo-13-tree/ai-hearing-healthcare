@@ -1,0 +1,53 @@
+import axios from 'axios'
+
+const client = axios.create({
+    baseURL: '/api',
+    headers: { Accept: 'application/json' },
+    withCredentials: true
+})
+
+export function errorMessage(error) {
+    const status = error.status
+    const guidance = {
+        400: '입력값을 확인해 주세요.',
+        401: '로그인이 필요합니다.',
+        403: '요청 권한이 없습니다.',
+        404: '요청한 데이터를 찾을 수 없습니다.',
+        409: '중복 또는 참조 관계를 확인해 주세요.',
+        429: '잠시 후 다시 시도해 주세요.'
+    }
+    return error.message || guidance[status] || '요청에 실패했습니다. 잠시 후 다시 시도해 주세요.'
+}
+
+export async function request(method, path, data, params) {
+    try {
+        const response = await client.request({
+            method, url: path, data, params
+        })
+        if (response.status === 204) return null
+        if (!response.headers['content-type']?.includes('application/json')) {
+            throw { status: response.status, message: '서버에서 JSON 응답을 받지 못했습니다. 연동 상태를 확인해 주세요.' }
+        }
+        return response.data
+    } catch (error) {
+        if (!error.response) {
+            if (error.status) throw error
+            throw { status: 0, message: '서버 연결에 실패했습니다.' }
+        }
+        const body = error.response.data
+        throw {
+            status: error.response.status,
+            code: typeof body?.code === 'string' ? body.code : null,
+            message: typeof body?.message === 'string' ? body.message : '',
+            fields: body?.field_errors
+        }
+    }
+}
+
+export function resourceId(value) {
+    if (typeof value !== 'string' || !/^[1-9][0-9]{0,18}$/.test(value) ||
+        (value.length === 19 && value > '9223372036854775807')) {
+        throw { status: 400, message: '올바른 문자열 ID를 입력해 주세요.' }
+    }
+    return value
+}

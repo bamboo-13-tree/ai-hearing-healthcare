@@ -1,5 +1,23 @@
 # 테스트 및 검증
 
+## 4-17~4-20 React CRUD 및 통합 검증 (2026-12-23)
+
+- `node --test src/test/react/crud-contract.test.js src/test/react/public-proxy.test.js`: tests=11, pass=11, fail/cancelled/skipped=0, duration=247.7269ms. Vite 5174 기동 상태에서 8088에 읽기 전용 HTTP fixture를 잠시 사용했다. 기존 Spring Boot Controller/Service/Oracle 결과는 기존 기록에서 유지한다.
+- `npm run build`: Vite 8.4.0 build 569ms 성공, 92개 모듈 변환. 외부 청력검사 링크·교육용 안내 추가 후 최종 build 324ms PASS. `gradlew.bat --no-daemon build -x test`: BUILD SUCCESSFUL in 1m 11s, 종료 코드 0. 백엔드 소스 변경이 없어 기존 비DB/Oracle 테스트를 재실행하지 않았다.
+
+| 필수 정책 | 실제 결과 및 검증 근거 |
+|---|---|
+| 회원가입/본인정보/탈퇴 | 가입의 Unicode 15~128 비밀번호 정책·원본 보존·확인, 잘못된 입력 브라우저 차단 PASS; 본인정보/탈퇴 실제 인증 HTTP BLOCKED |
+| Product/Notice/Faq/CompanyInfo | 기존 Controller·Oracle 조회 PASS 유지; 브라우저 및 HTTP fixture 상품 목록·상세, 공지 목록, FAQ 빈 목록, 회사 소개 500 응답 표시 PASS; 실제 Spring Boot 공개 HTTP BLOCKED |
+| HearingAid/Setting/Usage/Status/청력검사/결과/Feedback | 기존 실제 Oracle 검증 PASS 유지; DTO 필드 대응, Long ID, 숫자·범위 및 PATCH 동작 계약 PASS; 실제 인증된 React 쓰기/조회 BLOCKED |
+| Inquiry/Answer, 분석/추천 관리 | 기존 API 검증 PASS 유지; DTO 필드 대응·권한별 라우팅·읽기 전용 추천 구성 확인, 실제 로그인 연동 BLOCKED |
+| 검증/정정 및 역할 분리 | 관리자 검증/정정 API 경로와 입력 필드 확인, 비로그인 브라우저 직접 접근 차단 PASS; 실제 서버 권한과 역할별 HTTP BLOCKED |
+| 입력값·PATCH·오류 처리 | 10개 계약 테스트 PASS: 19자리 문자열 ID, 변경 필드만 전송, null 및 read-only 제외, 숫자·길이·enum, 기기 등록 방식, 결과 상태·주파수, 가입 정책 |
+| HTTP 및 상태 표시 | 읽기 전용 fixture의 200/404/403/500 응답, 빈 목록, Long ID 상세 표시 PASS. 실제 서버 미기동 상태의 오류 UI도 확인. 실제 저장 후 재조회·삭제 후 데이터 상태는 실제 인증 HTTP에서 검증 필요 |
+| DB 보호/복구 | 이번 작업 DB 연결·DML·DDL 없음. 기존 Oracle CRUD 복구 PASS 근거 확인, 최종 4-16 전체 16개 테이블 행 수 일치 및 fixture 미존재. 전체 기존 데이터 해시는 NOT TESTED |
+
+실제 Spring Boot 8088 미기동과 테스트 Oracle 환경변수 미설정으로 실서버 HTTP는 BLOCKED이며, Node HTTP fixture는 테스트 전용 공개 응답만 제공했다. 기존 ProductController GET은 ACTIVE만 조회한다. 2026-12-23 사용자 승인으로 실제 공개 HTTP, 관리자 상품 전체 상태 조회, 인증, 세션 무효화 및 CSRF는 5단계에서 보강한다. 4-19 테스트 스키마 삭제는 별도 유보했다. 이번 승인 범위는 완료했으며 COMMIT-020 필요.
+
 ## 4-16 회원 탈퇴 (2026-12-22)
 
 - `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.MemberDtoValidationTests" --tests "kim.boot.hearinghealthcare.MemberServiceTests" --tests "kim.boot.hearinghealthcare.MemberControllerTests" --tests "kim.boot.hearinghealthcare.MemberWithdrawalServiceTests"`: BUILD SUCCESSFUL in 1m 20s, 종료 코드 0. DTO 8/8, 기존 Service 15/15, Controller 13/13, 탈퇴 Service 3/3, 합계 39/39 PASS, failures/errors/skipped=0, XML 합산 4.750초.

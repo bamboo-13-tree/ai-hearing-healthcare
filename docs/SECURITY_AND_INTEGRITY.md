@@ -1,5 +1,10 @@
 # 보안 및 데이터 무결성
 
+## React CRUD 연결
+
+- 서버 응답의 authenticated 및 USER/ADMIN 역할에 따라 보호 화면과 관리 메뉴를 표시한다. 임의 회원 ID나 역할을 인증 요청에 전달하지 않고 비밀번호 및 토큰을 영구 브라우저 저장소에 저장하지 않는다. 인증 서버의 실제 세션/CSRF 및 권한 판단은 5단계 연동 검증 대상이다.
+- 클라이언트는 외부 ID를 문자열로 보존하고 변경된 PATCH 필드만 전송한다. 조회용 공개 fixture는 테스트 폴더에만 존재하며 인증 세션·DB 연결·쓰기 기능이 없다. 이번 작업에서 Oracle 데이터와 구조를 변경하지 않았다.
+
 ## 4-16 회원 탈퇴
 
 - MemberService.withdraw의 단일 `@Transactional`로 실제 Member 역할을 검사하고 Member → HearingAid → ML 분석 → HearingTest → Inquiry 및 답변 잠금을 적용한다. 동일 종류의 부모 ID는 오름차순 잠금한다. 관리자 상태 정정 및 문의 답변의 별도 작성자 잠금과도 해당 부모 행을 공유한다.

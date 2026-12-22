@@ -1,5 +1,11 @@
 # 실행 및 배포 가이드
 
+## React CRUD 개발 실행 (2026-12-23 실제 확인)
+
+- 프로젝트 루트에서 `npm run dev` 실행 후 `http://localhost:5174` 접속. 기존 proxy는 `/api`를 8088로 전달한다. Spring Boot는 확정 Oracle 설정과 인증 정책이 준비된 후 실행하며, 이번 단계는 개발용 DB로 대체하지 않았다.
+- `npm run build`로 Vite dist 생성. `node --test src/test/react/crud-contract.test.js`는 비접속 실행. `node --test src/test/react/public-proxy.test.js`는 Vite가 실행 중이고 8088이 비어 있을 때만 사용하며 테스트 전용 읽기 fixture를 기동/종료한다.
+- WAR의 React 정적 파일 패키징 및 외부 Context Path 배포 검증은 후속 배포 단계 대상이다.
+
 ## 1. 목적 및 작성 기준
 
 확정 환경과 실제 확인한 실행·배포 절차를 구분한다. 비밀값은 환경변수 이름만 기록한다.

@@ -1,5 +1,11 @@
 # 개발 과정
 
+## 2026-12-23 — 4-17~4-20 React CRUD 및 통합 확인
+
+- COMMIT-019 반영(HEAD=origin/main `5280116cb0136f8cbca40329c572709488b41e83`) 확인 후 기존 App.jsx에 라우팅 및 화면을 연결했다. 공개, 회원 및 관리자 화면, API 요청, 오류와 상태 처리 및 테스트용 공개 HTTP fixture를 구현했다.
+- 계약 및 HTTP fixture 11/11 PASS, React 빌드 569ms 및 Gradle 비접속 빌드 1분 11초 PASS. 실제 Spring Boot 미기동·Oracle 환경변수 부재로 실서버 HTTP는 BLOCKED. 기존 Oracle 증거 확인 및 사용자 승인에 따른 테스트 스키마 삭제 유보.
+- 사용자 승인으로 실제 공개 HTTP와 관리자 상품 전체 조회를 5단계로 이관하여 현재 승인 범위를 완료했다. ERR-063 부분 해결 기록 및 COMMIT-020 필요.
+
 ## 2026-12-22 — 4-16 회원 탈퇴
 
 - COMMIT-018 SHA `d4370a91b952ea7a4e8b73f871f292760e4a732a` 및 origin/main 일치, 작업 시작 clean을 확인했다.

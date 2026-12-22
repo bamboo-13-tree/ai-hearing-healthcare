@@ -74,7 +74,13 @@ Oracle 스키마가 구축된 환경에서 PowerShell로 Spring Boot를 실행�
 .\gradlew.bat bootRun
 ```
 
-React, FastAPI, Ollama 및 머신러닝의 통합 실행 절차는 해당 기능을 구현하고 실제로 검증한 후 갱신합니다.
+React 개발 서버는 프로젝트 루트에서 별도 PowerShell로 실행합니다.
+
+```powershell
+npm run dev
+```
+
+브라우저에서 `http://localhost:5174`를 열면 React 화면이 렌더링됩니다. REST 요청은 기존 Vite 프록시를 사용합니다. 실제 인증, 공개 URL 정책, 세션 및 CSRF 통합은 5단계에서 연결합니다. FastAPI, Ollama 및 머신러닝 실행 절차는 해당 단계 검증 후 갱신합니다.
 
 ## 6. 개발 순서 및 현재 상태
 
@@ -86,7 +92,9 @@ COMMIT-015까지 GitHub 반영을 완료했습니다. 4-2 공통 처리, Product
 
 COMMIT-017까지 GitHub 반영을 완료했습니다. 4-6~4-10 보청기 설정·사용/상태 기록·청력검사/결과·사용자 피드백의 구현 및 비DB 29/29, Oracle 7/7(별도 실행 합산), 대상 8개 테이블의 fixture 복구를 완료했습니다.
 
-4-11~4-15 공지사항·FAQ·회사 소개·문의 및 답변·분석 결과와 추천 관리의 확정 API 구현 및 필수 통합 검증을 완료했습니다. 신규 비DB 19/19, 실제 테스트 전용 Oracle 7/7, 대상 10개 테이블 fixture 복구 및 최종 빌드가 통과했으며 COMMIT-018 반영을 확인했습니다. 4-16 회원 탈퇴 API와 12개 테이블의 트랜잭션 순차 삭제 구현 및 필수 검증을 완료했습니다. Member 비DB 39/39, 실제 Oracle 5/5, 전체 16개 테이블 전후 행 수 일치·fixture 복구 및 비접속 빌드 PASS, COMMIT-019 반영 대기 상태입니다. ML 실행, 인증·세션 무효화는 후속 단계에서 구현합니다. 상세 범위는 [테스트 결과](docs/TEST_RESULTS.md)에 기록했습니다.
+4-11~4-15 공지사항·FAQ·회사 소개·문의 및 답변·분석 결과와 추천 관리의 확정 API 구현 및 필수 통합 검증을 완료했습니다. 신규 비DB 19/19, 실제 테스트 전용 Oracle 7/7, 대상 10개 테이블 fixture 복구 및 최종 빌드가 통과했으며 COMMIT-018 반영을 확인했습니다. 4-16 회원 탈퇴 API와 12개 테이블의 트랜잭션 순차 삭제 구현 및 필수 검증을 완료했습니다. Member 비DB 39/39, 실제 Oracle 5/5, 전체 16개 테이블 전후 행 수 일치·fixture 복구 및 비접속 빌드 PASS, COMMIT-019 반영을 확인했습니다. ML 실행, 인증·세션 무효화는 후속 단계에서 구현합니다. 상세 범위는 [테스트 결과](docs/TEST_RESULTS.md)에 기록했습니다.
+
+4-17~4-20의 최신 승인 범위로 React CRUD 화면·API 연결과 검증을 완료했습니다. React 계약/fixture HTTP 11/11 및 React·Gradle 빌드가 통과했습니다. 사용자 승인에 따라 실제 Spring Boot 공개 HTTP 및 관리자 상품 전체 조회는 로그인·권한 5단계에서 보강하며 기존 Oracle CRUD 결과와 데이터 복구 근거는 유지합니다. 테스트 스키마 삭제는 별도 진행합니다. COMMIT-020 반영 대기 상태입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 
@@ -135,7 +143,7 @@ Mapper 직접 검증에서 `12.3400`과 `12.345` 보존, 정수 대상의 `12.0`
 
 개발 중에는 Vite `localhost:5174`가 `/api` 요청을 Spring Boot `localhost:8088`로 프록시합니다. 이 흐름을 위해 Spring MVC에 별도 CORS 허용이나 인증·CSRF 인터셉터를 추가하지 않습니다.
 
-현재 React는 라우터 없이 단일 화면만 렌더링하고, Gradle은 로컬 Vite `dist` 결과를 WAR 정적 리소스로 복사하지 않습니다. 현재 WAR에도 `index.html`과 assets가 포함되지 않으므로 계획서의 UI 경로를 `forward:/index.html`로 연결하지 않았습니다. `WebMvcConfig`는 기존 빈 상태를 유지합니다.
+React Router를 이용한 CRUD 화면 라우팅을 구현했습니다. 개발 서버의 화면 새로고침과 오류 표시를 확인했습니다. Gradle은 Vite `dist`를 WAR 정적 리소스로 복사하지 않으며 배포 단계의 SPA 포워딩 및 패키징은 후속 검증 대상입니다. `WebMvcConfig`는 기존 빈 상태를 유지합니다.
 
 React Router의 실제 허용 UI 경로와 WAR 패키징이 구현되면 해당 UI 경로만 명시적으로 포워딩합니다. `/api`, `/api/**`, `/error`, 실제 정적 리소스, 미등록 경로 및 전체 `/**`는 SPA 포워딩 대상에서 제외합니다. 외부 WAR Context Path와 Router basename/API base도 배포 연결 단계에서 함께 검증합니다.
 
