@@ -1,5 +1,9 @@
 # 어노테이션 학습
 
+## 4-11~4-15 추가 활용 — `@RequestParam`
+
+- `MlAnalysisController.list`의 `analysis_type`과 `RecommendationController.list`의 `hearing_aid_id`는 `@RequestParam(name=..., required=false)`를 적용했다. Spring MVC의 선택적 URL query parameter를 메서드 인자로 전달한다. 분석 유형은 Service 허용 목록, 기기 ID는 JsonInputValidator 및 Service 소유권으로 검증한다. 실제 MockMvc 요청 테스트 PASS. 학습 상태: 학습 필요(개발 종료 후 상세 분석).
+
 ## 1. 목적 및 작성 기준
 
 개발 중 사용한 어노테이션을 기록하고 개발 종료 후 학습용 PDF의 근거로 활용한다.

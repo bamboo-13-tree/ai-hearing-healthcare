@@ -14,6 +14,10 @@ public interface NoticeRepository extends JpaRepository<Notice, Long> {
 
     List<Notice> findByStatusOrderByCreatedAtDesc(String status);
 
+    List<Notice> findAllByOrderByCreatedAtDescNoticeIdDesc();
+
+    List<Notice> findByStatusOrderByCreatedAtDescNoticeIdDesc(String status);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Notice> findLockedByNoticeId(Long noticeId);
 }

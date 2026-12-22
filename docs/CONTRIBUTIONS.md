@@ -1,5 +1,11 @@
 # 개인 기여도 및 AI 활용
 
+## 4-11~4-15 통합 CRUD 기여
+
+- 사용자: 정책·범위 승인, COMMIT-017 직접 반영, 필요한 테스트 전용 인증정보 입력 및 Git 작업 담당.
+- ChatGPT: 개발 범위 설계·관리와 결과 검토 담당.
+- Codex: 확정 명세 대조, 7개 Entity 업무 API 구현, DTO/Service/Controller/Oracle 테스트 작성, 비DB 실행·오류 해결·문서 갱신. 사용자가 2026-12-22 21:49 KST Oracle 7/7을 직접 실행했고 Codex가 XML·assertion·fixture 복구를 확인했다. 사용자 학습 확인은 대기 상태다.
+
 ## 4-6~4-10 통합 CRUD 기여
 
 - 사용자: 확정 DB/API/업무 정책과 통합 범위 승인, 필요한 Oracle 비밀번호 입력 및 Git 작업 담당.

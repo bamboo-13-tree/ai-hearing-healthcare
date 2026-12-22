@@ -84,7 +84,9 @@ JPA 매핑·Repository Bean 통합 테스트 5개와 실제 Repository 통합 �
 
 COMMIT-015까지 GitHub 반영을 완료했습니다. 4-2 공통 처리, Product CRUD, Member CRUD와 각각의 실제 Oracle 검증을 완료했습니다. Argon2id 정책·의존성·성능·SecurityConfig·회원 비밀번호 저장 검증도 완료했으며 실제 로그인·세션·CSRF는 5단계 대상입니다.
 
-COMMIT-016까지 GitHub 반영을 완료했습니다. 4-6~4-10 보청기 설정·사용/상태 기록·청력검사/결과·사용자 피드백의 Repository·DTO·Service·Controller 구현 및 필수 검증을 완료했습니다. 비DB 29/29, Oracle 기존 3/3과 보강 4/4(별도 실행 합산 7/7), 대상 8개 테이블의 fixture 복구, 기존 최종 빌드가 통과했습니다. COMMIT-017 반영 대기 중이며 상세 범위는 [테스트 결과](docs/TEST_RESULTS.md)에 기록했습니다.
+COMMIT-017까지 GitHub 반영을 완료했습니다. 4-6~4-10 보청기 설정·사용/상태 기록·청력검사/결과·사용자 피드백의 구현 및 비DB 29/29, Oracle 7/7(별도 실행 합산), 대상 8개 테이블의 fixture 복구를 완료했습니다.
+
+4-11~4-15 공지사항·FAQ·회사 소개·문의 및 답변·분석 결과와 추천 관리의 확정 API 구현 및 필수 통합 검증을 완료했습니다. 신규 비DB 19/19, 실제 테스트 전용 Oracle 7/7, 대상 10개 테이블 fixture 복구 및 최종 빌드가 통과했습니다. COMMIT-018 반영 대기 중이며 ML 실행 및 회원 탈퇴는 후속 단계에서 구현합니다. 상세 범위는 [테스트 결과](docs/TEST_RESULTS.md)에 기록했습니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 

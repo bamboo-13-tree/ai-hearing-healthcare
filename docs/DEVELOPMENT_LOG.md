@@ -1,5 +1,11 @@
 # 개발 과정
 
+## 2026-12-22 — 4-11~4-15 통합 구현
+
+- COMMIT-017 실제 HEAD와 원격 추적 ref 일치 및 작업 시작 clean 확인. 공지/FAQ/회사 소개, 문의/답변 상태 전이, 분석 조회·삭제 및 추천 조회의 DTO·Service·Controller·정렬 Query Method와 비DB/Oracle 테스트를 작성했다.
+- 비DB 19/19 PASS, 추가 참조 검증 보강 후 Service 9/9 PASS. Oracle 테스트 7개를 컴파일했으며 비밀번호 미전달로 실행 BLOCKED. 실제 검증 대응 및 후속 확인은 `TEST_RESULTS.md`를 참조한다.
+- 21:49 KST 사용자 실제 Oracle 7/7 PASS, XML 8.875초 및 fixture 복구 assertion 확인. BLOCKED 해제, 4-11~4-15 완료, COMMIT-018 필요. Codex는 최신 실행 증거와 코드 대조 및 관련 MD만 갱신했다.
+
 ## 2026-12-22 — 4-6~4-10 통합 구현 및 비DB 검증
 
 - 6개 Entity 범위의 5개 Service·Controller, 19개 DTO와 HearingTestResult Repository 중복/잠금 Query Method를 구현했다.

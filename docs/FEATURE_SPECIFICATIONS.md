@@ -1,5 +1,11 @@
 # 기능 구현 명세
 
+## 4-11~4-15 공지·문의·분석 결과 관리
+
+- `/api/notices`, `/api/faqs`, `/api/company-info`: 목록·상세 공개 PUBLISHED 및 ADMIN 전체 상태, ADMIN 등록·수정·삭제. Notice 생성일 내림차순/ID 동률 내림차순, FAQ·회사 소개 DISPLAY_ORDER 및 ID 오름차순, 기본 PUBLISHED·정렬값 0, 회사 소개 복수 레코드. 작성자 서버 지정·불변, 필수 필드 NULL 금지, 동일값 PATCH no-op.
+- `/api/inquiries`: USER 본인 목록·상세·등록, WAITING에서만 수정·삭제. ADMIN 전체 문의 조회만 허용. `/api/inquiries/{inquiry_id}/answer` 본인/ADMIN 조회, ADMIN POST/PATCH/DELETE, 단일 답변 및 WAITING↔ANSWERED 상태 원자 변경. USER 답변 조회에서 관리자 작성자 ID 값 미노출.
+- `/api/ml/analyses`: USER 본인 GET 목록(선택 analysis_type)·상세·DELETE. JSON CLOB을 JSON 객체로 반환, 모델 버전·출처·스냅샷 유지, 내부 중복키 미노출, 관련 추천 먼저 삭제. `/api/recommendations`: USER 본인 GET 목록(선택 hearing_aid_id)·상세만 제공하며 분석/기기/설정 소속 대조. 생성·수정·단독 삭제 및 ML 실행 API 제외.
+
 ## 4-6~4-10 보청기·청력 관련 CRUD
 
 - 보청기 설정: 본인 보청기 중첩 API 6개(목록·현재·단건·등록·수정·삭제), 0~100/scale 2, 최신 정렬, 사용/피드백/추천 참조 시 수정·삭제 차단.

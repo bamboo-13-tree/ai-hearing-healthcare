@@ -14,6 +14,8 @@ public interface CompanyInfoRepository extends JpaRepository<CompanyInfo, Long> 
 
     List<CompanyInfo> findByStatusOrderByDisplayOrderAscCompanyInfoIdAsc(String status);
 
+    List<CompanyInfo> findAllByOrderByDisplayOrderAscCompanyInfoIdAsc();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<CompanyInfo> findLockedByCompanyInfoId(Long companyInfoId);
 }

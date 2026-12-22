@@ -1,5 +1,18 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 32. 4-11~4-15 나머지 CRUD 통합 구현 및 필수 검증 완료 (2026-12-22)
+
+- COMMIT-017 확인: `dc6a73418f775e0a762310e5e72bee888d6b67b9`, `feat: 보청기 설정·사용 기록·청력검사 및 피드백 기능 구현`, 2026-12-22 21:26:20 KST, 신규 23·수정 21·삭제 0(44개), 추가 2,003줄·삭제 13줄, 누적 17개. HEAD와 origin/main 일치, 작업 시작 시 clean. AGENTS.md는 전체 열람 이력의 SHA-256 `B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94`와 일치하며 내부 자동 인식 범위는 확인 불가다.
+- 확정 계획서 8장 삭제/잠금, 11장 분석·추천, 12.3~12.4 API, 14장 관리자 전체 상태 조회, 동결된 schema.sql 및 ERD를 대조했다. Notice·Faq·CompanyInfo 공개 PUBLISHED/ADMIN 전체 조회 및 관리자 쓰기, Inquiry/Answer 본인 조회·WAITING 변경·관리자 답변과 원자 상태 전이, 분석 본인 조회/삭제 및 추천 조회를 구현했다.
+- 6개 Service, 6개 Controller, 대상 3개 Repository 정렬 Query Method, DTO 16개, 테스트 4개 클래스를 적용했다. 기존 Entity, DB 구조/제약, 인증 정책, 의존성은 유지했다. ML 실행/생성 및 회원 탈퇴는 후속 단계 대상이다.
+- 신규 비DB DTO 4 + Service 9 + Controller 6 = 19/19 PASS (Gradle 1분 17초, XML 합산 2.776초). 참조 불일치 추가 보강 후 Service 9개를 34초 만에 재검증하여 PASS했다. 이전 4-6~4-10 검증은 영향이 없어 유지한다.
+- 최종 비접속 `build -x test` 10초 PASS, 종료 코드 0. Oracle 최종 컴파일된 클래스의 7개 테스트 확인 완료.
+- 신규 `RemainingCrudOracleIntegrationTests` 7개는 작성·컴파일 후 초기 비밀번호 미전달로 BLOCKED였다. 2026-12-22 21:49:43 KST 사용자 실제 실행 결과 PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 16s, TEST_EXIT_CODE=0. 최신 XML tests=7, failures/errors/skipped=0, time=8.875초와 소스 assertion을 확인하여 BLOCKED 해제 및 Oracle 7/7 PASS로 확정했다.
+- 필수 대응표의 실제 CRUD·공개/관리자 범위·소유권·상태 전이·단일 답변 UNIQUE·분석/추천 참조·부분 실패 rollback·독립 트랜잭션 경쟁과 테스트 전용 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, 각 테스트 전후 대상 10개 테이블 행 수 일치 및 생성 fixture 미존재 assertion 모두 PASS. 전체 기존 행 값/해시 동일성은 NOT TESTED다. 상세 결과는 `docs/TEST_RESULTS.md` 참조.
+- 실제 실행 중 ERR-062(종료된 도구 셀 재조회) 해결. 집계 62건, 해결 60건, 부분 해결 2건, 해결률 96.77%, 다음 ERR-063.
+- 최종 Git: 신규 20개(16 DTO·테스트 4), 수정 26개(Controller 6·Service 6·Repository 3·MD 11), 삭제 0, staged 0. `git diff --check`, `git diff --cached --check` 및 신규 파일 후행 공백 검사 PASS. 변경 Java 민감정보 후보는 테스트 fixture 및 환경변수 참조였으며 문서 비밀값 형식 검출 없음.
+- 4-11~4-15 최종 완료, COMMIT-018 필요. 메시지 `feat: 공지사항·FAQ·회사 소개·문의 및 분석 결과 관리 기능 구현`. 다음 단계는 GitHub 반영 확인 후 4-16 회원 탈퇴이며 이번에는 착수하지 않는다. 실제 인증·세션·CSRF는 5단계 대상이다.
+
 ## 31. 4-6~4-10 보청기·청력 관련 CRUD 구현 및 필수 통합 검증 완료 (2026-12-22)
 
 - COMMIT-016은 `4f30cbe2dc1caa03690479575fee58813fb45447`이며 `origin/main`과 일치하고, 작업 시작 시 Working Tree와 index가 clean이었다.
@@ -56,7 +69,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-6~4-10 최종 완료: 비DB 29/29, Oracle 7/7 별도 실행 합산 PASS; COMMIT-017 대기) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-11~4-15 최종 완료: 비DB 19/19·Oracle 7/7 PASS, COMMIT-018 대기) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |

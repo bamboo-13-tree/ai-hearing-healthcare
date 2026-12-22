@@ -1,5 +1,11 @@
 # 기술적 의사결정
 
+## 4-11~4-15 공개 범위·문의 상태 및 분석 삭제
+
+- 계획서의 관리자 화면 전체 상태 조회 계약에 따라 동일 공개 조회 API에서 서버 확인 ADMIN만 전체 상태를 조회하고 나머지는 PUBLISHED로 제한한다. Notice는 생성일 내림차순에 ID 내림차순 동률 처리, FAQ/회사 소개는 DISPLAY_ORDER·ID 오름차순을 적용한다.
+- 문의/답변 쓰기는 Member→Inquiry→Answer(기존 답변 수정·삭제) 순서로 잠그고 상태 전이를 같은 트랜잭션에서 처리한다. 중복은 Inquiry 잠금 후 검사하고 지정 Oracle UNIQUE 위반만 공통 INQUIRY_ALREADY_ANSWERED로 변환한다.
+- 분석 삭제는 Member→HearingAid(있는 경우)→Analysis 잠금 후 추천 선삭제·flush를 적용한다. JSON CLOB은 기존 Jackson JSON 객체로 읽으며 사후 원본 기록의 삭제로 분석 스냅샷을 제거하지 않는다. 청력검사에 대한 직접 FK는 없고 현재 원본 생존을 강제하지 않는다. 모델 실행과 중복키 생성은 추후 ML 단계다.
+
 ## 4-6~4-10 참조 및 잠금 정책 적용
 
 - 기존 Query Method와 `@Lock(PESSIMISTIC_WRITE)`만 사용하고 JPQL·Native Query·`@Query` 및 신규 의존성을 추가하지 않았다.

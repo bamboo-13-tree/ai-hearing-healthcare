@@ -1,5 +1,41 @@
 # 테스트 및 검증
 
+## 4-11~4-15 공지·문의·분석 결과 관리 검증 (2026-12-22)
+
+- 신규 `RemainingCrudDtoTests` 4/4, `RemainingCrudServiceTests` 9/9, `RemainingCrudControllerTests` 6/6 PASS. 실제 명령 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.RemainingCrudDtoTests" --tests "kim.boot.hearinghealthcare.RemainingCrudServiceTests" --tests "kim.boot.hearinghealthcare.RemainingCrudControllerTests"`: BUILD SUCCESSFUL in 1m 17s, 종료 코드 0; XML tests=19, failures/errors/skipped=0, 합산 2.776초(DTO 0.018, Service 0.524, Controller 2.234초).
+- 참조 불일치 사례 보강 후 `RemainingCrudServiceTests`만 재실행: 9/9 PASS, failures/errors/skipped=0, XML 1.975초, BUILD SUCCESSFUL in 34s. 신규 Oracle 7개도 최종 소스 수정 21:41:56 KST 이후 21:42:33 KST 컴파일된 클래스에서 7개 `actual*` 메서드 존재를 확인했다. 기존 4-6~4-10 검증 결과는 변경 영향이 없어 유지한다.
+- 최종 `gradlew.bat --no-daemon build -x test`: BUILD SUCCESSFUL in 10s, 종료 코드 0. 전체 test/initialSchemaTest 미실행.
+
+### 확정 업무 정책별 검증 대응표
+
+| 업무 정책 및 API | 비DB 테스트 및 핵심 assertion (PASS) | 실제 Oracle 테스트 및 핵심 assertion (PASS) |
+|---|---|---|
+| Notice: GET 목록/상세 공개 PUBLISHED, ADMIN 전체, POST/PATCH/DELETE ADMIN 및 제목/본문/상태·기본값·no-op·정렬 | `noticeRequiredFieldsDefaultsAndPatchContract`, `noticePublicAdminCrudAndAuthorization`, `noticeHttpContract`: 필수/길이/자료형/빈값/허용 필드, 공개/USER 숨김 거부, ADMIN 전체, 미인증/USER 쓰기 거부, 미존재·저장 금지·작성자 보존·lifecycle·HTTP 200/201/204/400/403/404 | `actualPublicContentCrudVisibilityDefaultsAndOrdering`: 실제 생성·기본 PUBLISHED·CLOB 재조회, 생성일 내림차순/ID 동률, 상태 전환, 공개/관리자, 수정·삭제·실패 보존, no-op |
+| Faq: GET/POST/PATCH/DELETE, 공개 PUBLISHED, ADMIN 전체·쓰기, category/질문/답변/정렬값 | `faqCategoryOrderRequiredTextAndPatchContract`, `faqPublicAdminCrudAndAuthorization`, `faqHttpContract`: 범위·자료형·enum·필수·null·금지 필드·미인증/권한·미존재·동일값·HTTP | 동일 Oracle: 실제 FAQ 3개 정렬/ID 동률·기본값·숨김·본문·분류·질문·순서 변경, no-op·삭제 |
+| CompanyInfo: 동일 공개/ADMIN CRUD, 복수 레코드·정렬값 및 필수값 | `companyInfoSupportsMultipleOrderedSectionsAndValidatesFields`, `companyInfoPublicAdminCrudAndAuthorization`, `companyInfoHttpContract`: 정밀한 입력 계약, 복수 조회·미존재·권한·no-op·HTTP | 동일 Oracle: 복수 소개 섹션·기본값/정렬/동률·숨김·본문 변경·삭제·USER 쓰기 거부 |
+| Inquiry: USER 본인 CRUD/WAITING, ADMIN 전체 조회, 상태·작성자 서버 관리 | `inquiryAndAnswerRejectClientStateIdentityAndInvalidBody`, `inquiryOwnerAdminReadAndWaitingCrudState`, `inquiryAndAnswerHttpContractStateAndPrivacy`: 등록 기본값·수정/삭제·본인/ADMIN 및 타회원 차단·입력·권한·저장 금지·HTTP | `actualInquiryAnswerStateOwnershipAndOneAnswerConstraint`: 실제 등록·조회·수정·삭제, WAITING→ANSWERED→WAITING 및 타 회원 차단, 부모 데이터 유지 |
+| InquiryAnswer: 본인/ADMIN 조회, ADMIN 등록/수정/삭제, 단일 답변, USER 작성자 ID 미노출, 상태 전이/동시성/rollback | `inquiryAnswerAdminTransitionsPrivacyAndRejection`, `inquiryAnswerMapsOnlyApprovedUniqueFailureAndPreservesParent`, 위 Controller 테스트: 미인증/USER 쓰기 거부·응답 은닉·no-op·409 지정 오류·상태 전이 및 실패 시 부모 미변경 | `actualInquiryAnswerStateOwnershipAndOneAnswerConstraint`, `actualInquiryUniqueConstraintAndRollback`: 원자 전이 및 ORA-00001 `UNIQUE_INQUIRY_ANSWERS_57`; `actualInquiryAnswerRollbackAfterChildDml`: 실제 자식 INSERT/DELETE 후 부모 Repository flush 실패 주입 및 독립 재조회에서 부모·자식 복구; `actualIndependentAdminAnswerRaceAndOwnerChange`: 서로 다른 관리자 답변 경쟁과 소유자 동시 수정 대기, 최초 commit 후 409 및 값 보존 |
+| MlAnalysisResult: 본인 GET 목록/analysis_type 필터·상세·DELETE, JSON 객체·모델버전·키 미노출, 추천 선삭제, nullable aid 및 원본 스냅샷 | `analysisReadFilterJsonOwnershipAndDeleteOrder`, `analysisRejectsMalformedJsonAndInconsistentRecommendationBeforeDelete`, `analysisHttpJsonObjectsFilterAndNoExecutionOrPatchRoute`: 미인증/ROLE·타회원/잘못된 기기·미존재·필터 타입·JSON 객체/오류·잠금/삭제 순서·실행/수정 API 405 | `actualAnalysisRecommendationReadReferenceAndDelete`: 실제 JSON CLOB·모델버전·선택 필터·nullable aid·소유권·추천 선삭제/분석 삭제/원본 설정 보존. `actualAnalysisDeleteRollbackAndConcurrentDeletion`: 자식 실제 삭제·flush 후 부모 삭제 예외 주입 및 rollback 복구; 독립 트랜잭션 동일 분석 삭제 대기 후 404·잔존 없음 |
+| Recommendation: 본인 GET 선택 hearing_aid_id 및 상세, 분석·기기·설정 참조, ID 문자열/nullable 설정·키 미노출, 직접 쓰기 금지 | `recommendationsEnforceAnalysisAidAndSettingOwnershipAndFilter`, `recommendationReadOnlyHttpStringFilterAndNoInternalKey`: 타 회원/미존재·분석/기기/설정 불일치 차단, nullable setting, 필터 ID, 소유권 및 POST/PATCH/DELETE 405 | 위 분석 Oracle 2개: 실제 소유권 및 필터·설정 참조·nullable setting 정보, 추천 참조 설정 삭제 거부, 분석 삭제 연동 및 rollback 복구 |
+
+### Oracle 안전성 및 실행 상태
+
+- 초기 컴파일 PASS 후 환경변수 미전달로 BLOCKED였던 7개 테스트는 2026-12-22 사용자 실제 `RemainingCrudOracleIntegrationTests` 실행으로 해제했다. PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 16s, TEST_EXIT_CODE=0, HikariCP 정상 종료는 사용자 콘솔 결과 기준이다.
+- 최신 XML `build/test-results/test/TEST-kim.boot.hearinghealthcare.RemainingCrudOracleIntegrationTests.xml` 생성/수정 21:49:43 KST, 클래스 이름 일치, 시작 `2026-12-22T12:49:34.314Z`, tests=7, failures=0, errors=0, skipped=0, suite time=8.875초, 소스 수정 21:41:56 KST. 실제 로그에 ORA-00001 및 `UNIQUE_INQUIRY_ANSWERS_57` 존재를 확인했다.
+
+| 실제 테스트 | XML 개별 시간 | 결과 |
+|---|---:|---|
+| `actualPublicContentCrudVisibilityDefaultsAndOrdering` | 0.313초 | PASS |
+| `actualInquiryAnswerStateOwnershipAndOneAnswerConstraint` | 0.179초 | PASS |
+| `actualInquiryUniqueConstraintAndRollback` | 0.070초 | PASS |
+| `actualInquiryAnswerRollbackAfterChildDml` | 1.789초 | PASS |
+| `actualIndependentAdminAnswerRaceAndOwnerChange` | 0.684초 | PASS |
+| `actualAnalysisRecommendationReadReferenceAndDelete` | 0.197초 | PASS |
+| `actualAnalysisDeleteRollbackAndConcurrentDeletion` | 0.465초 | PASS |
+
+- 대응표의 7개 테스트 모두 PASS. @DynamicPropertySource 테스트 전용 URL/계정·ddl-auto=validate/sql.init.mode=never, @BeforeEach 실제 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1 확인. @AfterEach MEMBERS, HEARING_AIDS, HEARING_AID_SETTINGS, NOTICES, FAQS, COMPANY_INFO, INQUIRIES, INQUIRY_ANSWERS, ML_ANALYSIS_RESULTS, RECOMMENDATIONS 10개 테이블 전후 행 수 일치 PASS. 실제 rollback/commit 시험의 고유 fixture ID 미존재, 문의 ID로 답변 미존재, 동시 작업 worker 종료 후 생성 fixture 정리 assertion PASS. 부분 실패는 실제 자식 DML에 부모 Repository 실패를 의도적으로 주입한 테스트이며 개발 오류가 아니다.
+- 필수 업무 정책의 비DB·Oracle 대응 확인 및 4-11~4-15 최종 완료. 기존 비DB 19/19 및 최종 비접속 빌드 10초 PASS 유지. 전체 기존 행 값/해시 비교는 NOT TESTED, IDENTITY 증가분 복구 제외. 실제 인증·세션·CSRF 및 ML 실행/생성은 후속 단계다. 4-16 회원 탈퇴는 미구현 유지. COMMIT-018 필요.
+
 ## 4-6~4-10 비DB·컴파일 검증
 
 - 신규 `RelatedCrudDtoTests` 6개, `RelatedCrudServiceTests` 5개, `RelatedCrudControllerTests` 5개: 16/16 PASS.

@@ -1,5 +1,11 @@
 # 코드 분석
 
+## 4-11~4-15 분석 대상
+
+- `NoticeService`/`FaqService`/`CompanyInfoService`: 공개 상태 조회와 실제 ADMIN 검증, DTO의 엄격한 필수값 및 PATCH 생략 처리.
+- `InquiryService`: Member 및 Inquiry 비관적 잠금, 상태 전이, UNIQUE 예외 제한 변환 및 답변 작성자 노출 범위.
+- `MlAnalysisService`/`RecommendationService`: JSON CLOB 객체 변환, 부모 분석과 보청기·설정 참조 검증, 추천 선삭제·flush. 상세 사용자 학습 및 코드 분석은 개발 완료 후 실시한다.
+
 ## 4-6~4-10 CRUD 흐름
 
 - 중첩 자원 Controller는 문자열 경로 ID와 원본 JSON을 검증하고, Service가 부모 소유권과 자식 참조 일치를 확인한다.

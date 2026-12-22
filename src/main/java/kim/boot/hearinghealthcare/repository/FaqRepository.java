@@ -14,6 +14,8 @@ public interface FaqRepository extends JpaRepository<Faq, Long> {
 
     List<Faq> findByStatusOrderByDisplayOrderAscFaqIdAsc(String status);
 
+    List<Faq> findAllByOrderByDisplayOrderAscFaqIdAsc();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Faq> findLockedByFaqId(Long faqId);
 }

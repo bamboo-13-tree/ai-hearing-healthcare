@@ -1,5 +1,10 @@
 # 보안 및 데이터 무결성
 
+## 4-11~4-15 적용 상태
+
+- `verifiedMemberId`와 실제 Member ROLE로 ADMIN 쓰기, USER 본인 문의/분석/추천 범위를 검증한다. HIDDEN은 공개·USER 조회에서 제외하고 답변 작성자 ID는 ADMIN에게만 값으로 제공한다.
+- 문의 부모 잠금·UNIQUE 및 상태 전이, 분석과 추천의 소유권/기기/설정 참조 일치 및 추천 선삭제를 구현했다. 비DB 권한·예외·저장 호출 금지 및 HTTP 오류 계약 PASS. 사용자 실제 Oracle 7/7 PASS로 단일 답변 UNIQUE, 동시 등록 및 변경 경쟁, 실제 자식 DML 후 부분 실패 rollback, 분석 삭제 경쟁, 대상 10개 테이블 행 수 및 fixture 복구를 확인했다. 전체 기존 행 값/해시 동일성은 NOT TESTED다.
+
 ## 4-6~4-10 적용 상태
 
 - 클라이언트의 member_id·role을 받지 않고 `verifiedMemberId`와 실제 Member 역할·소유권을 재검증한다.
