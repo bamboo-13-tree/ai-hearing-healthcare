@@ -52,5 +52,16 @@
 - **업무 로직:** login/email 정규화, 이름·이메일 승인 문자, 비밀번호 15~128 코드 포인트와 전체 Unicode 공백 거부, 중복 검사, Argon2id, USER 역할 및 timestamp
 - **권한·소유권:** 서버 검증 Long ID, USER/ADMIN만 허용, 수정은 pessimistic lock 조회
 - **요청·응답 및 오류 계약:** INVALID_VALUE, UNAUTHENTICATED, INVALID_CREDENTIALS, FORBIDDEN, DUPLICATE_LOGIN_ID, DUPLICATE_EMAIL
+
+### MemberController HTTP 계약
+
+- **개발 단계:** 4-4-6
+- `POST /api/members`: JSON을 `MemberCreateRequest`로 검증·변환하고 회원가입 성공 시 201과 `MemberResponse`를 반환한다.
+- `GET /api/members/me`: 서버가 검증해 요청 속성으로 전달한 `verifiedMemberId`를 `MemberService.getMe()`에 전달한다.
+- `PATCH /api/members/me`: `MemberPatchRequest`로 이름 변경 요청을 검증하고 200을 반환한다.
+- `PATCH /api/members/me/email`: `MemberEmailPatchRequest`로 이메일 변경 요청을 검증하고 200을 반환한다.
+- 클라이언트 JSON의 `member_id`와 `role`은 인증정보로 사용하지 않는다.
+- 비밀번호 변경 HTTP 매핑은 변경 후 세션 무효화 연동 전까지 노출하지 않는다.
+- 현재 검증은 standalone MockMvc와 mock Service 범위이며 실제 인증 필터·세션·CSRF·Oracle 계약 검증은 후속 단계다.
 - **실제 구현·검증 상태:** mock Service 테스트 14/14 및 DTO 회귀 8/8 PASS
 - **제외 범위:** Controller, 실제 Oracle, HTTP, 세션·CSRF, 회원 탈퇴, 동시 UNIQUE 충돌의 정확한 409 변환

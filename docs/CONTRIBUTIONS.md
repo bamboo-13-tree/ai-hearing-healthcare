@@ -86,3 +86,14 @@
 - **테스트:** Codex가 최초 mock Service 14개와 DTO 8개를 검증하고, ChatGPT 검토 요구에 따라 변경 객체·시간·실패 경로·권한 테스트를 보완하여 최종 Service 15개와 DTO 8개, 총 23/23 및 비접속 빌드를 PASS
 - **학습 성과:** 분석 자료를 제공했으나 사용자 학습 상태는 학습 필요 유지
 - **근거:** `MemberService.java`, `MemberServiceTests.java`, `docs/TEST_RESULTS.md`
+
+### 4-4-6 MemberController 상세 구현
+
+- **작업 ID 및 날짜:** MEMBER-CONTROLLER-001 / 2026-12-22
+- **직접 설계:** 사용자가 API 범위, `verifiedMemberId` 계약, 비밀번호 매핑 보류 및 검증 범위를 승인
+- **직접 구현:** 사용자가 `MemberController` 생성자와 클래스 골격을 준비
+- **AI 지원 구현:** Codex가 4개 HTTP 매핑, 격리 MockMvc 테스트와 관련 문서를 구현
+- **오류 분석:** Codex가 Jackson converter 호환 오류(ERR-049)와 null timestamp test fixture 오류(ERR-050)를 확인·수정
+- **테스트:** Codex가 컴파일, Controller 10개와 Service·DTO 회귀 총 33개, 비접속 빌드를 실행해 PASS
+- **학습 성과:** Controller·MockMvc 분석 근거를 제공했으나 사용자 학습 완료로 기록하지 않음
+- **근거:** `MemberController.java`, `MemberControllerTests.java`, `docs/TEST_RESULTS.md`

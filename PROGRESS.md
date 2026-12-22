@@ -12,7 +12,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-5 Member 구조·Argon2id·상세 명세·DTO·Service 구현 및 mock 검증 완료, Oracle·HTTP 검증 미완료) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-6 Member 구조·Argon2id·상세 명세·DTO·Service·Controller 구현 및 격리 검증 완료, Oracle·실제 인증 HTTP 검증 미완료) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
@@ -102,10 +102,9 @@
 | COMMIT-010 | test: Argon2id 의존성 추가 및 성능 검증 | `024a110a3c6e0381c364264d1cc123af672fb5f2` | 2026-12-18 Push 확인, 로컬 및 원격 HEAD 일치 |
 | COMMIT-011 | feat: Argon2id 비밀번호 해시 적용 및 보안 검증 | `27455e938e3e6737519c910e2feb59c0e54ff0e6` | 2026-12-21 Push 확인, 로컬 및 원격 HEAD 일치 |
 | COMMIT-012 | feat: Member DTO 입력값 검증 구현 | `18c933690baf5cbb0187c4f1122396549f9ad85d` | 2026-12-21 23:55 KST Push 및 로컬·origin/main·실제 원격 SHA 일치 확인 |
+| COMMIT-013 | feat: MemberService 상세 업무 로직 구현 | `14d40b6cc47707e8c292635170310b1ee9370dda` | 2026-12-22 01:38 KST Push 및 로컬·원격 HEAD 일치 확인 |
 
 2026-12-14 COMMIT-002 반영 직후 확인: `main`과 `origin/main`이 동일 SHA를 가리켰으며 커밋 2개, 추적 파일 97개, working tree clean, 미반영 커밋 0개였다. 이는 문서 추가 이전 상태이다.
-
-COMMIT-003~COMMIT-012는 기존 실제 Git 검증 결과를 기준으로 반영을 확인하였다.
 
 2026-12-18 COMMIT-010 반영 직후 확인된 HEAD는 `024a110a3c6e0381c364264d1cc123af672fb5f2`이며 작업 브랜치는 `main`이다. 당시 전체 Commit은 10개였으며 로컬 HEAD, origin/main 및 실제 원격 HEAD가 일치하였다.
 
@@ -116,6 +115,8 @@ COMMIT-011 반영 직후 HEAD는 `27455e938e3e6737519c910e2feb59c0e54ff0e6`이�
 2026-12-18 사용자 승인에 따라 COMMIT-011부터 IntelliJ IDEA의 Git 기능을 기본 반영 방식으로 사용한다. Commit 대상 선택, Commit 및 Push는 사용자가 직접 수행하며 ChatGPT와 Codex는 직접 실행하지 않는다.
 
 COMMIT-012는 2026-12-21 23:49:05 KST에 생성되고 23:55 KST에 Push되었다. 신규 6개, 수정 10개, 삭제 0개, 추가 935줄, 삭제 11줄이며 누적 Commit은 12개였다. 반영 당시 Working Tree Clean과 로컬 HEAD·origin/main·실제 원격 SHA 일치를 확인하였다.
+
+COMMIT-013은 2026-12-22 01:34:28 KST에 생성되고 01:38 KST에 Push되었다. 신규 1개, 수정 12개, 삭제 0개, 전체 13개 파일, 추가 1,268줄, 삭제 7줄이며 누적 Commit은 13개였다. 반영 당시 Working Tree Clean과 로컬·원격 HEAD 일치를 확인하였다.
 
 ## 5. 2026-12-15 — Entity 및 Repository 구현 결과
 
@@ -824,3 +825,14 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - 최종 보완 실행은 Service 15개와 DTO 8개, 총 23개가 failures=0, errors=0, skipped=0으로 11초에 PASS했다. 최종 XML은 Service 2.826초, DTO 0.311초이며 `build -x test`는 28초에 PASS했다.
 - 테스트는 mock Repository 기반이며 Oracle 접속·DML·rollback·실제 UNIQUE 경쟁·HTTP·세션 검증은 수행하지 않았다. 사전 중복 검사 후 동시 UNIQUE 충돌의 정확한 409 변환은 미완료 한계로 유지한다.
 - 컴파일 과정에서 Java Unicode escape 전처리로 제어문자 literal이 깨지는 ERR-047이 발생했고 숫자 코드값 비교로 해결했다. 민감정보 검사 명령에서는 PowerShell 보간 문자열 콜론 해석 오류 ERR-048이 발생해 `${f}`로 변수 경계를 명시하여 해결했다. 두 오류는 사용자가 `TROUBLESHOOTING.md`에 반영 완료했다.
+
+## 28. 2026-12-22 — MemberController 상세 구현 및 격리 MockMvc 검증
+
+- `POST /api/members`, `GET /api/members/me`, `PATCH /api/members/me`, `PATCH /api/members/me/email`을 구현했다. 회원가입은 201을 반환하고 나머지 성공 응답은 200을 반환한다.
+- 본인 API는 요청 속성 `verifiedMemberId`를 Service에 전달하며 JSON의 회원 ID나 역할을 인증정보로 사용하지 않는다. 세션 무효화 선행 조건이 남은 비밀번호 변경 HTTP 매핑은 의도적으로 추가하지 않았다.
+- standalone MockMvc와 mock `MemberService`를 사용한 `MemberControllerTests` 10개가 PASS했다. DTO 8개와 Service 15개를 함께 실행한 최종 결과는 총 33개, failures=0, errors=0, skipped=0이며 `build -x test`도 PASS했다.
+- 검증 범위는 Controller 요청 매핑, 상태 코드, DTO 변환, Service 위임, 공통 오류 응답, snake_case 7개 응답 필드 및 민감 필드 제외이다. 실제 SecurityFilterChain·HttpSession·CSRF·Oracle·트랜잭션은 실행하지 않았다.
+- PATCH는 현재 ProductController와 동일하게 DTO 변환 후 Service를 호출한다. 따라서 잘못된 본문과 인증 속성 누락이 동시에 있으면 400, 유효한 본문에서 인증 속성이 없으면 mock Service 기준 401임을 확인했다.
+- 컴파일 테스트 설정에서 Jackson 2용 converter를 사용해 ERR-049가 발생했고 Spring 7의 `JacksonJsonHttpMessageConverter`로 교체해 해결했다. 응답 fixture의 null timestamp 때문에 assertion이 실패한 ERR-050은 고정 시각 fixture로 보완해 최종 재검증했다. 두 오류는 사용자가 `TROUBLESHOOTING.md`에 직접 반영하였다.
+- COMMIT-013은 SHA `14d40b6cc47707e8c292635170310b1ee9370dda`, 메시지 `feat: MemberService 상세 업무 로직 구현`으로 2026-12-22 01:34:28 KST Commit, 01:38 KST Push되었다. 1개 신규·12개 수정·0개 삭제, 13개 파일, +1268/-7이며 당시 로컬·원격 HEAD 일치와 clean 상태를 확인했다.
+- 다음 작업은 4-4-6 MemberController 구현 및 격리 검증 결과에 대한 COMMIT-014 대상 검토이다. 4-4-7 Oracle 통합 검증과 5단계 실제 인증·세션 검증은 후속 작업으로 유지하며, 4-4 Member CRUD 전체 완료로 처리하지 않는다.

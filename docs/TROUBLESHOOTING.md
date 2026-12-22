@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 48 |
-| 해결 완료 | 46 |
+| 전체 등록 오류 | 50 |
+| 해결 완료 | 48 |
 | 부분 해결 | 2 |
 | 미해결 | 0 |
 | 미해결·진행 중 합계 | 2 |
-| 해결률(46/48) | 95.83% |
-| 다음 신규 오류 번호 | ERR-049 |
+| 해결률(48/50) | 96.00% |
+| 다음 신규 오류 번호 | ERR-051 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -77,6 +77,8 @@
 | ERR-046 | JavaScript 템플릿 문자열과 PowerShell backtick 충돌 오류 | 2026-12-21 | 해결 완료 |
 | ERR-047 | Java Unicode escape 전처리로 인한 컴파일 실패 | 2026-12-22 | 해결 완료 |
 | ERR-048 | PowerShell 보간 문자열의 콜론 해석 오류 | 2026-12-22 | 해결 완료 |
+| ERR-049 | Jackson 2·3 HTTP 메시지 Converter 호환 오류 | 2026-12-22 | 해결 완료 |
+| ERR-050 | MemberController 테스트 응답 fixture의 null timestamp 오류 | 2026-12-22 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -5010,6 +5012,197 @@ PowerShell 검사 명령에서 변수 뒤의 콜론이
 - 프로젝트 파일 변경 없음.
 - TROUBLESHOOTING.md의 오류 기록은 MemberService
   관련 Commit에 함께 포함한다.
+
+---
+
+## ERR-049. Jackson 2·3 HTTP 메시지 Converter 호환 오류
+
+### 1. 발생 정보
+
+- 발생일: 2026-12-22
+- 해결일: 2026-12-22
+- 개발 단계: 4-4-6 MemberController 구현 및 검증
+- 개발 환경: Windows 10 Pro 22H2, Java 21, Spring Boot 4.1.2, Spring Framework 7.0.10, Jackson 3.1.7
+- 관련 파일: `src/test/java/kim/boot/hearinghealthcare/MemberControllerTests.java`
+- 발생 작업: MemberController standalone MockMvc 테스트 구성 및 컴파일
+- 발생 위치: HTTP 메시지 Converter 테스트 설정
+- 해결 담당: Codex
+
+### 2. 오류 내용
+
+Jackson 3 기반 프로젝트의 MockMvc 테스트 설정에 Jackson 2용 HTTP 메시지 Converter를 사용하여 컴파일 오류가 발생하였다.
+
+최초 오류 로그 전문과 정확한 실패 명령 및 종료 코드는 현재 확보된 자료에서 확인하지 못하였다.
+
+### 3. 오류 원인
+
+현재 프로젝트에서 사용하는 Jackson 3의 JsonMapper와 Jackson 2용 HTTP 메시지 Converter 사이의 호환성 불일치가 원인이다.
+
+### 4. 실제 해결 과정
+
+- 기존 Jackson 2용 HTTP 메시지 Converter 사용 부분을 확인하였다.
+- Spring Framework 7의 `JacksonJsonHttpMessageConverter`로 교체하였다.
+- 기존 Jackson 3 기반 JSON 처리 방식을 유지하였다.
+- 테스트 코드를 다시 컴파일하고 실행하였다.
+
+### 5. 수정 내용
+
+수정 파일: `MemberControllerTests.java`
+
+수정 전 사용 클래스:
+
+`MappingJackson2HttpMessageConverter`
+
+수정 후 사용 클래스:
+
+`JacksonJsonHttpMessageConverter`
+
+Jackson 3과 호환되는 HTTP 메시지 Converter를 사용하도록 변경하였다.
+
+운영 Controller, Service, DTO, JacksonConfig 및 프로젝트 의존성은 이 오류 해결을 위해 변경하지 않았다.
+
+### 6. 실제 재검증 결과
+
+| 검증 항목 | 결과 |
+|---|---|
+| 테스트 코드 컴파일 | PASS |
+| MemberControllerTests | 10/10 PASS |
+| MemberServiceTests | 15/15 PASS |
+| MemberDtoValidationTests | 8/8 PASS |
+| 최종 통합 격리 테스트 | 33/33 PASS |
+| 실패·오류·스킵 | 각각 0 |
+| build -x test | PASS |
+| Oracle 접속 및 DB 변경 | 수행하지 않음 |
+| 실제 인증 HTTP 검증 | NOT TESTED |
+
+### 7. 최종 상태
+
+해결 완료.
+
+### 8. 재발 방지
+
+- 프로젝트에서 실제 사용하는 Spring Framework 및 Jackson 버전을 먼저 확인한다.
+- Jackson 2와 Jackson 3의 클래스 및 패키지 차이를 확인한다.
+- 테스트 구성에서도 운영 환경과 호환되는 라이브러리를 사용한다.
+- 기존 프로젝트의 의존성을 오류 해결 목적으로 임의 변경하지 않는다.
+
+### 9. 학습 및 면접 정리
+
+- HTTP 메시지 Converter: HTTP 요청·응답 본문과 Java 객체 사이의 변환을 담당하는 Spring MVC 구성 요소이다.
+- Jackson: Java 객체와 JSON 사이의 변환을 담당하는 라이브러리이다.
+- 학습 상태: 복습 필요 / 코드 분석 필요
+
+면접 답변:
+
+Spring Framework 7과 Jackson 3 환경에서 Jackson 2용 HTTP 메시지 Converter를 사용하여 호환 오류가 발생했습니다. 현재 버전에 맞는 JacksonJsonHttpMessageConverter로 교체하고 테스트를 재실행하여 해결했습니다.
+
+### 10. 미확인 및 후속 사항
+
+- 최초 컴파일 오류 로그 전문과 정확한 실패 명령은 미확인이다.
+- 실제 운영 JacksonConfig와 SecurityFilterChain을 포함한 HTTP 통합 검증은 후속 단계에서 수행한다.
+
+### 11. GitHub 반영
+
+- Commit 필요 여부: 필요
+- 별도 오류 수정 Commit은 생성하지 않는다.
+- MemberController 구현 및 테스트 변경과 함께 COMMIT-014에 포함한다.
+
+---
+
+## ERR-050. MemberController 테스트 응답 fixture의 null timestamp 오류
+
+### 1. 발생 정보
+
+- 발생일: 2026-12-22
+- 해결일: 2026-12-22
+- 개발 단계: 4-4-6 MemberController 구현 및 검증
+- 개발 환경: Windows 10 Pro 22H2, Java 21, Spring Boot 4.1.2, Jackson 3.1.7
+- 관련 파일: `src/test/java/kim/boot/hearinghealthcare/MemberControllerTests.java`
+- 발생 작업: standalone MockMvc 응답 JSON 검증
+- 발생 위치: MemberResponse 테스트 fixture 및 응답 assertion
+- 해결 담당: Codex
+
+### 2. 오류 내용
+
+MemberController 테스트에서 응답용 fixture의 timestamp 값이 null인 상태로 응답 필드를 검증하여 assertion이 실패하였다.
+
+최초 assertion 오류 로그 전문, 실패 테스트 메서드명 및 최초 실패 건수는 현재 확보된 자료에서 확인하지 못하였다.
+
+### 3. 오류 원인
+
+테스트용 MemberResponse 객체의 시간 필드에 null을 전달하여 응답 검증 조건과 fixture의 데이터가 일치하지 않았다.
+
+운영 MemberService의 실제 시간 생성 또는 Oracle 저장 과정에서 발생한 오류는 아니다.
+
+### 4. 실제 해결 과정
+
+- 테스트 응답 객체의 시간 필드가 null인 것을 확인하였다.
+- 응답 fixture에 고정된 LocalDateTime 값을 사용하도록 수정하였다.
+- 기존 응답 필드 검증 목적을 유지하였다.
+- MemberController 테스트와 기존 Member DTO 및 Service 테스트를 다시 실행하였다.
+
+### 5. 수정 내용
+
+수정 파일: `MemberControllerTests.java`
+
+수정 전:
+- 응답 fixture의 timestamp에 null 사용
+
+수정 후:
+- 응답 fixture의 timestamp에 고정된 LocalDateTime 값 사용
+
+수정 이유:
+- 정상 응답의 시간 필드 계약을 충족한다.
+- 테스트 실행 시각에 따라 결과가 달라지지 않도록 한다.
+- 응답 JSON 검증 조건과 테스트 데이터를 일치시킨다.
+
+운영 코드와 DB 구조는 변경하지 않았다.
+
+### 6. 실제 재검증 결과
+
+| 검증 항목 | 결과 |
+|---|---|
+| MemberControllerTests | 10/10 PASS |
+| MemberServiceTests | 15/15 PASS |
+| MemberDtoValidationTests | 8/8 PASS |
+| 최종 통합 격리 테스트 | 33/33 PASS |
+| 실패·오류·스킵 | 각각 0 |
+| build -x test | PASS |
+| Oracle 접속 및 DB 변경 | 수행하지 않음 |
+| 실제 인증 HTTP 검증 | NOT TESTED |
+
+### 7. 최종 상태
+
+해결 완료.
+
+### 8. 재발 방지
+
+- 테스트 fixture를 작성할 때 실제 응답 계약의 필수 필드를 확인한다.
+- 정상 응답 테스트에는 정상적인 시간 데이터를 사용한다.
+- 시간값 검증에는 가능한 경우 고정값을 사용한다.
+- 테스트 실패 시 운영 코드 결함과 테스트 데이터 결함을 구분한다.
+
+### 9. 학습 및 면접 정리
+
+- Test Fixture: 테스트 실행에 필요한 사전 데이터와 객체이다.
+- Assertion: 실제 실행 결과가 기대한 조건과 일치하는지 검증하는 것이다.
+- LocalDateTime: 날짜와 시간을 함께 표현하는 Java 클래스이다.
+- 학습 상태: 복습 필요 / 코드 분석 필요
+
+면접 답변:
+
+MockMvc 응답 테스트에서 fixture의 시간값이 null이어서 assertion이 실패했습니다. 정상 응답 계약에 맞는 고정 시간값으로 fixture를 수정하고 전체 관련 테스트를 재실행하여 해결했습니다.
+
+### 10. 미확인 및 후속 사항
+
+- 최초 실패 로그 전문과 정확한 실패 테스트 메서드명은 미확인이다.
+- 실제 Oracle 저장 시간과 운영 HTTP 응답의 시간 직렬화는 후속 통합 검증에서 확인한다.
+
+### 11. GitHub 반영
+
+- Commit 필요 여부: 필요
+- 별도 오류 수정 Commit은 생성하지 않는다.
+- MemberController 구현 및 테스트 변경과 함께 COMMIT-014에 포함한다.
 
 ---
 

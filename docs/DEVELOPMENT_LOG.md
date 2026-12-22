@@ -109,3 +109,15 @@
 - **변경 파일:** `MemberServiceTests.java` 및 검증 결과 관련 문서
 - **최종 결과:** 컴파일 1분 11초 PASS, Service 15개+DTO 8개 총 23/23 PASS(11초), `build -x test` 28초 PASS
 - **미완료:** 실제 Oracle·rollback·lock·UNIQUE 경쟁·HTTP·인증·세션 검증
+
+### MemberController 상세 구현 및 검증
+
+- **작업일:** 2026-12-22 / 4-4-6
+- **작업 목적 및 승인 범위:** 회원가입·본인 조회·이름 변경·이메일 변경 HTTP 진입점을 구현하고 비밀번호 변경 매핑은 보류
+- **실제 수행 작업:** 4개 매핑, DTO 변환, `verifiedMemberId` 전달, 201/200 응답 및 격리 MockMvc 10개 검증
+- **변경 파일:** `MemberController.java`, `MemberControllerTests.java`, 관련 문서
+- **실행 명령 및 결과:** 컴파일 PASS, Controller·Service·DTO 총 33/33 PASS, `build -x test` PASS
+- **미완료·차단 사항:** 실제 SecurityFilterChain·세션·CSRF·Oracle·비밀번호 변경 HTTP·전체 test NOT TESTED
+- **관련 기록 참조:** `PROGRESS.md` 28장, `docs/TEST_RESULTS.md`
+- **Git 반영 상태:** COMMIT-014 후보이며 Add·Commit·Push는 수행하지 않음
+- **다음 작업:** 사용자 검토, ERR-049·ERR-050 사용자 기록, COMMIT-014 반영 여부 판단

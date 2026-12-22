@@ -191,3 +191,11 @@ new Argon2PasswordEncoder(16, 32, 1, 19456, 2)
 - 이메일은 전체 RFC 구현이 아니라 사용자 승인 일반 형식이며 domain 점·하이픈 위치를 반복문으로 검증한다.
 - Unicode White_Space 25개와 surrogate 쌍을 `charAt()`·반복문·조건문·숫자 비교로 검사하고 신규 라이브러리·정규표현식을 도입하지 않았다.
 - 학습 범위를 우선해 `saveAndFlush()`와 `DataIntegrityViolationException`을 사용하지 않았다. Oracle UNIQUE는 무결성을 보호하지만 동시 충돌의 정확한 409 변환은 보장하지 못하는 한계가 남는다.
+
+### Member 비밀번호 변경 HTTP 매핑 보류
+
+- **결정일:** 2026-12-22 / 4-4-6
+- 회원가입·본인 조회·이름·이메일 변경만 Controller에 노출한다.
+- 비밀번호 변경 후 기존 인증 세션 무효화가 확정 계약이므로 해당 연동 없이 `MemberService.changePassword()`를 HTTP로 먼저 노출하지 않는다.
+- 본인 식별은 클라이언트 JSON이 아니라 서버 검증 요청 속성 `verifiedMemberId`를 사용한다.
+- 실제 SecurityFilterChain·HttpSession·CSRF 구현 단계에서 비밀번호 매핑과 세션 무효화를 함께 구현·검증한다.

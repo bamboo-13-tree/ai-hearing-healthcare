@@ -256,6 +256,14 @@ MemberRepository는 해시 알고리즘을 직접 실행하지 않고 회원 데
 - `create`: 입력 정규화·검증 → 중복 확인 → Argon2id encode → USER/timestamp 설정 → save → 응답 변환 순서다.
 - `getMe`: 서버 검증 ID로 실제 회원과 USER/ADMIN 역할을 확인하고 응답한다.
 - `patch`와 `changeEmail`: `findLockedByMemberId`로 조회하며 정규화 결과가 기존 값과 같으면 save와 updatedAt 변경 없이 기존 응답을 반환하는 no-op 처리다.
+
+### MemberController 코드 분석
+
+- 클래스 기본 경로는 `/api/members`이며 Controller는 JSON 구조를 각 Member 요청 DTO에 맡기고 업무 처리를 `MemberService`에 위임한다.
+- 회원가입만 `ResponseEntity.status(CREATED)`로 201을 명시하고 본인 조회·이름·이메일 변경은 반환 객체를 통해 200으로 응답한다.
+- 본인 식별값은 `@RequestAttribute(name = "verifiedMemberId", required = false)`로 받는다. Controller가 인증을 수행하는 것이 아니며 후속 보안 계층이 검증한 값을 제공해야 한다.
+- 비밀번호 변경 Service 메서드는 존재하지만 Controller 매핑은 없다. 세션 무효화 연동 없이 비밀번호 변경 API를 먼저 노출하지 않기 위한 의도적 제한이다.
+- PATCH는 DTO 변환이 Service 호출보다 먼저이므로 요청 본문 오류가 있으면 인증 속성 누락보다 400이 우선할 수 있다.
 - `changePassword`: 현재 비밀번호와 새 비밀번호 동일 여부를 해시 문자열이 아니라 `matches()`로 판단한다. 동일한 새 비밀번호는 no-op 반환이 아니라 `INVALID_VALUE` 검증 오류로 거부한다.
 - 실제 이름·email 변경 테스트는 stateful mock의 setter 결과, save 인자 및 MemberResponse를 함께 확인하고 updatedAt 변경도 검증한다. 비밀번호 실패 경로는 해시·시간·저장 모두 변경되지 않음을 확인한다.
 - 보조 메서드는 ASCII 소문자화, 승인 문자 범위, email 구간, surrogate, 코드 포인트 수, Unicode 공백 25개를 각각 담당한다.

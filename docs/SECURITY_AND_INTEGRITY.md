@@ -192,3 +192,10 @@ Controller → Service → Repository 단방향 구조를 유지한다.
 - 정상 비밀번호의 앞뒤·Unicode 공백, 대소문자 및 분해 표현은 변경하지 않고 실제 Argon2id matches로 검증했다.
 - 현재 비밀번호 불일치와 동일한 새 비밀번호를 각각 거부하고 응답에는 평문·해시를 포함하지 않는다.
 - 사전 중복 검사는 구현했지만 실제 Oracle UNIQUE 경쟁과 정확한 HTTP 409 변환은 NOT TESTED다.
+
+### MemberController 인증 경계
+
+- 본인 API는 JSON의 `member_id`나 `role`을 신뢰하지 않고 요청 속성 `verifiedMemberId`만 Service에 전달한다.
+- 격리 MockMvc에서 요청 속성 전달과 누락 시 401/권한 오류 403 변환을 확인했지만, 이는 mock Service 결과이며 실제 인증 필터 검증은 아니다.
+- 응답은 승인된 7개 필드만 직렬화하고 비밀번호 평문과 해시를 포함하지 않음을 확인했다.
+- 세션 무효화가 필요한 비밀번호 변경 매핑은 노출하지 않았다. 실제 HttpSession·CSRF·SecurityFilterChain 검증은 후속 로그인 단계에 남아 있다.

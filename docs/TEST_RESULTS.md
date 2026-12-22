@@ -245,3 +245,14 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기
 - **추가 검증:** 이모지 포함 15·128·129 코드 포인트, 실제 변경 객체·save 인자·응답, updatedAt 변경/유지, 동일 email 중복 조회 미호출, 비밀번호 실패 3경로 저장·해시 변경 없음, ID 0·음수 및 ADMIN 허용
 - **검증 방식:** mock 기반. 운영 `MemberService`는 이번 보완 작업에서 수정하지 않음
 - **NOT TESTED:** Oracle·실제 transaction·lock·UNIQUE 경쟁·HTTP·인증·세션·CSRF
+
+### MemberController 격리 HTTP 검증
+
+- **검증일:** 2026-12-22 / 4-4-6
+- **컴파일:** `compileJava compileTestJava` BUILD SUCCESSFUL in 9s
+- **Controller 단독:** tests=10, failures=0, errors=0, skipped=0, time=2.357s
+- **최종 회귀:** Controller 10 + Service 15 + DTO 8 = 33/33 PASS, BUILD SUCCESSFUL in 33s
+- **비접속 빌드:** `build -x test` BUILD SUCCESSFUL in 9s
+- **PASS:** 4개 매핑, 201/200, DTO 변환과 Service 위임, 요청 속성 회원 ID 전달, 400·401·403·409, malformed JSON 400, snake_case 7개 응답 필드, 비밀번호·해시 제외, 비밀번호 URL 미매핑 404
+- **NOT TESTED:** 실제 SecurityFilterChain, HttpSession, CSRF, Oracle 저장·조회·트랜잭션, 전체 테스트 모음
+- **검증 방식:** standalone MockMvc + mock `MemberService`; 실제 인증 성공을 의미하지 않음
