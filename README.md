@@ -80,7 +80,7 @@ React 개발 서버는 프로젝트 루트에서 별도 PowerShell로 실행합�
 npm run dev
 ```
 
-브라우저에서 `http://localhost:5174`를 열면 React 화면이 렌더링됩니다. REST 요청은 기존 Vite 프록시를 사용합니다. 실제 인증, 공개 URL 정책, 세션 및 CSRF 통합은 5단계에서 연결합니다. FastAPI, Ollama 및 머신러닝 실행 절차는 해당 단계 검증 후 갱신합니다.
+브라우저에서 `http://localhost:5174`를 열면 React 화면이 렌더링됩니다. REST 요청은 기존 Vite 프록시를 사용합니다. 5단계에서 실제 Spring Security 인증 체인, 세션 및 CSRF 연결을 구현했습니다. FastAPI, Ollama 및 머신러닝 실행 절차는 해당 단계 검증 후 갱신합니다.
 
 ## 6. 개발 순서 및 현재 상태
 
@@ -94,7 +94,9 @@ COMMIT-017까지 GitHub 반영을 완료했습니다. 4-6~4-10 보청기 설정�
 
 4-11~4-15 공지사항·FAQ·회사 소개·문의 및 답변·분석 결과와 추천 관리의 확정 API 구현 및 필수 통합 검증을 완료했습니다. 신규 비DB 19/19, 실제 테스트 전용 Oracle 7/7, 대상 10개 테이블 fixture 복구 및 최종 빌드가 통과했으며 COMMIT-018 반영을 확인했습니다. 4-16 회원 탈퇴 API와 12개 테이블의 트랜잭션 순차 삭제 구현 및 필수 검증을 완료했습니다. Member 비DB 39/39, 실제 Oracle 5/5, 전체 16개 테이블 전후 행 수 일치·fixture 복구 및 비접속 빌드 PASS, COMMIT-019 반영을 확인했습니다. ML 실행, 인증·세션 무효화는 후속 단계에서 구현합니다. 상세 범위는 [테스트 결과](docs/TEST_RESULTS.md)에 기록했습니다.
 
-4-17~4-20의 최신 승인 범위로 React CRUD 화면·API 연결과 검증을 완료했습니다. React 계약/fixture HTTP 11/11 및 React·Gradle 빌드가 통과했습니다. 사용자 승인에 따라 실제 Spring Boot 공개 HTTP 및 관리자 상품 전체 조회는 로그인·권한 5단계에서 보강하며 기존 Oracle CRUD 결과와 데이터 복구 근거는 유지합니다. 테스트 스키마 삭제는 별도 진행합니다. COMMIT-020 반영 대기 상태입니다.
+4-17~4-20의 최신 승인 범위로 React CRUD 화면·API 연결과 검증을 완료했습니다. React 계약/fixture HTTP 11/11 및 React·Gradle 빌드가 통과했으며 COMMIT-020 반영을 확인했습니다. 기존 Oracle CRUD 결과와 데이터 복구 근거는 유지합니다.
+
+5단계 로그인, HttpSession, 권한, CSRF, 비밀번호 변경/탈퇴 후 세션 무효화, 관리자 상품 전체 조회를 구현하고 필수 검증을 완료했습니다. 비DB 53/53, React 계약 11/11, 테스트 전용 Oracle HTTP 3/3 및 16개 테이블 fixture 복구 PASS입니다. 실제 브라우저 fixture 인증 연동과 별도의 실제 Vite/Oracle HTTP 검증을 구분합니다. 실제 HTTPS 배포는 미검증이며 테스트 스키마는 이후 AI·ML 통합 검증을 위해 유지합니다. COMMIT-021 반영 대기 상태입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 

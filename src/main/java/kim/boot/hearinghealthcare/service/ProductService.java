@@ -55,6 +55,22 @@ public class ProductService {
         return toResponse(product);
     }
 
+    @Transactional(readOnly = true)
+    public List<ProductResponse> list(Long memberId) {
+        return isAdmin(memberId) ? productRepository.findAll().stream().map(this::toResponse).toList() : listActive();
+    }
+
+    @Transactional(readOnly = true)
+    public ProductResponse get(Long memberId, Long productId) {
+        if (!isAdmin(memberId)) return getActive(productId);
+        return productRepository.findById(productId).map(this::toResponse).orElseThrow(ProductService::notFound);
+    }
+
+    private boolean isAdmin(Long memberId) {
+        return memberId != null && memberRepository.findById(memberId)
+                .filter(member -> ADMIN.equals(member.getRole())).isPresent();
+    }
+
     @Transactional
     public ProductResponse create(Long memberId, ProductCreateRequest request) {
         requireAdmin(memberId);

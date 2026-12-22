@@ -1,5 +1,12 @@
 # 어노테이션 학습
 
+## 5단계 신규 활용
+
+- `@ConditionalOnWebApplication` (WebSecurityConfig.securityFilterChain): Servlet 웹 컨텍스트에서만 실제 보안 필터 체인을 생성한다.
+- `@JsonInclude` (SessionResponse): 비인증 응답에 선택적 회원 필드를 포함하지 않도록 null 값을 생략한다.
+- `@WebMvcTest`, `@MockitoBean` (AuthSecurityMvcTests): 실제 MVC/보안 필터 테스트와 외부 업무/저장소 모의 의존성을 구성한다.
+- `@EnableAutoConfiguration`, `@Profile`, `@ActiveProfiles`, `@EnabledIfEnvironmentVariable`, `@DirtiesContext` (AuthBrowserFixtureTests): 별도의 테스트 전용 웹 컨텍스트를 실제 실행하며 명시적 실행 조건과 포트 정리를 적용한다. 상세 학습은 개발 완료 후 진행한다.
+
 ## 4-11~4-15 추가 활용 — `@RequestParam`
 
 - `MlAnalysisController.list`의 `analysis_type`과 `RecommendationController.list`의 `hearing_aid_id`는 `@RequestParam(name=..., required=false)`를 적용했다. Spring MVC의 선택적 URL query parameter를 메서드 인자로 전달한다. 분석 유형은 Service 허용 목록, 기기 ID는 JsonInputValidator 및 Service 소유권으로 검증한다. 실제 MockMvc 요청 테스트 PASS. 학습 상태: 학습 필요(개발 종료 후 상세 분석).

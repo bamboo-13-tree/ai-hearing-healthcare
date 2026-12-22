@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 63 |
-| 해결 완료 | 60 |
-| 부분 해결 | 3 |
+| 전체 등록 오류 | 70 |
+| 해결 완료 | 68 |
+| 부분 해결 | 2 |
 | 미해결 | 0 |
-| 미해결·진행 중 합계 | 3 |
-| 해결률(60/63) | 95.24% |
-| 다음 신규 오류 번호 | ERR-064 |
+| 미해결·진행 중 합계 | 2 |
+| 해결률(68/70) | 97.14% |
+| 다음 신규 오류 번호 | ERR-071 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -91,7 +91,14 @@
 | ERR-060 | 신규 통합 테스트의 DTO 계약명 불일치 | 2026-12-22 | 해결 완료 |
 | ERR-061 | Gradle HTML 테스트 보고서 경로 조회 오류 | 2026-12-22 | 해결 완료 |
 | ERR-062 | 완료된 실행 오케스트레이션 셀 재조회 오류 | 2026-12-22 | 해결 완료 |
-| ERR-063 | Vite API 프록시의 미기동 Spring Boot 연결 거부 | 2026-12-23 | 부분 해결 |
+| ERR-063 | Vite API 프록시의 미기동 Spring Boot 연결 거부 | 2026-12-23 | 해결 완료 |
+| ERR-064 | MockMvc 세션 회전 요청 조건 누락 | 2026-12-23 | 해결 완료 |
+| ERR-065 | 브라우저 fixture Spring 컨텍스트 혼입 | 2026-12-23 | 해결 완료 |
+| ERR-066 | Java HTTP 클라이언트와 Vite loopback 바인딩 불일치 | 2026-12-23 | 해결 완료 |
+| ERR-067 | Java 기본 HTTP 클라이언트 프록시 응답 대기 | 2026-12-23 | 해결 완료 |
+| ERR-068 | 브라우저 자동화 세션 비활성 초기화 | 2026-12-23 | 해결 완료 |
+| ERR-069 | Oracle HTTP 테스트의 Vite HTML 요청 Accept 헤더 불일치 | 2026-12-23 | 해결 완료 |
+| ERR-070 | Vite 강제 종료 후 남은 비추적 프로세스 lock | 2026-12-23 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -6255,3 +6262,50 @@ ERR-033	RESOLVED
 - 해결 과정 및 검증: 인증·DB 우회 없이 테스트 폴더의 읽기 전용 공개 HTTP fixture만 잠시 8088에 기동하여 기존 Vite proxy를 그대로 검증했다. `node --test src/test/react/crud-contract.test.js src/test/react/public-proxy.test.js` 11/11 PASS, 실제 브라우저 상품 목록·상세, 19자리 ID 및 정상/빈 목록/오류 표시 PASS. 테스트용 서버 종료 완료. 운영 Vite 설정·Java·DB·Git index 변경 없음.
 - 현재 상태: 부분 해결. 전송 경로와 오류 처리는 검증됐고 2026-12-23 사용자 승인에 따라 실제 Spring Boot 공개 HTTP 검증은 5단계로 이관했다. 실제 서버 접속, 보안 정책 및 Oracle 응답 확인이 남았다.
 - 재발 방지 및 학습: Vite 프록시 대상 포트와 승인된 테스트 환경 준비 여부를 먼저 확인하고 UI 오류 처리/fixture HTTP와 실서버 통합 검증을 구분한다. COMMIT-020 관련 기록에 포함한다.
+
+### 2026-12-23 5단계 해결 갱신
+
+- 실제 Spring Boot 8088의 테스트 전용 Servlet 웹 컨텍스트 및 Vite 5174를 기동했다. `curl.exe` 프록시 상품 GET 200, 실제 React 브라우저 USER·ADMIN 로그인/로그아웃, 권한 메뉴 및 전체 상품 표시를 확인했다. AuthBrowserFixtureTests 1/1 PASS, XML failures/errors/skipped=0, 실행 86.695초. 저장소 모의 fixture를 사용했으며 실제 Oracle HTTP 검증은 별도 대기다.
+- Vite→Spring Boot 연결 오류는 재검증으로 해결 완료했다. 실제 Oracle 미검증을 해결로 기록하지 않는다.
+- 후속 Java HTTP 쿠키 테스트를 준비하면서 브라우저가 8088 서버 기동 전에 세션 GET을 호출하여 동일 ECONNREFUSED가 재발했다. 실제 Spring Boot 기동 후 쿠키 회전·HttpOnly·SameSite 및 로그아웃 fixture 1/1 PASS(Gradle 37초)로 재확인했다. 기존 해결 상태 및 번호 유지.
+
+## ERR-064. MockMvc 세션 회전 요청 조건 누락
+
+- 2026-12-23 5단계 Windows/Gradle, AuthSecurityMvcTests.loginRotatesSessionAndCsrfAndEnforcesRoleAndValidatedId. 최초 비DB 43개 중 1개 실패, `AssertionFailedError: expected: not equal` (테스트 세션 값 마스킹), BUILD FAILED in 39s.
+- 원인: MockMvc의 기존 세션을 주입하면서 요청된 세션 ID 및 유효 상태를 함께 모사하지 않았다. Spring의 표준 회전 전략은 유효 요청 세션에서 회전한다. 운영 코드 변경 없이 테스트의 requestedSessionId 및 requestedSessionIdValid를 설정했다. 43/43 PASS, BUILD SUCCESSFUL in 40s 및 최종 AuthSecurityMvcTests/Member DTO 14/14 PASS. 해결 완료.
+
+## ERR-065. 브라우저 fixture Spring 컨텍스트 혼입
+
+- 2026-12-23 5단계, AuthBrowserFixtureTests. 최초 `NoSuchBeanDefinitionException: CompanyInfoRepository`로 컨텍스트 작성 실패, Gradle BUILD FAILED in 35s. 별도 테스트 설정이 기본 애플리케이션 구성과 함께 로드되어 DB 없는 fixture에 실제 업무 Bean이 포함됐다.
+- 명시적 Configuration과 테스트 전용 Profile/ActiveProfiles로 컨텍스트를 격리했다. 이후 실제 embedded Tomcat 8088 기동 및 최종 fixture 1/1 PASS. 최초 PowerShell 환경변수 정리 래퍼가 Gradle 실패에도 0을 반환한 점도 확인해 Gradle 종료 코드를 즉시 저장한 후 finally 이후 반환하도록 수정했다(후속 실패 1, 최종 성공 0 확인). 해결 완료. 운영 인증 우회 및 DB 변경 없음.
+
+## ERR-066. Java HTTP 클라이언트와 Vite loopback 바인딩 불일치
+
+- 2026-12-23 5단계, AuthBrowserFixtureTests 첫 HTTP GET. `java.net.ConnectException`, BUILD FAILED in 36s. Vite는 localhost 실행 시 IPv6 ::1에서만 5174를 수신했고 Java 클라이언트 연결이 실패했다. curl localhost 200, IPv4 000으로 바인딩 차이를 확인했다.
+- Vite 테스트 실행의 host 및 Java HTTP 테스트 URL을 127.0.0.1로 명시했다. 포트 및 운영 Vite 설정 변경 없음. 최종 HTTP 및 브라우저 fixture 1/1 PASS. 해결 완료.
+
+## ERR-067. Java 기본 HTTP 클라이언트 프록시 응답 대기
+
+- 2026-12-23 5단계, AuthBrowserFixtureTests. 실제 curl 및 브라우저는 프록시를 성공적으로 사용했으나 Java 기본 HttpClient.send 호출이 종료되지 않았다. jcmd Thread.print에서 해당 호출 대기를 확인했고 해당 실행을 중단했다. HTTP/2 업그레이드 처리 차이는 추정 원인이며 상세 네트워크 원인은 미확인이다.
+- 테스트 클라이언트를 명시적인 HTTP/1.1, 연결 및 요청 timeout으로 변경했다. 최종 AuthBrowserFixtureTests 1/1 PASS, BUILD SUCCESSFUL in 2m. 실제 Oracle HTTP 테스트 클라이언트에도 같은 설정 적용. 해결 완료.
+
+## ERR-068. 브라우저 자동화 세션 비활성 초기화
+
+- 2026-12-23 5단계 브라우저 검사 도중 `Kernel state was reset after inactivity. This code was not executed.` 도구 메시지를 확인했다. 비활성으로 이전 자동화 바인딩이 초기화된 것이 원인이다.
+- 새 브라우저 바인딩을 초기화하여 테스트용 회원/관리자 로그인과 로그아웃을 실제 확인했다. 테스트 서버 및 운영 코드 결함과 구분하며 해결 완료. 모든 5단계 오류 기록은 COMMIT-021 후보에 포함한다.
+
+## ERR-069. Oracle HTTP 테스트의 Vite HTML 요청 Accept 헤더 불일치
+
+- 발생·해결일: 2026-12-23, 5단계 실제 Oracle HTTP 통합 검증. 사용자 명령 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.AuthOracleHttpIntegrationTests"`. XML 수정 시각 02:47:32 KST, tests=3, failures=3, errors/skipped=0, suite time=6.858초, BUILD FAILED in 15s, TEST_EXIT_CODE=1.
+- 세 테스트 공통 오류: `AssertionFailedError: expected: <200> but was: <404>`, AuthOracleHttpIntegrationTests.guard 95행. 테스트 전용 계정 및 PDB와 16개 테이블 기준 행 수 확인 후 Vite 루트 GET에서 실패. 테스트 본문 및 fixture 생성은 미실행, AfterEach에서 추가 실패 없음.
+- 확정 원인: `client().raw("GET", PROXY + "/", null, null)`은 API 공통 헤더 Accept: application/json을 붙여 Vite SPA HTML 응답 조건과 불일치했다. Codex가 실제 Vite 요청에서 JSON Accept 404, HTML Accept 200 및 React root 요소를 재현했다.
+- 해결: HTML 전용 `page()` 요청에 Accept: text/html 지정 및 Content-Type/root 검사. 동일 HTML 요청을 기존 비DB 실제 Spring Boot/Vite fixture 테스트에 추가했다. `AuthBrowserFixtureTests.proxyHttpClientPreservesCookiesRotatesSessionAndEnforcesCsrf` 1/1 PASS, XML 5.236초, Gradle 39초, Oracle 테스트 컴파일 PASS. 운영 코드/DB 설정 변경 없음.
+- 원인 해결 완료. 최초 Oracle 3/3 실패 이력은 유지하며 실제 인증·CRUD·전체 복구 검증은 사용자 재실행 대기이다. HTML 문서 요청과 JSON API 요청을 구분하여 재발을 방지한다. COMMIT-021 후보에 포함한다.
+- 2026-12-23 02:54 KST 사용자 재실행 PASSWORD_ENV_CHECK=PASS, VITE_READY=PASS, BUILD SUCCESSFUL in 20s, TEST_EXIT_CODE=0. 최신 XML/HTML 02:54:37, tests=3, failures/errors/skipped=0, time=11.439초. HTML root 및 Content-Type·프록시 실제 assertion, 전체 Oracle HTTP 및 16개 테이블 fixture 복구 통과로 해결 상태 최종 확인.
+
+## ERR-070. Vite 강제 종료 후 남은 비추적 프로세스 lock
+
+- 발생·해결일: 2026-12-23, 5단계 오류 재현 중 `npm run dev -- --host 127.0.0.1` 종료 1. 실제 메시지 `Found another Vite dev process for this project ... (PID 6800)`. 해당 PID 미실행, 5174/8088 미수신, lock의 root 및 PID를 실제 확인했다. 이전 사용자 실행의 Stop-Process 이후 Vite 생성 lock이 남았고 Vite가 해당 기록을 활성 프로세스로 판단했다.
+- 해결: 종료된 PID와 정확한 프로젝트 경로 및 빈 포트를 확인한 후 node_modules/.vite/lock의 해당 비추적 JSON만 제거하여 Vite 재기동 성공. 후속 복합 정리·기동 명령은 자동 승인 검토에서 차단됐으며 실행되지 않았다. 이후 현재 작업에서 생성한 별도의 종료 PID lock을 정확히 확인하고 개별 정리했다.
+- 재발 방지: 실제 빈 포트 확인 및 기존 strictPort 상태에서 `node node_modules/vite/bin/vite.js --host 127.0.0.1 --bypass-lock`으로 테스트용 실행. HTML GET 200, 실행 중과 종료 후 lock 0개, 종료 후 5174/8088 수신 0개 확인. 의존성/운영 설정/DB/Git 변경 없음. 해결 완료. COMMIT-021 관련 기록에 포함한다.
+- 2026-12-23 02:54 KST 사용자 후속 VITE_READY=PASS 및 Oracle HTTP 전체 성공, 종료 후 포트 미수신 및 잔류 Vite lock 0개 확인으로 해결 상태를 유지한다.

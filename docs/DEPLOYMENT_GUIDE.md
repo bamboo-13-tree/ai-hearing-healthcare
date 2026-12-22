@@ -1,5 +1,11 @@
 # 실행 및 배포 가이드
 
+## 5단계 테스트 전용 HTTP 통합 실행
+
+- 테스트 전용 Oracle은 `HEARING_TEST_DB_PASSWORD`를 프로세스 환경변수로만 전달하고 개발용 DB 대체를 금지한다. 실제 HTTP 테스트 클래스 `AuthOracleHttpIntegrationTests`는 8088의 embedded Spring Boot와 test-only 동적 DataSource 설정, 스키마/PDB 검증 후 fixture DML을 수행한다.
+- 5174·8088이 비어 있는지 먼저 확인한 후 5174에는 `node node_modules/vite/bin/vite.js --host 127.0.0.1 --bypass-lock`로 Vite를 별도 실행한다. 기존 strictPort 설정을 유지하고 종료 후 남는 생성 lock을 방지한다. Java HTTP 클라이언트는 127.0.0.1 및 HTTP/1.1을 사용하며 Vite 루트 HTML 요청은 Accept: text/html, API는 Accept: application/json을 사용한다. 해당 HTML 200 및 lock 미생성/종료 후 포트 해제를 실제 확인했다.
+- `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.AuthOracleHttpIntegrationTests"`는 실제 Oracle 실행 대상이다. 5174·8088이 비어 있는지 확인하고 테스트 종료 후 자체 Vite 프로세스와 비밀번호 환경변수를 정리한다. 2026-12-23 사용자 후속 실행 3/3 PASS 및 실제 HTML/프록시 검증을 확인했다.
+
 ## React CRUD 개발 실행 (2026-12-23 실제 확인)
 
 - 프로젝트 루트에서 `npm run dev` 실행 후 `http://localhost:5174` 접속. 기존 proxy는 `/api`를 8088로 전달한다. Spring Boot는 확정 Oracle 설정과 인증 정책이 준비된 후 실행하며, 이번 단계는 개발용 DB로 대체하지 않았다.

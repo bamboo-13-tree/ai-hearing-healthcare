@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { resourceId, errorMessage } from '../../main/react/api/api.js'
 import { initialValues, payload, resources, validateResource } from '../../main/react/pages/resourceFields.js'
-import { signupPayload } from '../../main/react/pages/accountFields.js'
+import { signupPayload, passwordChangePayload } from '../../main/react/pages/accountFields.js'
 
 test('external identifiers preserve Long precision and reject invalid values', () => {
     assert.equal(resourceId('9223372036854775807'), '9223372036854775807')
@@ -78,6 +78,15 @@ test('signup preserves Unicode password exactly and normalizes only approved ide
         assert.throws(() => signupPayload({ ...input, password: invalid, password_confirm: invalid }))
     }
     assert.throws(() => signupPayload({ ...input, password_confirm: password.trim() }))
+})
+
+test('password change preserves original Unicode and rejects mismatches and unchanged values', () => {
+    const current_password = '  Fixture password 15! 🔒  '
+    const new_password = '  변경 비밀번호 fixture 15! 🎧  '
+    const valid = { current_password, new_password, new_password_confirm: new_password }
+    assert.deepEqual(passwordChangePayload(valid), valid)
+    assert.throws(() => passwordChangePayload({ ...valid, new_password_confirm: new_password.trim() }))
+    assert.throws(() => passwordChangePayload({ ...valid, new_password: current_password, new_password_confirm: current_password }))
 })
 
 test('every implemented CRUD form only permits the corresponding approved DTO fields', () => {

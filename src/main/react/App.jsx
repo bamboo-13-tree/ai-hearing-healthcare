@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { authApi } from './api/authApi.js'
 import { Guard, Layout } from './components/Layout.jsx'
 import ResourcePage from './pages/ResourcePage.jsx'
@@ -28,22 +28,35 @@ function AdminPage() {
 
 function App() {
     const [session, setSession] = useState({ ...guest, loading: true })
+    const [sessionVersion, setSessionVersion] = useState(0)
+    const onSessionRefresh = () => setSessionVersion(version => version + 1)
     useEffect(() => {
         let active = true
         authApi.session().then(data => {
             if (active) setSession(data?.authenticated === true && ['USER','ADMIN'].includes(data.role) ? data : guest)
         }).catch(() => { if (active) setSession(guest) })
         return () => { active = false }
+    }, [sessionVersion])
+    useEffect(() => {
+        const expired = () => { setSession(guest); setSessionVersion(version => version + 1) }
+        const refresh = () => setSessionVersion(version => version + 1)
+        window.addEventListener('hearing-session-expired', expired)
+        window.addEventListener('focus', refresh)
+        return () => {
+            window.removeEventListener('hearing-session-expired', expired)
+            window.removeEventListener('focus', refresh)
+        }
     }, [])
 
     const protect = (element, role) => <Guard session={session} role={role}>{element}</Guard>
-    return <BrowserRouter><Routes><Route element={<Layout session={session} />}>
+    const endSession = () => { setSession(guest); onSessionRefresh() }
+    return <BrowserRouter><Routes><Route element={<Layout session={session} onLogout={endSession} />}>
         <Route index element={<HomePage />} />
-        <Route path="signup" element={<SignupPage />} />
-        <Route path="login" element={<LoginPage />} />
-        <Route path="mypage" element={protect(<MyPage session={session} />)} />
-        <Route path="mypage/password" element={protect(<PasswordPage />)} />
-        <Route path="mypage/withdraw" element={protect(<WithdrawPage onWithdraw={() => setSession(guest)} />, 'USER')} />
+        <Route path="signup" element={session.authenticated ? <Navigate to="/" replace /> : <SignupPage />} />
+        <Route path="login" element={session.authenticated ? <Navigate to="/" replace /> : <LoginPage onLogin={data => { setSession(data); onSessionRefresh() }} />} />
+        <Route path="mypage" element={protect(<MyPage session={session} onSessionRefresh={onSessionRefresh} />)} />
+        <Route path="mypage/password" element={protect(<PasswordPage onChanged={endSession} />)} />
+        <Route path="mypage/withdraw" element={protect(<WithdrawPage onWithdraw={endSession} />, 'USER')} />
         {publicRoutes.map(([path, key]) => <Route key={path} path={path} element={<ResourcePage resourceKey={key} session={session} />} />)}
         {userRoutes.map(([path, key]) => <Route key={path} path={path} element={protect(<ResourcePage resourceKey={key} session={session} />, 'USER')} />)}
         <Route path="ml" element={protect(<section className="surface"><h1>분석</h1><p>분석 실행은 머신러닝 단계에서 연결합니다.</p><div className="d-flex gap-3"><Link to="/ml/results">분석 이력</Link><Link to="/recommendations">추천 결과</Link></div></section>, 'USER')} />

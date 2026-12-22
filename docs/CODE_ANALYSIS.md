@@ -1,5 +1,10 @@
 # 코드 분석
 
+## 5단계 인증 코드 분석 대상
+
+- WebSecurityConfig의 요청별 접근 제어, DaoAuthenticationProvider와 기존 PasswordEncoder, VerifiedMemberFilter의 실제 회원 재검증, AuthSessionService의 명시적 SecurityContext 저장·세션 회전·commit 후 무효화 및 LoginRateLimiter의 시간 창/상한을 개발 종료 후 학습한다.
+- React authApi/api 및 App/Layout/AccountPages의 세션 상태, CSRF 요청 헤더 및 민감값 일시적 전송 동작을 분석 대상으로 기록한다.
+
 ## 4-17 React 분석 대상
 
 - `App.jsx` 확인된 세션/라우팅, `ResourcePage.jsx` 목록/상세와 요청 상태, `resourceFields.js` 변경 필드 및 문자열 ID 보존, `api.js` Axios 응답 처리, `AccountPages.jsx` 회원 요청을 개발 완료 후 사용자 코드 분석 및 학습 대상으로 정리한다.

@@ -127,9 +127,7 @@ function ResourceView({ resourceKey, session, config, path, navigate }) {
             validateResource(resourceKey, body, editing === 'edit' ? detail : {})
             const saved = editing === 'edit' ? await resourceApi.patch(path, detail[config.id], body) : await resourceApi.create(path, body)
             setDetail(saved); setEditing(null); setGeneration(n => n + 1); setMessage('저장되었습니다.')
-            if (!(resourceKey === 'products' && saved.status === 'INACTIVE')) {
-                setDetail(await resourceApi.get(path, saved[config.id]))
-            }
+            setDetail(await resourceApi.get(path, saved[config.id]))
         } catch (failure) { handleError(failure) }
         finally { setBusy(false) }
     }
@@ -184,7 +182,6 @@ function ResourceView({ resourceKey, session, config, path, navigate }) {
         </div>
         {resourceKey === 'tests' && <p className="mb-3"><a href="https://www.phonak.com/ko-kr/온라인-청력-검사" target="_blank" rel="noopener noreferrer">포낙 온라인 청력 검사 안내 ↗</a> · 검사 결과는 직접 등록해 주세요.</p>}
         {['analyses', 'recommendations'].includes(resourceKey) && <p className="alert alert-info">교육용 모델 결과 여부를 확인해 주세요. 분석·추천 결과는 의료적 진단이나 보청기 자동 적용에 사용되지 않습니다.</p>}
-        {resourceKey === 'products' && session.role === 'ADMIN' && <p className="alert alert-info">현재 상품 조회 API는 ACTIVE 상품만 반환합니다. 비활성 상품의 전체 관리자 조회는 후속 연동이 필요합니다.</p>}
         <ErrorMessage error={error} />
         {message && <p className="alert alert-success" role="status">{message}</p>}
         <section className="surface">

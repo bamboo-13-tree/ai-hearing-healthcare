@@ -14,12 +14,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.Map;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import kim.boot.hearinghealthcare.dto.MemberCreateRequest;
 import kim.boot.hearinghealthcare.dto.MemberEmailPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberPatchRequest;
+import kim.boot.hearinghealthcare.dto.MemberPasswordPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
 import kim.boot.hearinghealthcare.service.MemberService;
+import kim.boot.hearinghealthcare.security.AuthSessionService;
 import tools.jackson.databind.JsonNode;
 
 @RestController
@@ -27,9 +31,11 @@ import tools.jackson.databind.JsonNode;
 public class MemberController {
 
     private final MemberService memberService;
+    private final AuthSessionService sessions;
 
-    public MemberController(MemberService memberService) {
+    public MemberController(MemberService memberService, AuthSessionService sessions) {
         this.memberService = memberService;
+        this.sessions = sessions;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -61,15 +67,26 @@ public class MemberController {
         return memberService.changeEmail(memberId, request);
     }
 
+    @PatchMapping(path = "/me/password", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Void> changePassword(
+            @RequestAttribute(name = "verifiedMemberId", required = false) Long memberId,
+            @RequestBody JsonNode input, HttpServletRequest request, HttpServletResponse response) {
+        MemberPasswordPatchRequest password = MemberPasswordPatchRequest.fromJson(input);
+        sessions.mutateAndInvalidate(memberId, request, response,
+                () -> memberService.changePassword(memberId, password));
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/me")
     public ResponseEntity<Void> withdraw(
             @RequestAttribute(name = "verifiedMemberId", required = false) Long memberId,
             @RequestParam Map<String, String> parameters,
-            @RequestBody(required = false) JsonNode input) {
+            @RequestBody(required = false) JsonNode input,
+            HttpServletRequest request, HttpServletResponse response) {
         if (input != null || !parameters.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
         }
-        memberService.withdraw(memberId);
+        sessions.mutateAndInvalidate(memberId, request, response, () -> memberService.withdraw(memberId));
         return ResponseEntity.noContent().build();
     }
 }

@@ -1,5 +1,35 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 35. 5단계 로그인·인증·권한 통합 구현 및 최종 검증 완료 (2026-12-23)
+
+- COMMIT-020 확인: `1380bd131184d97f6fd638c42c893559257a1f51`, `feat: React CRUD 화면 구현 및 백엔드 통합 연동`, 2026-12-23 02:14:58 KST, 26개 파일 추가 1,011줄·삭제 16줄, 누적 20개, 시작 HEAD=origin/main, Working Tree clean. AGENTS.md 전체 열람, 74,610 bytes 및 SHA-256 기존 전체 본과 일치, project_doc_max_bytes=131072 확인. 내부 자동 인식 범위 및 실제 적용은 독립 확인 불가.
+- 기존 Argon2id Bean을 사용한 Spring Security 인증, REST 로그인/로그아웃/세션/CSRF, 로그인 실패 15분 ID 5/IP 20 및 각 5,000키 제한, 실제 회원 재검증 후 verifiedMemberId 설정 및 USER/ADMIN URL 접근 제어를 구현했다. 30분 HttpSession, 로그인 ID 회전, HttpOnly/SameSite=Lax 및 쿠키 추적만 허용. HTTPS 실제 쿠키 검증은 별도다.
+- 비밀번호 변경·탈퇴 트랜잭션 commit 이후 모든 등록 세션을 무효화하고 실패 시 세션을 보존한다. 로그인과 해당 작업을 직렬화하여 기존 비밀번호로 로그인한 세션이 뒤늦게 남는 경쟁을 방지한다. 관리자 상품 조회는 전체 상태, 비관리자는 ACTIVE만 유지한다.
+- React 로그인/로그아웃·세션 확인·비밀번호 변경, 역할별 메뉴, CSRF 토큰 요청 및 헤더 전달, 인증 만료 상태를 연결했다. 비밀번호와 토큰을 영구 저장하지 않는다.
+- 1차 비DB 43개 중 MockMvc 세션 ID 회전 assertion 한 건 실패, 실제 쿠키 요청 조건을 모사하도록 보정 후 43/43 PASS. 최종 AuthSecurityMvcTests 6 및 기존 Member DTO 8 회귀 14/14 PASS(중복 6개 제외 51개 및 별도 Spring Boot fixture HTTP·브라우저 2개, 합계 53개 PASS). React 계약 11/11 PASS, React 빌드 375ms PASS, Gradle 최종 비접속 build 10초 PASS.
+- 실제 Spring Boot 비DB fixture와 Vite 브라우저에서 회원·관리자 로그인·로그아웃, 권한별 메뉴, 관리자 ACTIVE/INACTIVE 상품 확인, 프록시 GET HTTP 200과 세션 정리 assertion 1/1 PASS. 별도 실제 Java HTTP 클라이언트의 쿠키 회전·HttpOnly·SameSite=Lax·CSRF 및 로그아웃 1/1 PASS(37초 Gradle). ERR-063의 Vite/Spring Boot 연결 거부 해결 갱신. 실제 Oracle HTTP와 구분한다.
+- 실제 테스트 전용 Oracle과 Vite 프록시 통합 테스트 3개 작성, 최종 compileTestJava 30초 PASS. 인증·세션·CSRF, 상품 상태, 기존 CRUD HTTP 및 전체 16개 테이블 전후 count/생성 ID 복구는 사용자 비밀번호 입력 후 실제 검증한다. 현재 DB 접속·DML·DDL 수행하지 않았고 테스트 스키마는 보존한다.
+- 실제 신규 오류 ERR-064~068 해결 기록 및 ERR-063 해결 갱신. 전체 68건, 해결 66건, 부분 해결 2건, 해결률 97.06%, 다음 ERR-069.
+- 초기에는 실제 Oracle HTTP 결과 확인 전까지 5단계 최종 완료 및 COMMIT-021을 보류했다. 후속 결과는 35.2에 기록한다. 6단계 AI Agent는 착수하지 않았다.
+- Git 검사: 신규 9개, 수정 27개, 삭제 0, staged 0. Working Tree/index 공백 검사와 신규 후행 공백 검사 PASS, 변경 내용의 비밀값 형식 검출 후보 0개. 테스트 프로세스 종료 및 테스트 비밀번호 미설정 확인.
+
+### 35.1 실제 Oracle HTTP 최초 실행 오류 확인 및 재검증 준비 (2026-12-23)
+
+- 02:47:32 KST 사용자 실행은 PASSWORD_ENV_CHECK=PASS, VITE_READY=PASS였으나 Oracle XML tests=3, failures=3, errors/skipped=0, time=6.858초, BUILD FAILED in 15s, TEST_EXIT_CODE=1이었다. 모두 `AuthOracleHttpIntegrationTests.guard` 95행에서 예상 HTTP 200 대신 404를 반환했다.
+- 같은 BeforeEach 내 테스트 계정·CURRENT_SCHEMA·FREEPDB1 검증 및 기준 16개 테이블 행 수 조회를 통과한 뒤 Vite 루트 요청에서 실패했다. 테스트 본문과 fixture 생성은 실행되지 않았고 정리 검증에 추가 실패는 없었다. 실제 인증·CRUD·복구 기능 검증은 재실행 전까지 BLOCKED다.
+- ERR-069: HTML 루트 GET에 공통 JSON 요청의 Accept: application/json이 적용되는 원인을 실제 Vite에서 재현(404), Accept: text/html은 200 및 React root 확인. HTML 전용 요청을 테스트에 반영하고 동일 조건을 비DB 실제 Spring Boot/Vite fixture에 추가하여 1/1 PASS, BUILD SUCCESSFUL in 39s, 신규 Oracle 테스트 컴파일 PASS. 실제 Oracle 3개 재실행은 대기 중이다.
+- ERR-070: 이전 테스트 Vite 강제 종료 후 생성된 비추적 lock의 PID 6800이 이미 종료됐는데도 재기동이 거부됐다. 실제 PID·포트·프로젝트 경로를 검증한 뒤 해당 비추적 lock만 정리하고 재기동 PASS. 다음 사용자 실행은 빈 포트를 먼저 확인하고 strictPort 설정과 `--bypass-lock`으로 실행한다. 동일 방식에서 HTML 200 및 종료 후 lock/포트 0개를 확인했다.
+- 오류 집계: 전체 70건, 해결 68건, 부분 해결 2건, 해결률 97.14%, 다음 ERR-071. 실제 Oracle 재검증 전 COMMIT-021 보류 유지.
+
+### 35.2 실제 Oracle HTTP 재검증 및 5단계 최종 완료 (2026-12-23 02:54 KST)
+
+- 사용자 실행 PASSWORD_ENV_CHECK=PASS, VITE_READY=PASS, BUILD SUCCESSFUL in 20s, TEST_EXIT_CODE=0. 최신 XML/HTML 수정 시각 02:54:37 KST, 대상 클래스 일치, XML tests=3, failures/errors/skipped=0, suite time=11.439초. Tomcat 8088 기동 및 HikariCP 정상 종료 로그 확인.
+- 실제 Vite HTML/프록시, 공개·ADMIN 상품 상태, 실제 로그인 실패 응답/ID 제한 429, USER/ADMIN 및 소유권 차단, CSRF 누락·위조·타 세션·로그인 전 토큰 거부, 쿠키 ID 회전/HttpOnly/SameSite=Lax/1800초 설정 및 축소된 fixture 만료, logout, password 변경·탈퇴 후 기존 쿠키 거부 및 기존 비밀번호 로그인 경쟁 검증 PASS.
+- 16개 테이블의 생성 fixture와 관련 CRUD/참조 제한·관리자 답변 및 검증·정정·분석/추천 조회와 삭제·회원 탈퇴를 실제 HTTP 경로로 검증했다. 분석 및 추천 생성은 테스트 Repository fixture를 이용했다. 각 테스트의 스키마 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, 16개 테이블 전후 행 수 목록 일치 및 생성 ID/로그인/상품 미존재 assertion PASS. 실제 행 수 숫자는 로그에 출력하지 않았고 전체 기존 데이터 해시/행 값 동일성은 NOT TESTED다.
+- ERR-069·070 해결 상태를 실제 Oracle/Vite 재실행 결과로 최종 확인했다. 집계 70건, 해결 68건, 부분 해결 2건, 해결률 97.14%, 다음 ERR-071 유지. 테스트 전용 스키마 유지.
+- 5단계 필수 검증 완료, COMMIT-021 필요. 추천 메시지 `feat: 로그인·세션 인증·권한 및 CSRF 보호 구현`. 실제 HTTPS 배포와 Oracle을 사용하는 실제 React 브라우저 전체 E2E는 NOT TESTED이며 실제 React 브라우저 fixture 및 별도의 실제 Vite/Oracle HTTP 결과로 확인한 범위를 구분한다. 사용자 학습은 개발 완료 후 실시한다. 6단계 AI Agent 착수 없음.
+- 최종 변경 신규 9개·수정 28개(학습 대상 누락 보완으로 STUDY_NOTES.md 포함)·삭제 0개·staged 0개. Git 공백 검사 및 신규 후행 공백 검사 PASS, 변경 내용의 비밀값 형식 검출 후보 0개. HEAD와 origin/main 일치, 테스트 포트·Vite lock·테스트 비밀번호 환경변수 잔류 없음 확인.
+
 ## 34. 4-17~4-20 CRUD 단계 최종 마무리 (2026-12-23)
 
 - COMMIT-019 확인: `5280116cb0136f8cbca40329c572709488b41e83`, `feat: 회원 탈퇴 및 연관 데이터 순차 삭제 기능 구현`, 2026-12-22 22:42:25 KST, 신규 2·수정 14·삭제 0, 추가 831줄·삭제 7줄, 누적 19개. 시작 시 HEAD와 origin/main 일치 및 Working Tree clean.
@@ -94,8 +124,8 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 현재 승인 범위 완료, COMMIT-020 대기 (실제 HTTP·관리자 상품 전체 조회는 5단계, 테스트 스키마 삭제 별도 유보) |
-| 후속 | 로그인 및 권한 관리 | 예정 |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 승인 범위 완료·COMMIT-020 반영 확인 |
+| 5 | 로그인 및 권한 관리 | 최종 완료 (비DB 53/53·React 11/11·Oracle HTTP 3/3 PASS, COMMIT-021 대기) |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
 | 후속 | 비지도학습 3개 기능 | 예정 |

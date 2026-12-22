@@ -1,5 +1,13 @@
 # 보안 및 데이터 무결성
 
+## 5단계 인증·세션 보안
+
+- `WebSecurityConfig`의 Spring AuthenticationManager/DaoAuthenticationProvider는 기존 Argon2id Bean과 CustomUserDetailsService를 연결한다. 서버 SecurityContextRepository에는 Long 회원 ID와 서버 역할만 저장하며 비밀번호/해시는 제외한다. VerifiedMemberFilter가 등록 세션 및 실제 Member 존재/ROLE을 확인해 verifiedMemberId를 설정한다.
+- 서버의 HttpSession 기반 CSRF 토큰 및 Spring XOR 요청 처리기를 사용하고 헤더로만 전달한다. 로그인 시 세션 ID 회전/CSRF 갱신, 로그아웃 시 세션과 쿠키 제거, 비밀번호 변경 및 탈퇴는 실제 Service commit 이후 모든 등록 세션 폐기를 적용한다. 실패 시 세션을 유지한다.
+- ID/IP 슬라이딩 15분 실패 제한과 각각 5,000키 상한(새 키가 상한을 초과하면 429)을 사용한다. 실제 IP는 서블릿 remoteAddr에서 확인하며 임의 전달 헤더를 신뢰하지 않는다. 로그인/비밀번호 변경/탈퇴를 직렬화한다.
+- 쿠키 추적만 허용하며 30분 비활성 만료·HttpOnly·SameSite=Lax를 구성했다. 실제 테스트 전용 Oracle HTTP에서 ID 회전, HttpOnly·SameSite=Lax, 1800초 설정, 축소한 fixture 세션의 컨테이너 만료 및 로그아웃 PASS. 로컬 Tomcat의 ApplicationSessionCookieConfig.createSessionCookie가 보안 요청 또는 설정에 따라 Secure를 지정하는 분기를 확인했다. 실제 HTTPS 배포 확인은 NOT TESTED다.
+- Oracle HTTP 3/3 PASS로 권한 및 타 회원 소유권, CSRF, 비밀번호 변경/탈퇴 후 다중 세션 폐기, 로그인 경쟁 및 기존 비밀번호 거부, 관리자 상품 전체 조회와 실제 CRUD·참조 보호를 확인했다. 전체 16개 테이블 전후 행 수 일치 및 생성 fixture 미존재 assertion PASS. 전체 기존 데이터 해시는 NOT TESTED다.
+
 ## React CRUD 연결
 
 - 서버 응답의 authenticated 및 USER/ADMIN 역할에 따라 보호 화면과 관리 메뉴를 표시한다. 임의 회원 ID나 역할을 인증 요청에 전달하지 않고 비밀번호 및 토큰을 영구 브라우저 저장소에 저장하지 않는다. 인증 서버의 실제 세션/CSRF 및 권한 판단은 5단계 연동 검증 대상이다.

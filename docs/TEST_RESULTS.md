@@ -1,5 +1,42 @@
 # 테스트 및 검증
 
+## 5단계 로그인·인증·권한 (2026-12-23)
+
+- 비DB 실제 실행: AuthSecurityMvcTests 6개, LoginRateLimiterTests 3개, MemberControllerTests 13개, MemberServiceTests 15개, MemberWithdrawalServiceTests 3개, SecurityConfigArgon2IntegrationTests 3개 = 43/43 PASS(failures/errors/skipped=0), BUILD SUCCESSFUL in 40s. 최초 MockMvc 회전 assertion 실패는 실제 requestedSessionId 유효 조건 모사 후 해결했다. 후속 AuthSecurityMvcTests 6 + Member DTO 8 = 14/14 PASS, BUILD SUCCESSFUL in 35s. 중복 6개 제외 51개 PASS.
+- AuthBrowserFixtureTests 브라우저 1/1 PASS, failures/errors/skipped=0, XML 86.695초, BUILD SUCCESSFUL in 2m. 실제 Spring Boot 8088과 Vite 5174 사이 HTTP 200, 브라우저 회원 및 관리자 로그인/로그아웃·역할별 메뉴 및 ADMIN 전체 상품 표시, 세션 등록 소멸 assertion 확인. Java HTTP 클라이언트의 실제 쿠키 ID 회전·HttpOnly·SameSite=Lax·CSRF·로그아웃 별도 1/1 PASS, XML 5.337초, BUILD SUCCESSFUL in 37s. DB 대신 테스트 범위의 모의 저장소 사용. React 계약 11/11 PASS, 빌드 375ms PASS, Gradle 비접속 빌드 10초 PASS. 실제 Oracle 테스트 최종 compileTestJava 30초 PASS.
+
+| 검증 정책 | 비DB 실제 검증 | 실제 Oracle HTTP 결과 |
+|---|---|---|
+| 정상/실패 로그인·Argon2id·민감정보 | 실제 Spring AuthenticationManager, 동일 실패 응답, 승인 Encoder 및 Unicode 원본, 세션 응답에 비밀번호/해시 없음 PASS | 실제 회원 저장·검증 및 동일 실패 응답·5회 이후 429·응답 비밀번호 미노출 PASS |
+| ID/IP 제한 및 최대 키 | 15분, 5/20회, 5,000키, 성공 미집계 및 만료 재허용 PASS | 실제 ID 429 PASS, 실제 IP 20회/키 상한은 비DB 검증 범위 |
+| 공개 및 USER/ADMIN URL | 실제 MockMvc 보안 필터, 미인증 401·권한 부족 403, 인증 ID만 전달 PASS | Spring Boot/Vite 실제 공개·인증·소유권·관리자 전체 상품 HTTP PASS |
+| 세션 및 CSRF | ID 회전, 1800초, 누락/위조/타 세션/회전 전 토큰 거부, 로그아웃 후 session invalid PASS; 실제 비DB Spring Boot Set-Cookie 회전·HttpOnly/SameSite=Lax PASS | 실제 Set-Cookie·회전, 1800초 확인 및 fixture 1초 축소 후 컨테이너 만료, 로그아웃·이전 쿠키 재사용 거부 PASS |
+| 비밀번호 변경/탈퇴 | 실제 필터와 모의 업무 성공 후 다중 세션 무효화, 실패/CSRF 거부 시 보존 PASS | 실제 Oracle commit, 기존 쿠키/비밀번호 거부 및 로그인 경쟁, 실제 회원 탈퇴 PASS |
+| 실제 CRUD | 기존 업무 검증 유지 및 Member 비DB 39개 회귀 PASS | 관련 16개 테이블 도메인의 HTTP 업무·타 회원 차단·fixture 복구 PASS, 분석/추천 생성은 Repository fixture |
+| React | 11개 계약 테스트와 실제 브라우저 fixture 로그인·로그아웃, 회원/관리자 화면 및 상품 상태 표시 PASS | 실제 Vite HTML/프록시 및 Spring Boot/Oracle HTTP PASS, 전체 Oracle 브라우저 E2E NOT TESTED |
+
+전체 데이터 해시 및 실제 HTTPS 배포 확인은 NOT TESTED. 초기 비밀번호 미전달로 실제 `AuthOracleHttpIntegrationTests` 3개 실행이 BLOCKED였으며, 후속 실행 결과는 아래에 기록한다.
+
+### 5단계 실제 Oracle 최초 실행 및 오류 보정 (2026-12-23)
+
+- 사용자 02:47:32 KST 실행: PASSWORD_ENV_CHECK=PASS, VITE_READY=PASS, BUILD FAILED in 15s, TEST_EXIT_CODE=1. 당시 XML tests=3, failures=3, errors/skipped=0, suite time=6.858초. 세 테스트 모두 `guard()`의 Vite 루트 GET, 기대 200/실제 404에서 종료했다.
+- 각 테스트에서 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST 및 CON_NAME=FREEPDB1 확인과 16개 테이블 기준 행 수 조회까지 통과했다. 테스트 본문과 fixture 생성 코드는 실행되지 않았고 AfterEach 정리 검증에서 추가 실패가 없었다. 실제 업무 HTTP 단계는 미실행이다.
+- 원인: HTML 페이지 요청에 JSON용 Accept 헤더를 공통 적용했다. 실제 Vite에서 JSON Accept=404, HTML Accept=200과 root 요소를 재현했다. HTML 전용 `page()` 요청과 Content-Type/root 검증으로 수정하고 `AuthBrowserFixtureTests.proxyHttpClientPreservesCookiesRotatesSessionAndEnforcesCsrf`에 동일 HTML 요청 assertion을 추가했다. 최종 비DB fixture 1/1 PASS, failures/errors/skipped=0, XML 5.236초, Gradle 39초 및 Oracle 테스트 컴파일 PASS.
+- 비DB의 동일 오류 원인은 해결됐으며 실제 Oracle 인증 HTTP 3개 전체의 사용자 후속 재실행 및 fixture 복구 결과 확인은 대기 상태다.
+
+### 5단계 실제 Oracle HTTP 재실행 최종 검증 (2026-12-23)
+
+- 사용자 실행 PASSWORD_ENV_CHECK=PASS, VITE_READY=PASS, BUILD SUCCESSFUL in 20s, TEST_EXIT_CODE=0. XML/HTML 수정 시각 02:54:37 KST, tests=3, failures=0, errors=0, skipped=0, suite time=11.439초, Tomcat 8088 기동 및 HikariCP 정상 종료 확인.
+
+| 테스트 | 시간(초) | 실제 핵심 assertion |
+|---|---:|---|
+| actualPasswordChangeAndWithdrawalInvalidateEveryOldSession | 2.228 | 타 세션 CSRF 403, 잘못된 현재 비밀번호 401 및 기존 세션 보존, 변경 204, 동시 기존 비밀번호 로그인 경쟁의 차단 또는 해당 세션 폐기, 기존 쿠키 401, 새 Argon2id 해시 일치/이전 비밀번호 불일치, 탈퇴 204 및 두 세션·회원 삭제 |
+| realPublicAndAdminHttpCookieRotationExpiryLogoutAndLoginRate | 2.105 | 공개 ACTIVE/ADMIN 전체 조회 및 비활성 404/200, 직접 HTTP, 미인증 401·역할 부족 403, CSRF 누락/위조/로그인 이전 토큰 403, 세션 ID 회전·HttpOnly·SameSite=Lax, 1800초 설정 및 fixture 1초 만료, 동일 로그인 실패 응답·5회 이후 429·로그아웃 후 쿠키 재사용 401 |
+| actualAuthenticatedCrudAcrossAllResourcesAndOwnership | 1.193 | 회원가입·정보 수정, 상품 및 공개 콘텐츠, 보청기·설정·사용·상태·검사·결과·피드백·문의 답변, 관리자 검증/정정, 타 회원 404, 설정 참조 409, PATCH null, 분석/추천 fixture 조회·삭제, 실제 탈퇴 연관 데이터 삭제 및 타 회원/공용 상품 보존 |
+
+- 각 BeforeEach의 Vite HTML 200 및 root, 프록시 상품 200, HEARINGHEALTHCARE_TEST 사용자/CURRENT_SCHEMA·FREEPDB1과 각 AfterEach의 16개 테이블 전후 행 수 목록 일치 및 생성 ID, 로그인, 상품 미존재 assertion 모두 PASS. 행 수의 실제 숫자 및 경쟁의 개별 분기 결과는 로그에 출력하지 않았다. 전체 기존 데이터 해시/행 값 동일성, 실제 HTTPS 배포, 실제 Oracle을 연결한 브라우저 전체 E2E는 NOT TESTED. IDENTITY 증가 복원은 N/A다.
+- ERR-069/070 수정 후 실제 Oracle HTTP 3/3 재검증 및 Vite 기동/종료 PASS. 5단계 승인된 완료 기준 충족, COMMIT-021 필요.
+
 ## 4-17~4-20 React CRUD 및 통합 검증 (2026-12-23)
 
 - `node --test src/test/react/crud-contract.test.js src/test/react/public-proxy.test.js`: tests=11, pass=11, fail/cancelled/skipped=0, duration=247.7269ms. Vite 5174 기동 상태에서 8088에 읽기 전용 HTTP fixture를 잠시 사용했다. 기존 Spring Boot Controller/Service/Oracle 결과는 기존 기록에서 유지한다.

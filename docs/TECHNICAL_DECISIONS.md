@@ -1,5 +1,10 @@
 # 기술적 의사결정
 
+## 5단계 세션 및 CSRF
+
+- Spring Security 인증 관리자/Argon2id, 서버 HttpSessionSecurityContextRepository 및 Spring Security CSRF를 재사용한다. REST 로그인에서 명시적 인증 저장 및 세션 회전, CSRF 토큰 갱신을 적용한다. 로그인과 자격 변경/탈퇴를 직렬화하고 실제 Servlet session binding 해제 시 등록 정보를 정리한다. 실패 제한 키는 만료 기록만 정리하고 상한 도달 시 새 키를 거부한다.
+- 로컬 HTTP는 Secure 쿠키를 강제하지 않고 컨테이너의 HTTPS 요청 처리를 사용한다. 실제 운영 HTTPS 검증은 후속 검증으로 남는다. [Spring Security 인증 저장](https://docs.spring.io/spring-security/reference/7.0/servlet/authentication/session-management.html), [CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html), [Spring Boot 세션 쿠키](https://docs.spring.io/spring-boot/reference/web/servlet.html).
+
 ## React CRUD 연결 결정
 
 - 반복 CRUD의 공통 목록/상세/폼 흐름을 하나로 구성하고, 실제 DTO 허용 필드를 자원별로 명시했다. API 경로는 기존 Vite proxy와 Axios를 사용하며 인증은 서버 확인 결과에 의존한다. 테스트 fixture는 Node의 표준 HTTP 서버를 사용하여 임시 공개 읽기 응답만 제공하고 실제 인증·Oracle과 구분한다. 신규 외부 라이브러리는 도입하지 않았다.

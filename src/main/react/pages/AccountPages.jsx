@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authApi } from '../api/authApi.js'
 import { ErrorMessage } from '../components/FormFields.jsx'
-import { signupPayload } from './accountFields.js'
+import { signupPayload, passwordChangePayload } from './accountFields.js'
 
 export function SignupPage() {
     const [values, setValues] = useState({ login_id: '', member_name: '', email: '', password: '', password_confirm: '' })
@@ -23,11 +23,31 @@ export function SignupPage() {
         </form></section>
 }
 
-export function LoginPage() {
-    return <section className="surface account"><h1>로그인</h1><p>서버 인증과 세션 연동은 5단계에서 구현합니다.</p><Link className="btn btn-outline-primary" to="/">홈으로 이동</Link></section>
+export function LoginPage({ onLogin }) {
+    const [loginId, setLoginId] = useState('')
+    const [password, setPassword] = useState('')
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState(null)
+    const navigate = useNavigate()
+    async function submit(event) {
+        event.preventDefault(); setBusy(true); setError(null)
+        try {
+            const session = await authApi.login({ login_id: loginId, password })
+            if (!session?.authenticated) throw { message: '세션 응답을 확인할 수 없습니다.' }
+            onLogin(session); navigate('/')
+        } catch (failure) { setError(failure) }
+        finally { setPassword(''); setBusy(false) }
+    }
+    return <section className="surface account"><h1>로그인</h1><ErrorMessage error={error} />
+        <form onSubmit={submit}>
+            <div className="mb-3"><label htmlFor="login-id" className="form-label">아이디</label><input id="login-id" autoComplete="username" className="form-control" value={loginId} required disabled={busy} onChange={e => setLoginId(e.target.value)} /></div>
+            <div className="mb-3"><label htmlFor="login-password" className="form-label">비밀번호</label><input id="login-password" autoComplete="current-password" type="password" className="form-control" value={password} required disabled={busy} onChange={e => setPassword(e.target.value)} /></div>
+            <button className="btn btn-primary w-100" disabled={busy}>{busy ? '로그인 중…' : '로그인'}</button>
+        </form>
+        <p className="mt-3">계정이 없으신가요? <Link to="/signup">회원가입</Link></p></section>
 }
 
-export function MyPage({ session }) {
+export function MyPage({ session, onSessionRefresh }) {
     const [member, setMember] = useState(null)
     const [name, setName] = useState('')
     const [email, setEmail] = useState('')
@@ -53,6 +73,7 @@ export function MyPage({ session }) {
                 await authApi.changeEmail({ email: value })
             }
             apply(await authApi.me())
+            onSessionRefresh()
         } catch (failure) { setError(failure); if (failure.status === 401) navigate('/login') }
         finally { setBusy(false) }
     }
@@ -66,8 +87,27 @@ export function MyPage({ session }) {
     </section>
 }
 
-export function PasswordPage() {
-    return <section className="surface account"><h1>비밀번호 변경</h1><p>비밀번호 변경 HTTP 및 인증 세션 무효화는 5단계에서 연동합니다.</p><Link to="/mypage">내 정보로 이동</Link></section>
+export function PasswordPage({ onChanged }) {
+    const empty = { current_password: '', new_password: '', new_password_confirm: '' }
+    const [values, setValues] = useState(empty)
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState(null)
+    const navigate = useNavigate()
+    async function submit(event) {
+        event.preventDefault(); setBusy(true); setError(null)
+        try {
+            await authApi.changePassword(passwordChangePayload(values))
+            onChanged(); navigate('/login')
+        } catch (failure) {
+            setError(failure)
+            if (failure.code === 'UNAUTHENTICATED') navigate('/login')
+        } finally { setValues(empty); setBusy(false) }
+    }
+    return <section className="surface account"><h1>비밀번호 변경</h1><p>변경 후 로그인 세션이 종료됩니다.</p><ErrorMessage error={error} />
+        <form onSubmit={submit}>{[['current_password','현재 비밀번호'],['new_password','새 비밀번호'],['new_password_confirm','새 비밀번호 확인']].map(([name,label]) =>
+            <div key={name} className="mb-3"><label className="form-label" htmlFor={name}>{label}</label><input id={name} className="form-control" type="password" autoComplete={name === 'current_password' ? 'current-password' : 'new-password'} required value={values[name]} disabled={busy} onChange={e => setValues(previous => ({ ...previous, [name]: e.target.value }))} /></div>)}
+            <button className="btn btn-primary" disabled={busy}>{busy ? '변경 중…' : '비밀번호 변경'}</button> <Link className="btn btn-outline-secondary" to="/mypage">취소</Link></form>
+    </section>
 }
 
 export function WithdrawPage({ onWithdraw }) {

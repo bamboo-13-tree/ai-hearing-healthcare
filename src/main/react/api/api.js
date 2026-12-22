@@ -21,8 +21,17 @@ export function errorMessage(error) {
 
 export async function request(method, path, data, params) {
     try {
+        const mutation = ['POST', 'PATCH', 'DELETE', 'PUT'].includes(method)
+        let headers
+        if (mutation) {
+            const csrf = await client.get('/auth/csrf')
+            if (typeof csrf.data?.csrf_token !== 'string' || !csrf.data.csrf_token) {
+                throw { status: 0, message: '요청 인증 값을 받지 못했습니다.' }
+            }
+            headers = { 'X-CSRF-TOKEN': csrf.data.csrf_token }
+        }
         const response = await client.request({
-            method, url: path, data, params
+            method, url: path, data, params, headers
         })
         if (response.status === 204) return null
         if (!response.headers['content-type']?.includes('application/json')) {
@@ -31,10 +40,13 @@ export async function request(method, path, data, params) {
         return response.data
     } catch (error) {
         if (!error.response) {
-            if (error.status) throw error
+            if (typeof error.status === 'number') throw error
             throw { status: 0, message: '서버 연결에 실패했습니다.' }
         }
         const body = error.response.data
+        if (body?.code === 'UNAUTHENTICATED' && typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('hearing-session-expired'))
+        }
         throw {
             status: error.response.status,
             code: typeof body?.code === 'string' ? body.code : null,

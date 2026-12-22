@@ -1,5 +1,9 @@
 # 학습 내용
 
+## 5단계 학습 대상 (개발 완료 후)
+
+- 학습/코드 분석 필요: Spring Security AuthenticationManager, DaoAuthenticationProvider와 Argon2id 연결, SecurityContextRepository, 인증 필터 체인 및 CSRF 헤더, HttpSession ID 회전·만료와 commit 후 세션 폐기, ID/IP 시간 창과 최대 키 제한. 실제 위치 및 학습 대상은 `CODE_ANALYSIS.md`, 신규 어노테이션은 `ANNOTATIONS.md`, 검증 결과는 `TEST_RESULTS.md` 참조. 사용자 학습 완료 여부는 확인하지 않았다.
+
 ## 1. 목적 및 작성 기준
 
 학습 상태는 학습 필요, 복습 필요, 코드 분석 필요, 실습 필요, 학습 완료로 구분한다. AI 설명만으로 학습 완료 처리하지 않는다.

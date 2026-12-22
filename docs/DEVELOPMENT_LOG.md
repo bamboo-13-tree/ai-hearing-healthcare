@@ -1,5 +1,11 @@
 # 개발 과정
 
+## 2026-12-23 — 5단계 로그인·인증·권한
+
+- COMMIT-020 SHA `1380bd131184d97f6fd638c42c893559257a1f51` 확인. Spring Security 인증/권한·세션·CSRF, 로그인 실패 제한, 비밀번호 변경 및 탈퇴 commit 후 모든 세션 폐기, 관리자 상품 전체 조회 및 React 인증 흐름을 구현했다.
+- 실제 보안 필터 비DB 테스트 및 기존 Member 회귀 51개 PASS, Spring Boot 비DB 브라우저 fixture 및 Java HTTP 쿠키 검증 별도 2/2 PASS, React 계약 11/11 및 React/Gradle 빌드 PASS. ERR-063 실제 프록시 연결 해결, 신규 시험 오류 ERR-064~068 해결. 테스트 전용 Oracle HTTP 3개 컴파일 PASS, 실행 결과 대기 상태다.
+- 사용자 02:54 KST 재실행 Oracle HTTP 3/3 PASS(BUILD SUCCESSFUL in 20s, XML 11.439초). ERR-069·070 실제 재검증 해결, 데이터 복구 확인, 5단계 최종 완료 및 COMMIT-021 필요. 최종 확인에서는 기존 코드·테스트·빌드 변경이나 재실행을 하지 않았다.
+
 ## 2026-12-23 — 4-17~4-20 React CRUD 및 통합 확인
 
 - COMMIT-019 반영(HEAD=origin/main `5280116cb0136f8cbca40329c572709488b41e83`) 확인 후 기존 App.jsx에 라우팅 및 화면을 연결했다. 공개, 회원 및 관리자 화면, API 요청, 오류와 상태 처리 및 테스트용 공개 HTTP fixture를 구현했다.

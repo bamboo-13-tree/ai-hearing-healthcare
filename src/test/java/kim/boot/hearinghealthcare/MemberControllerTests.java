@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -20,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -36,20 +39,33 @@ import kim.boot.hearinghealthcare.dto.MemberPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberPasswordPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
 import kim.boot.hearinghealthcare.service.MemberService;
+import kim.boot.hearinghealthcare.security.AuthSessionService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.PropertyNamingStrategies;
 import tools.jackson.databind.json.JsonMapper;
 
 class MemberControllerTests {
 
     private final MemberService memberService = mock(MemberService.class);
+    private final AuthSessionService sessions = mock(AuthSessionService.class);
     private final JsonMapper jsonMapper = JsonMapper.builder()
             .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
             .build();
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new MemberController(memberService))
+            .standaloneSetup(new MemberController(memberService, sessions))
             .setControllerAdvice(new GlobalExceptionHandler())
             .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
             .build();
+
+    @BeforeEach
+    void delegateMemberMutation() {
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(3).run();
+            return null;
+        }).when(sessions).mutateAndInvalidate(nullable(Long.class), any(HttpServletRequest.class),
+                any(HttpServletResponse.class), any(Runnable.class));
+    }
 
     @Test
     void withdrawalUsesOnlyVerifiedMemberAndReturnsNoContent() throws Exception {
@@ -279,7 +295,7 @@ class MemberControllerTests {
     }
 
     @Test
-    void rejectsMalformedJsonAndKeepsPasswordEndpointUnmapped() throws Exception {
+    void rejectsMalformedJsonAndMapsPasswordEndpoint() throws Exception {
         mockMvc.perform(post("/api/members")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login_id\":"))
@@ -291,9 +307,9 @@ class MemberControllerTests {
                         .content("{\"current_password\":\"Current Password 15!\","
                                 + "\"new_password\":\"New Password Value 15!\","
                                 + "\"new_password_confirm\":\"New Password Value 15!\"}"))
-                .andExpect(status().isNotFound());
-        verify(memberService, never()).changePassword(
-                any(Long.class), any(MemberPasswordPatchRequest.class));
+                .andExpect(status().isNoContent());
+        verify(memberService).changePassword(
+                org.mockito.ArgumentMatchers.eq(1L), any(MemberPasswordPatchRequest.class));
     }
 
     private MemberResponse response(

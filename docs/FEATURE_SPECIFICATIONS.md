@@ -1,5 +1,12 @@
 # 기능 구현 명세
 
+## 5단계 로그인·인증·권한
+
+- `GET /api/auth/csrf`는 서버 세션의 csrf_token, `GET /api/auth/session`은 authenticated와 인증 시 회원 ID·로그인 ID·이름·ROLE을 반환한다. `POST /api/auth/login`은 login_id/password, 성공 시 세션 ID 회전 및 200 세션 객체, `POST /api/auth/logout`은 204와 해당 세션 폐기다.
+- `PATCH /api/members/me/password`는 current_password, new_password, new_password_confirm을 받아 성공 204 후 모든 기존 인증 세션을 폐기한다. `DELETE /api/members/me`도 기존 확정 뮤테이션 commit 후 모든 세션을 폐기한다.
+- 공개 상품 조회에서 ACTIVE만 반환하고 검증된 ADMIN에 한해 기존 GET에서 ACTIVE/INACTIVE 전체 조회를 제공한다. 공개 콘텐츠, USER 본인 및 ADMIN 쓰기 경로는 실제 Spring Security 체인과 Service에서 각각 검증한다.
+- React 로그인/로그아웃, 세션 확인, 비밀번호 변경, 회원 탈퇴 상태 및 요청마다 CSRF 발급 헤더 연동을 구현했다. 실제 브라우저 fixture 및 Vite/Oracle HTTP 최종 검증 3/3 PASS를 확인했다.
+
 ## 4-17 React CRUD 화면
 
 - 공통: 홈, 가입, 공개 상품/공지/FAQ/회사 소개 조회, 서버 세션 확인 기반 회원·관리자 화면 보호, 로딩/빈 목록/오류/확인 및 변경 후 목록·상세 재조회.

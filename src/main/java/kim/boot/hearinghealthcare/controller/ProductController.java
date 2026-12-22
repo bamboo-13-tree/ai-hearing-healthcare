@@ -33,13 +33,14 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<ProductResponse> list() {
-        return productService.listActive();
+    public List<ProductResponse> list(@RequestAttribute(name = "verifiedMemberId", required = false) Long memberId) {
+        return productService.list(memberId);
     }
 
     @GetMapping("/{productId}")
-    public ProductResponse get(@PathVariable String productId) {
-        return productService.getActive(JsonInputValidator.externalId(productId));
+    public ProductResponse get(@RequestAttribute(name = "verifiedMemberId", required = false) Long memberId,
+                               @PathVariable String productId) {
+        return productService.get(memberId, JsonInputValidator.externalId(productId));
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
