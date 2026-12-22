@@ -1,5 +1,12 @@
 # 코드 분석
 
+## HearingAid CRUD 흐름
+
+- Controller가 문자열 ID·JSON을 검증하고 Service에 위임한다. DTO는 허용 필드·자료형·null·presence를 구분한다.
+- Service는 정렬 조회, USER 소유권, 모드·날짜·상태, no-op, 고정 잠금 순서와 하위 참조를 처리한다.
+- Repository에는 `findByMemberIdOrderByCreatedAtDescHearingAidIdDesc`만 추가했다.
+- Oracle 테스트는 rollback CRUD와 독립 트랜잭션 Product 경쟁을 구분하며 실제 5/5 실행이 PASS했다.
+
 ## 1. 목적 및 작성 기준
 
 실제 소스 기준으로 분석하며 코드 분석과 실행 검증을 구분한다.

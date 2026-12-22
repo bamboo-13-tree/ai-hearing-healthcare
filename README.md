@@ -82,9 +82,9 @@ React, FastAPI, Ollama 및 머신러닝의 통합 실행 절차는 해당 기능
 
 JPA 매핑·Repository Bean 통합 테스트 5개와 실제 Repository 통합 테스트 4개는 서로 다른 시점에 개별 실행하여 모두 통과했습니다. Entity 16개 CRUD, Query Method 52개 실행, 잠금 메서드 14개 호출 및 대표 잠금 경쟁 사례의 Commit/Rollback 동작을 검증했습니다. 테스트용 Oracle 스키마 삭제와 개발용 DB 최종 보호 확인도 완료했습니다.
 
-COMMIT-010까지 GitHub 반영을 완료했습니다. 4-2 공통 처리와 4-3 Product CRUD 구현 및 Oracle 통합 검증을 완료했으며, 4-4 Member CRUD의 선행 작업으로 Argon2id 의존성 추가 및 성능 검증까지 GitHub에 반영했습니다.
+COMMIT-015까지 GitHub 반영을 완료했습니다. 4-2 공통 처리, Product CRUD, Member CRUD와 각각의 실제 Oracle 검증을 완료했습니다. Argon2id 정책·의존성·성능·SecurityConfig·회원 비밀번호 저장 검증도 완료했으며 실제 로그인·세션·CSRF는 5단계 대상입니다.
 
-4-4 Member CRUD의 선행 작업으로 Argon2id 비밀번호 해시 정책 선정, 의존성 추가, 실제 성능 비교, SecurityConfig 적용 및 PasswordEncoder Bean 검증을 완료했습니다. 회원가입과 실제 인증 기능은 아직 구현·검증하지 않았으며, 다음 작업은 4-4-3 Member CRUD 상세 명세 확정입니다.
+4-5 HearingAid 본인 CRUD의 Repository·DTO·Service·Controller와 API 5개를 구현했습니다. 비DB 19개, Member 포함 회귀 52개, 실제 테스트 전용 Oracle 5개가 모두 통과했으며 COMMIT-016 반영을 준비합니다. 다음 개발 범위는 4-6~4-10 보청기 설정·사용/상태 기록·청력검사/결과·사용자 피드백 통합 구현입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 

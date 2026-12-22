@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 53 |
-| 해결 완료 | 51 |
+| 전체 등록 오류 | 59 |
+| 해결 완료 | 57 |
 | 부분 해결 | 2 |
 | 미해결 | 0 |
 | 미해결·진행 중 합계 | 2 |
-| 해결률(51/53) | 96.23% |
-| 다음 신규 오류 번호 | ERR-054 |
+| 해결률(57/59) | 96.61% |
+| 다음 신규 오류 번호 | ERR-060 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -82,6 +82,12 @@
 | ERR-051 | Member Oracle 통합 테스트 환경변수 미전달 오류 | 2026-12-22 | 해결 완료 |
 | ERR-052 | Codex 첨부 텍스트 본문 접근 실패 | 2026-12-22 | 해결 완료 (대체 전달 방식) |
 | ERR-053 | Codex 작업공간 연결 실패 오류 | 2026-12-22 | 해결 완료 (대체 작업 환경) |
+| ERR-054 | HearingAid Service·Controller 파일 경로 중복 | 2026-12-22 | 해결 완료 |
+| ERR-055 | HearingAidController의 HearingAidService import 누락 | 2026-12-22 | 해결 완료 |
+| ERR-056 | PowerShell의 Bash식 중괄호 경로 파싱 오류 | 2026-12-22 | 해결 완료 |
+| ERR-057 | Oracle 통합 테스트 Boolean 반환형 추론 컴파일 오류 | 2026-12-22 | 해결 완료 |
+| ERR-058 | 동일 파일 다중 Update 문서 패치 검증 실패 | 2026-12-22 | 해결 완료 |
+| ERR-059 | 오류 문서 패치 기준 제목 불일치 | 2026-12-22 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -5321,6 +5327,18 @@ Gradle 테스트 JVM에서 `HEARING_TEST_DB_PASSWORD`가 null 또는 blank 상�
 - 종료 시 환경변수와 SecureString 변환 메모리를 정리한다.
 - 환경변수 누락 안전장치를 제거하거나 개발용 DB로 대체하지 않는다.
 
+### 8-1. 4-5-2 HearingAid Oracle 테스트 재발 및 해결
+
+- 재발일·해결일: 2026-12-22
+- 실행 대상: `HearingAidServiceOracleIntegrationTests`
+- 최초 현상: 사용자 첫 PowerShell 실행의 사전 검사에서 `HEARING_TEST_DB_PASSWORD is null or blank`로 중단되었다.
+- 확정 사실: 해당 PowerShell 프로세스의 환경변수가 null 또는 blank였다. 사전 검사에서 중단되어 Oracle 접속·DML·fixture 생성은 없었다.
+- 미확정 사항: 최초 비밀번호 입력 과정에서 환경변수가 비게 된 정확한 원인은 확인되지 않았다.
+- 해결: 비밀번호 초기화, SecureString 입력, 환경변수 설정·null/blank 검사, Gradle 실행, `finally` 환경변수 제거를 하나의 PowerShell 블록으로 실행했다.
+- 실제 재검증: `PASSWORD_ENV_CHECK=PASS`, BUILD SUCCESSFUL in 15s, TEST_EXIT_CODE=0. XML은 tests=5, failures=0, errors=0, skipped=0, time=7.663초다.
+- DB 결과: `HEARINGHEALTHCARE_TEST`, CURRENT_SCHEMA, `FREEPDB1`, 실제 CRUD·rollback·참조 무결성·잠금 경쟁과 각 테스트의 fixture 정리 assertion이 PASS했다.
+- 분류: ERR-051과 동일한 환경변수 미전달 유형의 재발이므로 신규 번호를 부여하지 않는다. 기존 해결 완료 상태와 전체 59건 집계를 유지한다.
+
 ### 9. 학습·면접 및 미해결 사항
 
 - 학습 대상: 프로세스 환경변수 상속, ApplicationContext 초기화, 테스트 DataSource 안전장치, failure threshold, PowerShell `try-finally`
@@ -5468,6 +5486,60 @@ Codex가 이번 작업에서 원본 연결 오류 로그를 독립적으로 확�
 - 오류 기록 문서: COMMIT-015 검토 대상
 
 ---
+
+## ERR-054. HearingAid Service·Controller 파일 경로 중복
+
+- 발생·해결일: 2026-12-22 / 단계: 4-5-2 시작 전
+- 실제 현상: dto 경로의 Service·Controller가 정상 경로의 같은 클래스와 중복될 가능성을 컴파일 전에 발견했다.
+- 원인·해결: 잘못된 물리 경로에 기본 코드가 생성되었다. Codex는 삭제하지 않고 중단했으며 사용자가 IntelliJ에서 정상 위치에 반영하고 잘못된 두 파일을 제거했다.
+- 재검증: 중복 파일 부재, package·import 정상, `compileJava compileTestJava` BUILD SUCCESSFUL in 1m 15s.
+- 상태: 해결 완료. 실제 중복 클래스 컴파일 오류 로그는 발생하지 않았다.
+
+## ERR-055. HearingAidController의 HearingAidService import 누락
+
+- 발생·해결일: 2026-12-22 / 위치: `HearingAidController.java`
+- 실제 현상·원인: 경로 정리 후 다른 패키지의 Service import가 누락되어 IntelliJ 타입 오류 표시가 나타났다.
+- 해결: 사용자가 `import kim.boot.hearinghealthcare.service.HearingAidService;`를 추가했다.
+- 재검증: import와 타입 참조를 확인하고 Gradle 컴파일 성공. 실제 Gradle 실패 로그는 발생하지 않았다.
+- 상태: 해결 완료.
+
+## ERR-056. PowerShell의 Bash식 중괄호 경로 파싱 오류
+
+- 발생·해결일: 2026-12-22 / 단계: 4-5-2 파일 확인
+- 실제 오류: `ParserError: Missing argument in parameter list.`
+- 원인: PowerShell의 `rg` 인수에 Bash식 `{repository,dto,service,controller}` 경로를 사용했다.
+- 영향: 읽기 전용 검색만 실패했고 파일·Git index·DB 변경은 없었다.
+- 해결·검증: 각 디렉터리를 별도 인수로 전달한 재검색이 종료 코드 0으로 완료되었다.
+- 재발: 최종 Git·민감정보 점검 명령에서 같은 중괄호 경로를 다시 사용해 동일 ParserError가 1회 재발했다. 파일 변경 전 실패했으며 경로를 개별 인수로 바꾼 즉시 종료 코드 0으로 재검증했다.
+- 상태: 해결 완료. 단순 안내만으로 재발 방지가 충분하지 않았으므로 Windows 명령 작성 시 경로를 개별 나열하고 필요 시 `-g`만 사용한다.
+
+## ERR-057. Oracle 통합 테스트 Boolean 반환형 추론 컴파일 오류
+
+- 발생·해결일: 2026-12-22 / 위치: `HearingAidServiceOracleIntegrationTests.java`
+- 명령: `.\gradlew.bat --no-daemon compileJava compileTestJava`
+- 실제 오류: `inference variable T has incompatible bounds` 2건.
+- 원인: `assertFalse(requiresNew().execute(...))`에서 JUnit assertion 오버로드와 `TransactionTemplate.execute()`의 제네릭 `Boolean` 추론이 충돌했다.
+- 해결: 트랜잭션 결과를 명시적 `Boolean` 지역변수에 저장한 뒤 assertion에 전달했다.
+- 재검증: `compileTestJava` 8초 PASS, 최종 보정 후 29초 PASS.
+- 상태: 컴파일 오류 해결 완료. 실제 Oracle 실행은 환경변수 미전달로 BLOCKED이며 별도다.
+
+## ERR-058. 동일 파일 다중 Update 문서 패치 검증 실패
+
+- 발생·해결일: 2026-12-22 / 단계: 관련 Markdown 갱신
+- 실제 오류: `invalid patch: multiple operations target ... docs/TROUBLESHOOTING.md`.
+- 원인: 하나의 패치에 같은 파일의 `Update File` 블록을 두 번 선언했다.
+- 영향: 패치가 원자적으로 거부되어 변경은 적용되지 않았다.
+- 해결: 같은 파일의 변경을 단일 Update 블록의 여러 hunk로 합치고 나머지 문서를 분리했다.
+- 상태: 해결 완료.
+
+## ERR-059. 오류 문서 패치 기준 제목 불일치
+
+- 발생·해결일: 2026-12-22 / 단계: ERR-054~058 반영
+- 실제 오류: `Failed to find expected lines ... ## 변경 이력`.
+- 원인: 실제 문서에는 예상한 Markdown 제목 대신 다른 이관 제목과 과거 원문 구간이 있었다.
+- 영향: 패치가 거부되어 파일 변경은 적용되지 않았다.
+- 해결·검증: 실제 제목을 `rg`와 파일 끝 조회로 확인하고 `## 이관 변경 이력 및 확인 범위`를 정확한 삽입 기준으로 사용했다.
+- 상태: 해결 완료. 향후 대형 누적 문서는 실제 기준 줄을 먼저 확인한다.
 
 ## 이관 변경 이력 및 확인 범위
 

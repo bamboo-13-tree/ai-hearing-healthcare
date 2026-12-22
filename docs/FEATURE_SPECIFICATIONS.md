@@ -1,5 +1,13 @@
 # 기능 구현 명세
 
+## HearingAid 본인 CRUD (4-5-2)
+
+- API는 목록·상세·등록·수정·삭제 5개이며 서버의 `verifiedMemberId`와 실제 USER 본인 소유권만 신뢰한다.
+- 상품 선택은 `product_id`만, 직접 입력은 `manufacturer`·`model_name`만 사용한다. PATCH는 생략·null·값과 두 방식 전환을 구분한다.
+- 신규 선택·상품 변경은 ACTIVE Product 잠금 후 허용한다. 기존 비활성 Product의 조회·다른 필드 수정은 허용한다.
+- 정렬은 `created_at DESC, hearing_aid_id DESC`, 구매일은 Asia/Seoul 오늘까지, no-op PATCH는 save·updatedAt 변경 없음이다.
+- 하위 참조 6종이 있으면 삭제를 409로 거부한다. 구현·비DB·실제 Oracle 5/5 검증이 PASS했다.
+
 ## 1. 목적 및 작성 기준
 
 승인된 계약과 실제 구현 상태를 구분하며 신규 API를 임의 확정하지 않는다.

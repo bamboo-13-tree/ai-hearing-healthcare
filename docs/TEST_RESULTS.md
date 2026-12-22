@@ -1,5 +1,15 @@
 # 테스트 및 검증
 
+## HearingAid CRUD 비DB 및 실제 Oracle 검증
+
+- 2026-12-22: 최초 컴파일 PASS(1분 15초), DTO 6 + Service 8 + Controller 5 = 19/19 PASS.
+- Member 33 + HearingAid 19 결합 회귀 52/52 PASS, failures/errors/skipped=0, BUILD SUCCESSFUL in 33s.
+- `build -x test` 10초 PASS, 최종 `compileTestJava` 29초 PASS.
+- Oracle 테스트는 사용자 실제 실행에서 BUILD SUCCESSFUL in 15s, TEST_EXIT_CODE=0이었다. XML은 5/5 PASS, failures=0, errors=0, skipped=0, time=7.663초다.
+- PASS 범위: HEARINGHEALTHCARE_TEST·CURRENT_SCHEMA·FREEPDB1, 상품/직접 입력 CRUD·정렬·기본값·trim·no-op·비활성 상품 정책, USER 권한·소유권, 하위 참조 6종, rollback, Product 비관적 잠금 대기 후 비활성화·삭제 경쟁, fixture 정리.
+- 기존 데이터 보호 근거는 생성 fixture의 rollback/ID별 정리와 미존재 assertion이다. 전체 데이터 해시 비교는 수행하지 않았다.
+- 기존 Product Oracle 4/4 PASS 결과는 유지했으며 변경 영향이 없어 재실행하지 않았다.
+
 ## 1. 목적 및 작성 기준
 
 PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기능 완료를 판단하지 않는다. 정상·오류·권한·소유권·무결성·동시성·통합 검증을 해당 범위에서 기록한다.

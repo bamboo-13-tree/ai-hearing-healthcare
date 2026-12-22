@@ -14,6 +14,8 @@ public interface HearingAidRepository extends JpaRepository<HearingAid, Long> {
 
     List<HearingAid> findByMemberId(Long memberId);
 
+    List<HearingAid> findByMemberIdOrderByCreatedAtDescHearingAidIdDesc(Long memberId);
+
     Optional<HearingAid> findByHearingAidIdAndMemberId(Long hearingAidId, Long memberId);
 
     boolean existsByProductId(Long productId);

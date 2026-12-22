@@ -1,5 +1,11 @@
 # 개선사항 및 프로젝트 한계
 
+## HearingAid CRUD 현재 한계
+
+- Oracle 5/5와 fixture rollback·ID별 정리는 PASS했다. 전체 스키마 데이터 해시 비교는 수행하지 않았으므로 모든 기존 데이터의 완전 동일성을 검증했다고 보지 않는다.
+- 실제 인증·HttpSession·CSRF는 5단계 후속 범위다.
+- DTO 3개의 staged 내용과 최신 Working Tree가 다르므로 COMMIT-016 전 사용자가 IntelliJ에서 승인 파일을 다시 선택해야 한다.
+
 ## 1. 목적 및 작성 기준
 
 리팩터링, 실패 경험, 대안, 한계 및 개선 방향을 기록한다. 제안과 실제 적용을 구분한다.

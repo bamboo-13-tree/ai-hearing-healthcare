@@ -1,5 +1,12 @@
 # 개발 과정
 
+## 2026-12-22 — 4-5-2 HearingAid CRUD 구현 및 검증 완료
+
+- 사용자 파일 경로·import 수정을 실제 컴파일로 확인하고 승인된 HearingAid Repository·DTO·Service·Controller와 테스트를 구현했다.
+- 비DB 19/19, Member 포함 회귀 52/52, 비접속 빌드와 테스트 컴파일을 통과했다.
+- 사용자 실제 Oracle 실행은 5/5 PASS, BUILD SUCCESSFUL in 15s, TEST_EXIT_CODE=0이다. 테스트 전용 스키마 보호, CRUD·rollback·참조 6종·Product 상태 경쟁·fixture 정리를 검증했다.
+- 최초 환경변수 null/blank 중단은 ERR-051 재발로 갱신했고, 단일 PowerShell 블록 재실행으로 해결했다.
+
 ## 1. 목적 및 작성 기준
 
 날짜별 실제 작업과 진행 이력을 기록한다. 현재 단계 요약은 PROGRESS.md에서 관리한다.

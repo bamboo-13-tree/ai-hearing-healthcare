@@ -1,5 +1,18 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 30. 4-5-2 HearingAid CRUD 통합 구현 및 검증 완료
+
+- 파일 경로 중복과 Controller import 수정 결과를 확인했으며 최초 `compileJava compileTestJava`가 1분 15초에 PASS했다.
+- Repository 정렬 Query Method, DTO 3개, USER 본인 CRUD Service, API 5개 Controller와 테스트 4개 클래스를 구현했다.
+- 신규 비DB 19/19 PASS, Member 33개 포함 회귀 52/52 PASS, `build -x test` 10초 PASS, 최종 `compileTestJava` 29초 PASS, `git diff --check` PASS다.
+- Oracle 통합 테스트 5개는 사용자 실제 실행에서 BUILD SUCCESSFUL in 15s, TEST_EXIT_CODE=0이었다. XML은 tests=5, failures=0, errors=0, skipped=0, time=7.663초다.
+- `HEARINGHEALTHCARE_TEST`·CURRENT_SCHEMA·FREEPDB1, 실제 CRUD·rollback, 권한·소유권, 하위 참조 6종, Product 잠금 대기 후 비활성화·삭제 경쟁, 테스트 fixture 정리 assertion이 모두 PASS했다.
+- 기존 데이터 보호는 rollback fixture 미존재와 경합 fixture의 생성 ID 삭제 확인 범위다. 전체 스키마 데이터 해시 또는 모든 기존 행의 완전 동일성 비교는 수행하지 않았다.
+- ERR-054~059를 반영해 오류 집계는 59건, 해결 57건, 부분 해결 2건, 해결률 96.61%, 다음 번호 ERR-060이다.
+- ERR-051에 동일 환경변수 미전달 재발과 단일 PowerShell 블록 재실행 성공을 추가했다. 신규 오류 번호와 59건 집계는 변경하지 않았다.
+- 4-5-2는 완료이며 COMMIT-016 반영 대상이다. Git 작업은 수행하지 않았고 DTO 3개의 기존 staged `A`와 최신 Working Tree 차이를 보존했다.
+- 다음 개발 범위는 별도 작업의 4-6~4-10 보청기 설정·사용/상태 기록·청력검사/결과·사용자 피드백 통합 구현이다.
+
 기준일: 2026-12-22
 
 이 문서는 실제 구현 및 검증 결과만 완료로 기록한다. 계획된 작업, 미실행 검증, 차단된 테스트를 구분한다.
@@ -12,7 +25,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-7 Member 기본 CRUD 구현·mock·실제 Oracle 검증 완료, 실제 인증 HTTP는 5단계 대상) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (Product·Member·HearingAid CRUD 및 실제 Oracle 검증 완료, 다음 4-6~4-10) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
@@ -856,3 +869,10 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - ERR-052·053은 ChatGPT가 전달한 기존 작업 이력임을 명시하고 원본 로그를 Codex가 독립 확인한 것으로 기록하지 않았다. 원래 첨부 방식과 원래 작업공간 복구는 NOT TESTED로 유지했다.
 - 기능 단위로 구현·검증·관련 문서 갱신을 연속 수행하고 불필요한 중간 승인과 완료 검증 반복을 줄이는 운영 방식을 AGENTS.md에 반영했다. 보안·무결성·검증·사용자 Git 작업 기준은 유지했다.
 - COMMIT-015 후보는 Member Oracle 테스트 1개, 기존 관련 문서, AGENTS.md와 오류 기록 운영 변경을 포함한다. HearingAid CRUD에는 진입하지 않았다.
+
+### 29.2 COMMIT-015 GitHub 반영 완료 및 4-5 준비
+
+- COMMIT-015 `test: Member CRUD Oracle 통합 검증 완료`를 2026-12-22 13:07:47 KST에 Commit했다. SHA는 `00cc3ca28af01671c7a9dece068ddeccd4a1c318`이다.
+- 신규 1개·수정 11개·삭제 0개, 총 12개 파일, +868/-31이며 누적 Commit은 15개다.
+- 로컬 `main` HEAD와 `origin/main`이 위 SHA로 일치하고 Working Tree clean 상태임을 읽기 전용 Git 명령으로 확인했다. 사용자가 Push 완료를 명시했으며 원격 참조 일치로 반영 상태를 재확인했다.
+- 다음 단계는 4-5 HearingAid CRUD다. 4-5-1에서는 기존 Entity·Repository·DB/API 명세와 미확정 업무 정책을 확인하고 구현 코드는 변경하지 않는다.

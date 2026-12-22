@@ -1,5 +1,12 @@
 # 보안 및 데이터 무결성
 
+## HearingAid CRUD 적용 상태
+
+- Controller는 `verifiedMemberId`만 전달하고 Service는 실제 Member·USER·본인 소유권을 재검증한다.
+- 쓰기는 Member·HearingAid·Product 고정 잠금 순서와 최종 모드 검증을 사용한다.
+- 하위 참조 6종 사전 검사로 삭제를 제한하며 Cascade·자동 삭제는 추가하지 않았다.
+- mock 검증과 실제 Oracle lock 대기·Product 비활성화/삭제 경쟁·rollback·fixture ID 정리가 PASS했다. 전체 데이터 해시 동일성은 검증하지 않았다.
+
 ## 1. 목적 및 작성 기준
 
 승인된 인증·권한·입력 검증·DB 계약을 기준으로 실제 구현 및 검증을 기록한다. 민감정보는 기록하지 않는다.
