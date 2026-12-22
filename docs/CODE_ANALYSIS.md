@@ -264,6 +264,14 @@ MemberRepository는 해시 알고리즘을 직접 실행하지 않고 회원 데
 - 본인 식별값은 `@RequestAttribute(name = "verifiedMemberId", required = false)`로 받는다. Controller가 인증을 수행하는 것이 아니며 후속 보안 계층이 검증한 값을 제공해야 한다.
 - 비밀번호 변경 Service 메서드는 존재하지만 Controller 매핑은 없다. 세션 무효화 연동 없이 비밀번호 변경 API를 먼저 노출하지 않기 위한 의도적 제한이다.
 - PATCH는 DTO 변환이 Service 호출보다 먼저이므로 요청 본문 오류가 있으면 인증 속성 누락보다 400이 우선할 수 있다.
+
+### MemberServiceOracleIntegrationTests 코드 분석
+
+- `@DynamicPropertySource`는 테스트 URL과 사용자를 `HEARINGHEALTHCARE_TEST`·FREEPDB1로 고정하고 비밀번호 환경변수 누락 시 Context 생성 전에 중단한다.
+- `@BeforeEach`는 실제 사용자·CURRENT_SCHEMA·PDB와 기존 회원 ID를 확인한다. `@AfterEach`는 실행 prefix 회원만 삭제하고 기존 ID 집합 및 잔존 0건을 검증한다.
+- `TransactionTemplate`의 `REQUIRES_NEW`로 commit·rollback·독립 재조회와 잠금 경쟁을 분리한다. 제한 시간과 latch 종료 조건으로 대기 테스트의 무한 정지를 방지한다.
+- 실제 UNIQUE 테스트는 Service 사전 검사 경로와 Repository `saveAndFlush()`가 Oracle 제약에서 실패하는 경로를 분리한다.
+- 테스트 성공은 Member 기본 Service/Oracle 계약의 근거이며 실제 HTTP 인증·세션 검증의 근거로 사용하지 않는다.
 - `changePassword`: 현재 비밀번호와 새 비밀번호 동일 여부를 해시 문자열이 아니라 `matches()`로 판단한다. 동일한 새 비밀번호는 no-op 반환이 아니라 `INVALID_VALUE` 검증 오류로 거부한다.
 - 실제 이름·email 변경 테스트는 stateful mock의 setter 결과, save 인자 및 MemberResponse를 함께 확인하고 updatedAt 변경도 검증한다. 비밀번호 실패 경로는 해시·시간·저장 모두 변경되지 않음을 확인한다.
 - 보조 메서드는 ASCII 소문자화, 승인 문자 범위, email 구간, surrogate, 코드 포인트 수, Unicode 공백 25개를 각각 담당한다.

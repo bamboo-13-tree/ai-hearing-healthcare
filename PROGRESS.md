@@ -12,7 +12,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-6 Member 구조·Argon2id·상세 명세·DTO·Service·Controller 구현 및 격리 검증 완료, Oracle·실제 인증 HTTP 검증 미완료) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-1~4-3 완료, 4-4-1~4-4-7 Member 기본 CRUD 구현·mock·실제 Oracle 검증 완료, 실제 인증 HTTP는 5단계 대상) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |
@@ -835,4 +835,24 @@ Oracle 없이 가능한 MVC 검증은 프로젝트 파일을 추가하지 않고
 - PATCH는 현재 ProductController와 동일하게 DTO 변환 후 Service를 호출한다. 따라서 잘못된 본문과 인증 속성 누락이 동시에 있으면 400, 유효한 본문에서 인증 속성이 없으면 mock Service 기준 401임을 확인했다.
 - 컴파일 테스트 설정에서 Jackson 2용 converter를 사용해 ERR-049가 발생했고 Spring 7의 `JacksonJsonHttpMessageConverter`로 교체해 해결했다. 응답 fixture의 null timestamp 때문에 assertion이 실패한 ERR-050은 고정 시각 fixture로 보완해 최종 재검증했다. 두 오류는 사용자가 `TROUBLESHOOTING.md`에 직접 반영하였다.
 - COMMIT-013은 SHA `14d40b6cc47707e8c292635170310b1ee9370dda`, 메시지 `feat: MemberService 상세 업무 로직 구현`으로 2026-12-22 01:34:28 KST Commit, 01:38 KST Push되었다. 1개 신규·12개 수정·0개 삭제, 13개 파일, +1268/-7이며 당시 로컬·원격 HEAD 일치와 clean 상태를 확인했다.
-- 다음 작업은 4-4-6 MemberController 구현 및 격리 검증 결과에 대한 COMMIT-014 대상 검토이다. 4-4-7 Oracle 통합 검증과 5단계 실제 인증·세션 검증은 후속 작업으로 유지하며, 4-4 Member CRUD 전체 완료로 처리하지 않는다.
+- COMMIT-014는 `feat: MemberController 구현 및 HTTP 요청·응답 검증`으로 2026-12-22 11:03:09 KST Commit, 11:04 KST Push되었다. 신규 1개·수정 10개·삭제 0개, +619/-7이며 누적 Commit은 14개다.
+
+## 29. 2026-12-22 — MemberService 실제 Oracle 통합 검증
+
+- 기존 Product Oracle 테스트의 고정 `HEARINGHEALTHCARE_TEST`·FREEPDB1·환경변수 비밀번호·`ddl-auto=validate`·SQL init 차단 방식을 재사용한 `MemberServiceOracleIntegrationTests`를 추가했다.
+- 사용자가 `HEARING_TEST_DB_PASSWORD` 전달 여부를 확인한 단일 PowerShell 블록에서 전용 테스트를 실행했고 `BUILD SUCCESSFUL in 17s`, `TEST_EXIT_CODE=0`을 확인했다. XML은 tests=7, failures=0, errors=0, skipped=0, time=9.397초다.
+- 실제 Spring `MemberService` Bean과 Oracle Repository로 회원가입·IDENTITY·정규화·USER 역할·Argon2id PHC 저장/matches/255자 제한, 본인 조회, 이름·이메일 변경/no-op, 비밀번호 변경과 실패 원자성, 잘못된 ID·ADMIN 역할을 검증했다.
+- Service 중복 사전 검사와 Oracle `UNIQUE_MEMBERS_3` 직접 위반을 구분했다. 동시 중복 생성은 독립 트랜잭션 두 개 중 1개 성공·1개 실패와 최종 1행을 확인했다. 정확한 HTTP 409 변환은 실제 인증 HTTP 단계의 미검증 한계로 남긴다.
+- commit 후 독립 재조회, 강제 예외 rollback 후 미존재, `PESSIMISTIC_WRITE` 대기·해제·순차 반영을 실제 Oracle에서 확인했다. 각 테스트 전 기존 회원 ID 집합을 저장하고 종료 시 실행 prefix 회원만 삭제한 뒤 기존 ID 집합 일치와 prefix 잔존 0건을 assertion했다.
+- 최초 사용자 실행은 테스트 JVM에 환경변수가 전달되지 않아 7/7 FAIL했으며 DataSource 생성 전에 보호 검사로 중단되어 DB 접속·DML은 없었다. 코드 수정 없이 같은 PowerShell 프로세스에서 환경변수를 검증·전달해 성공했다.
+- Member DTO 8개·Service 15개·Controller 10개, 총 33/33 회귀 테스트는 33초에 PASS했고 `build -x test`는 7초에 PASS했다. 운영 코드·DB 구조·기존 테스트는 변경하지 않았다.
+- 다음 작업은 사용자 오류 문서 갱신과 COMMIT-015 반영 검토다. 실제 로그인·HttpSession·CSRF·비밀번호 변경 HTTP는 5단계, 회원 탈퇴는 4-16에서 진행한다.
+
+### 29.1 오류 기록 통합 반영 및 COMMIT-015 준비
+
+- 2026-12-22 사용자 승인에 따라 `TROUBLESHOOTING.md`를 사용자 전용 수정 방식에서 ChatGPT 검토·사용자 승인 범위의 Codex 직접 갱신 방식으로 변경했다. Git Add·Commit·Push는 계속 사용자만 수행한다.
+- 기존 ERR-043 상세 기록에 4-4-6 Markdown 검색과 4-4-7 Java 검색의 Windows 글로브 오류 재발·정상 재검색 이력을 추가했으며 해결 완료 상태와 번호를 유지했다.
+- ERR-051 환경변수 미전달, ERR-052 첨부 텍스트 접근 실패, ERR-053 작업공간 연결 실패를 신규 등록했다. 전체 53건, 해결 51건, 부분 해결 2건, 미해결 0건, 해결률 96.23%, 다음 번호 ERR-054로 실제 파일 집계를 갱신했다.
+- ERR-052·053은 ChatGPT가 전달한 기존 작업 이력임을 명시하고 원본 로그를 Codex가 독립 확인한 것으로 기록하지 않았다. 원래 첨부 방식과 원래 작업공간 복구는 NOT TESTED로 유지했다.
+- 기능 단위로 구현·검증·관련 문서 갱신을 연속 수행하고 불필요한 중간 승인과 완료 검증 반복을 줄이는 운영 방식을 AGENTS.md에 반영했다. 보안·무결성·검증·사용자 Git 작업 기준은 유지했다.
+- COMMIT-015 후보는 Member Oracle 테스트 1개, 기존 관련 문서, AGENTS.md와 오류 기록 운영 변경을 포함한다. HearingAid CRUD에는 진입하지 않았다.

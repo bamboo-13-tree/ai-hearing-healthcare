@@ -256,3 +256,14 @@ PASS, FAIL, NOT TESTED, BLOCKED, N/A를 구분한다. 빌드 성공만으로 기
 - **PASS:** 4개 매핑, 201/200, DTO 변환과 Service 위임, 요청 속성 회원 ID 전달, 400·401·403·409, malformed JSON 400, snake_case 7개 응답 필드, 비밀번호·해시 제외, 비밀번호 URL 미매핑 404
 - **NOT TESTED:** 실제 SecurityFilterChain, HttpSession, CSRF, Oracle 저장·조회·트랜잭션, 전체 테스트 모음
 - **검증 방식:** standalone MockMvc + mock `MemberService`; 실제 인증 성공을 의미하지 않음
+
+### MemberService 실제 Oracle 통합 검증
+
+- **검증일:** 2026-12-22 / 4-4-7
+- **전용 실행:** BUILD SUCCESSFUL in 17s, TEST_EXIT_CODE=0
+- **XML:** tests=7, failures=0, errors=0, skipped=0, time=9.397s
+- **PASS:** `HEARINGHEALTHCARE_TEST`·CURRENT_SCHEMA·FREEPDB1, 실제 Service Bean/Repository, IDENTITY, commit·독립 재조회, rollback, Oracle UNIQUE, 비관적 잠금 대기·해제, 동시 중복 1승 1패, Argon2id 저장·matches, 수정/no-op, 비밀번호 실패 원자성
+- **복구 PASS:** 매 테스트 전후 기존 회원 ID 집합 일치 및 `m47_` 실행 prefix 잔존 0건
+- **회귀:** DTO 8 + Service 15 + Controller 10 = 33/33 PASS, failures=0, errors=0, skipped=0, BUILD SUCCESSFUL in 33s
+- **빌드:** `build -x test` BUILD SUCCESSFUL in 7s
+- **NOT TESTED:** 실제 SecurityFilterChain·HttpSession·CSRF·비밀번호 변경 HTTP, 회원 탈퇴, 동시 UNIQUE 실패의 정확한 HTTP 409 변환

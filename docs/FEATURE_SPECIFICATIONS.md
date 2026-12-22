@@ -63,5 +63,14 @@
 - 클라이언트 JSON의 `member_id`와 `role`은 인증정보로 사용하지 않는다.
 - 비밀번호 변경 HTTP 매핑은 변경 후 세션 무효화 연동 전까지 노출하지 않는다.
 - 현재 검증은 standalone MockMvc와 mock Service 범위이며 실제 인증 필터·세션·CSRF·Oracle 계약 검증은 후속 단계다.
+
+### Member 기본 CRUD Oracle 검증 계약
+
+- **개발 단계:** 4-4-7
+- 실제 `MemberService`와 테스트 전용 Oracle을 사용하여 회원 생성·본인 조회·이름·이메일·내부 비밀번호 변경을 검증한다.
+- commit 후 독립 트랜잭션 재조회와 예외 rollback을 구분하고, 수정은 `PESSIMISTIC_WRITE` 잠금 대기·해제까지 확인한다.
+- Service 중복 사전 검사와 DB UNIQUE 최종 방어를 구분한다. 동시 중복 실패를 HTTP 409로 변환하는 계약은 아직 포함하지 않는다.
+- 각 테스트는 기존 회원 ID를 보존하고 자신이 생성한 실행 prefix fixture만 정리한다.
+- 회원 탈퇴와 실제 인증·세션·CSRF는 각각 4-16과 5단계 범위다.
 - **실제 구현·검증 상태:** mock Service 테스트 14/14 및 DTO 회귀 8/8 PASS
 - **제외 범위:** Controller, 실제 Oracle, HTTP, 세션·CSRF, 회원 탈퇴, 동시 UNIQUE 충돌의 정확한 409 변환

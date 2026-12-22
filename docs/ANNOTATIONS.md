@@ -42,3 +42,13 @@
 - **동작 원리:**
 - **코드 예시:**
 - **학습 상태:**
+
+### Member Oracle fixture 준비·복구
+
+- **어노테이션 이름:** `@BeforeEach`, `@AfterEach`
+- **사용 위치:** `MemberServiceOracleIntegrationTests.captureExistingMembers()`, `removeOnlyThisRunFixturesAndVerifyExistingMembers()`
+- **의미:** 각 테스트 메서드 실행 전과 실행 후에 지정 메서드를 호출하는 JUnit Jupiter lifecycle 어노테이션
+- **사용 이유:** 테스트마다 실제 Oracle 접속 보호와 기존 회원 ID 기준을 확인하고, 성공·실패 여부와 관계없이 실행 prefix fixture를 정리한 뒤 원상복구를 검증하기 위해 사용
+- **동작 원리:** Spring Test가 준비한 테스트 인스턴스에서 JUnit이 각 `@Test` 전후에 lifecycle 메서드를 실행한다. `@AfterEach` assertion 실패도 해당 테스트 실패로 반영된다.
+- **코드 예시:** `@BeforeEach void captureExistingMembers()`, `@AfterEach void removeOnlyThisRunFixturesAndVerifyExistingMembers()`
+- **학습 상태:** 학습 필요

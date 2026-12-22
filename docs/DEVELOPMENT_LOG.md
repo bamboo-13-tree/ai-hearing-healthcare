@@ -119,5 +119,16 @@
 - **실행 명령 및 결과:** 컴파일 PASS, Controller·Service·DTO 총 33/33 PASS, `build -x test` PASS
 - **미완료·차단 사항:** 실제 SecurityFilterChain·세션·CSRF·Oracle·비밀번호 변경 HTTP·전체 test NOT TESTED
 - **관련 기록 참조:** `PROGRESS.md` 28장, `docs/TEST_RESULTS.md`
-- **Git 반영 상태:** COMMIT-014 후보이며 Add·Commit·Push는 수행하지 않음
-- **다음 작업:** 사용자 검토, ERR-049·ERR-050 사용자 기록, COMMIT-014 반영 여부 판단
+- **Git 반영 상태:** COMMIT-014 `feat: MemberController 구현 및 HTTP 요청·응답 검증`을 2026-12-22 11:03:09 KST Commit, 11:04 KST Push 완료
+- **다음 작업:** 4-4-7 Member 실제 Oracle 통합 검증
+
+### MemberService 실제 Oracle 통합 검증
+
+- **작업일:** 2026-12-22 / 4-4-7
+- **목적:** 실제 Spring Service Bean과 테스트 전용 Oracle로 Member 기본 CRUD·보안 저장·트랜잭션·동시성·복구 검증
+- **변경 파일:** `MemberServiceOracleIntegrationTests.java` 및 관련 문서
+- **실제 결과:** Oracle 7/7 PASS(9.397초, BUILD SUCCESSFUL in 17s), Member 회귀 33/33 PASS(33초), `build -x test` PASS(7초)
+- **데이터 복구:** 테스트별 기존 회원 ID 집합 일치와 실행 prefix fixture 잔존 0건 assertion PASS
+- **초기 실패:** 환경변수 미전달로 7/7 FAIL했으나 DB 접속 전 보호 검사에서 중단; 코드 수정 없이 전달 방식을 바로잡아 해결
+- **미완료:** 실제 인증·세션·CSRF·비밀번호 변경 HTTP, 회원 탈퇴, 동시 UNIQUE 실패의 HTTP 409 변환
+- **Git 상태:** COMMIT-015 후보, Add·Commit·Push 미수행
