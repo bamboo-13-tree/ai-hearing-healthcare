@@ -1,5 +1,13 @@
 # 개인 기여도 및 AI 활용
 
+## 4-6~4-10 통합 CRUD 기여
+
+- 사용자: 확정 DB/API/업무 정책과 통합 범위 승인, 필요한 Oracle 비밀번호 입력 및 Git 작업 담당.
+- ChatGPT: 통합 작업 범위와 완료 기준 정리, 결과 검토 담당.
+- Codex: 기존 설계 대조, DTO·Service·Controller·Repository 상세 구현, 비DB/Oracle 테스트 작성, 비DB 회귀·빌드·오류 해결·관련 문서 갱신 담당.
+- 2026-12-22 20:52 KST 사용자: 테스트 전용 비밀번호 직접 입력 및 Oracle 통합 테스트 3/3 실행 성공. Codex: 실행 XML/HTML과 코드 assertion 대조, fixture 복구 근거 확인, 미검증 항목 정리와 결과 문서 갱신. ChatGPT는 결과 검토 및 개발 진행 관리 역할을 담당한다. 사용자 학습 완료 여부는 별도 확인 대상이다.
+- 후속 필수 검증 보강: 사용자는 테스트 보강 범위를 승인하고 2026-12-22 21:16 KST 신규 Oracle 4/4를 직접 실행했다. Codex는 기존 테스트 3개 파일에 보강하여 Service·Controller 23/23을 직접 실행·검증하고 신규 Oracle 4개를 컴파일했으며, 사용자 실행 XML과 assertion 및 데이터 복구를 대조하여 최종 문서를 갱신했다. ChatGPT는 작업 관리 및 결과 검토 역할을 담당하며 사용자가 Git 반영 및 최종 의사결정을 수행한다.
+
 ## 4-5-2 HearingAid CRUD 기여
 
 - 사용자: 정책·범위 승인, 기본 골격, 잘못된 경로 정리와 Service import 추가, 실제 Oracle 비밀번호 입력·테스트 실행 및 Git 작업 담당.

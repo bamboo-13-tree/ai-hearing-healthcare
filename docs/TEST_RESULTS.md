@@ -1,5 +1,72 @@
 # 테스트 및 검증
 
+## 4-6~4-10 비DB·컴파일 검증
+
+- 신규 `RelatedCrudDtoTests` 6개, `RelatedCrudServiceTests` 5개, `RelatedCrudControllerTests` 5개: 16/16 PASS.
+- 기존 Member 33개와 HearingAid 19개 포함 회귀: 68/68 PASS, failures=0, errors=0, skipped=0, XML 합산 time=4.535초, BUILD SUCCESSFUL in 33s.
+- 후속 보정 후 최신 신규 테스트: DTO 6, Service 6, Controller 5, 총 17/17 PASS, failures=0, errors=0, skipped=0, XML 합산 2.720초, BUILD SUCCESSFUL in 14s. 숫자 scale 차이 no-op 보강 테스트 포함. Oracle 테스트 클래스도 컴파일됐다.
+- `compileJava compileTestJava`: PASS(1분 12초), Oracle 테스트 추가 후 `compileTestJava`: PASS(29초).
+- 최종 비접속 `build -x test`: PASS(9초).
+- 후속 보정 후 비접속 `build -x test`: PASS(30초), 종료 코드 0.
+- 초기 `RelatedCrudOracleIntegrationTests` 3개는 작성 및 컴파일 PASS, 비밀번호 환경변수 부재로 BLOCKED였다. 아래 실제 사용자 후속 실행으로 해제됐다.
+
+### 실제 Oracle 사용자 실행 및 assertion 대조 (2026-12-22)
+
+- 사용자 실행 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.RelatedCrudOracleIntegrationTests"`: PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 17s, TEST_EXIT_CODE=0. HikariCP 정상 종료는 사용자 콘솔 결과 기준이다.
+- 실제 XML `build/test-results/test/TEST-kim.boot.hearinghealthcare.RelatedCrudOracleIntegrationTests.xml` 및 HTML 클래스 보고서는 생성/수정 20:52:23 KST(HTML 수정 시각), XML 시작 `2026-12-22T11:52:15.390Z`, 클래스명 일치, tests=3, failures=0, errors=0, skipped=0, suite time=7.754초. 테스트 소스 수정 시각은 20:45:38 KST로 XML 생성보다 앞선다.
+
+| 실제 테스트 | XML 개별 시간 | 핵심 assertion (PASS) |
+|---|---:|---|
+| `performsActualCrudOwnershipReferencesAndRollback` | 0.552초 | Setting trim·상세/목록/current·메모 수정·타 회원 거부·사용 참조 삭제 차단, Usage MANUAL·조회·소수 scale no-op·null PATCH·겹침 거부, Status UNVERIFIED·ADMIN 검증/정정·USER 확인 후 수정 거부·추적 4개 초기화, HearingTest 목록·메모 null·상세, Result 기본 MEASURED·복합 중복 사전 거부·NO_RESPONSE/null·부모 삭제 시 자식 삭제, Feedback trim·조회·점수 수정·Usage 참조 삭제 차단, 6개 대상 삭제 확인 및 rollback 후 10개 fixture ID 미존재 |
+| `distinguishesServiceDuplicateCheckFromActualOracleUniqueConstraint` | 0.998초 | 저장소 `saveAndFlush`에서 DataIntegrityViolationException, SQL 오류 코드=1 및 `UNIQUE_HEARING_TEST_RESULTS_84` 확인. 실제 로그에 ORA-00001과 해당 이름 존재. rollback 후 부모 회원·검사·첫 결과 ID 미존재 |
+| `actualPessimisticLockSerializesIndependentTransactions` | 0.354초 | 서로 다른 트랜잭션으로 동일 사용자/기기/사용 기간 등록 경쟁, 두 번째 작업 대기(300ms), 첫 번째 commit 이후 OVERLAPPING_USAGE 거부 및 저장 행 1개 확인. worker 종료 후 해당 기기의 usage·기기·회원만 삭제, 독립 트랜잭션 재조회에서 미존재 |
+
+- 모든 테스트의 `@BeforeEach`에서 DML 전 USER/CURRENT_SCHEMA=`HEARINGHEALTHCARE_TEST`, CON_NAME=`FREEPDB1` 검증, `ddl-auto=validate`, `spring.sql.init.mode=never` 및 테스트 DataSource 설정 적용. `@AfterEach`의 MEMBERS, HEARING_AIDS, HEARING_AID_SETTINGS, HEARING_AID_USAGE_LOGS, HEARING_AID_STATUS_LOGS, HEARING_TESTS, HEARING_TEST_RESULTS, USER_FEEDBACKS 전후 행 수 일치 assertion PASS. 값 전체 및 해시 동일성은 NOT TESTED, IDENTITY 증가분은 복구 대상 제외.
+- 기존 HearingAid 하위 참조 6종 삭제 거부는 4-5-2 실제 Oracle `rejectsDeletionForEveryActualChildReference` PASS 및 기존 결합 회귀의 `blocksDeletionForEveryChildReferenceAndDeletesUnreferencedDevice` PASS를 유지한다. 이번 Oracle 클래스에서 HearingAidService.delete 직접 검증 및 삭제/하위 등록 경쟁은 수행하지 않았다. 기존 삭제 정책과 관련 Repository 메서드는 변경되지 않았다.
+
+### 남은 직접 검증 범위 (NOT TESTED)
+
+- 4-6 Setting: 서로 다른 설정들의 최신 정렬/동률 처리와 참조 중인 설정의 실제 변경 거부(삭제 거부는 PASS).
+- 4-7 Usage: 정상 인접 기간 등록, 타 기기·미존재 설정 참조, 시작/종료 역전·미래 시간 Service 차단의 독립 검증.
+- 4-8 Status: 미확인 상태의 USER 일반 PATCH 성공, 비ADMIN의 관리자 검증·정정 요청 거부.
+- 4-9 HearingTest/Result: 결과 단독 삭제의 실제 Service/Repository 실행(부모 삭제 연동과 mock HTTP 매핑은 PASS), 삭제 중 일부 실패의 원자적 rollback 검증, 별도 부모/타 회원 결과 접근 거부.
+- 4-10 Feedback: 타 기기 또는 미존재 사용 기록 참조 차단(타 기기 설정 참조 mock PASS), 타 회원 피드백 접근·변경 거부.
+- 공통: 각 신규 Service의 미인증/존재하지 않는 회원/ROLE 및 타 회원 접근 예외 전반, 일부 정상 HTTP 목록/상세·수정·삭제 매핑 및 업무 오류 응답은 개별 테스트 assertion이 부족하다. 실제 인증된 HTTP·SecurityFilterChain·HttpSession·CSRF는 5단계 대상이다.
+- 위 항목은 20:52 KST 실행 결과 검토 당시의 미검증 이력이다. 이후 사용자 통합 승인에 따른 보강 결과는 아래에 기록한다.
+
+### 필수 검증 보강 (2026-12-22 21:05 KST)
+
+- 변경 파일: 기존 `RelatedCrudServiceTests.java`, `RelatedCrudControllerTests.java`, `RelatedCrudOracleIntegrationTests.java` 3개. 운영 Java·기존 DTO 테스트·DB 구조·의존성은 변경하지 않았다.
+- Service 7개 추가(총 13), Controller 5개 추가(총 10). 실제 명령 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.RelatedCrudServiceTests" --tests "kim.boot.hearinghealthcare.RelatedCrudControllerTests"` 결과 BUILD SUCCESSFUL in 1m 16s, 종료 코드 0. XML 23/23 PASS, failures/errors/skipped=0, 합산 2.827초(Service 0.484초, Controller 2.343초). 기존 DTO 6/6 PASS 재사용(현재 총 비DB 테스트 29개이며 단일 결합 실행은 아님). 기존 Member/HearingAid 회귀는 앞선 68/68 이력 유지.
+- Oracle 기존 3개는 이전 실행 3/3 PASS 유지. 신규 `supplement*` 4개를 추가했고 `compileTestJava` 및 컴파일된 클래스의 4개 메서드 존재를 확인했다. 21:05 KST 당시 비밀번호 미전달로 신규 Oracle 실행이 BLOCKED였으며 아래 상태 및 21:16 KST 후속 실제 실행 결과로 해제했다.
+
+| 이전 누락 항목 | 보강 테스트·핵심 assertion | 현재 상태 |
+|---|---|---|
+| Setting 최신 정렬/동률 및 참조 중 변경 | Oracle `supplementSettingOrderingAdjacentUsageAndReferencedUpdate`: 실제 3개 정렬/동률 ID 순서, current, 참조 변경 거부 및 저장 메모 유지 | Oracle PASS |
+| Usage 인접 기간 및 잘못된 설정·날짜 | 동일 Oracle: 인접 두 행 저장·경계 일치 및 잘못된 설정 PATCH 거부/기존 참조 유지. Service `usageRejectsInvalidDatesAndForeignOrMissingSettingsWithoutSaving`: 타 기기/미존재 설정, 역전·동일·미래 날짜 차단과 저장소 미호출 | Service PASS / Oracle PASS |
+| Status USER 일반 수정 및 비ADMIN 검증·정정 차단 | Oracle `supplementUnverifiedUserPatchAndFeedbackReferenceProtection`: 상태/증상 실제 재조회, UNVERIFIED 및 추적값 NULL 유지. Service `statusAdminOperationsRejectNonAdminBeforeAnyDomainAccess`: 미인증·미존재·USER 관리자 요청 거부, 도메인 저장소 미호출 | Service PASS / Oracle PASS |
+| Result 단독 삭제, 부분 실패 rollback, 별도 부모·타 회원 | Oracle `supplementStandaloneResultDeleteAndAtomicRollbackAfterDeletion`: 실제 Service Bean 단독 삭제 commit 후 부모/다른 결과 유지, 실제 자식 DELETE·flush 후 부모 삭제에 의도적으로 예외 주입(부모 Repository만 위임 mock), 독립 트랜잭션에서 부모/자식 복구. Service `parentDeletePropagatesFailureAfterChildFlush`, `hearingTestsRejectForeignOwnerAndResultFromAnotherParent`: 삭제 순서·예외 전달·별도 부모 및 소유권 거부, 변경 호출 없음 | Service PASS / Oracle PASS |
+| Feedback 잘못된 사용 기록 및 타 회원 | Oracle `supplementUnverifiedUserPatchAndFeedbackReferenceProtection`: 타 기기 사용 참조 PATCH 차단 후 값 유지. Service `feedbackRejectsForeignOwnerAndForeignOrMissingUsageReference`: 타 기기·미존재 usage, 타회원 조회/수정/삭제 차단, 값 유지와 저장·삭제 미호출 | Service PASS / Oracle PASS |
+| 공통 미인증·미존재·ROLE·타 회원 | Service `allUserServicesRejectMissingIdentityAndAdminRoleBeforeDomainAccess`, `foreignAidOwnershipRejectsNestedReadAndWriteBeforeChildAccess` 및 검사·피드백 소유권 테스트: 5개 Service 및 결과의 읽기/쓰기 대표 경로, 저장소 미호출·자원 변경 방지 | PASS |
+| HTTP 목록/상세·수정·삭제 및 업무 오류 | Controller 5개 추가: 대상 6개 DTO 응답 JSON snake_case ID 및 주요 필드, 각 미검증 매핑, request attribute/위조 헤더, 400 INVALID_DATE_RANGE, 401 UNAUTHENTICATED, 403 FORBIDDEN, 404 RESOURCE_NOT_FOUND, 409 RESOURCE_IN_USE 실제 mock HTTP 응답 | PASS |
+| HearingAid 삭제/하위 등록 경쟁 | Oracle `supplementHearingAidDeletionBlocksConcurrentChildRegistration`: 실제 Service Bean 삭제 트랜잭션, 독립 등록 대기, 삭제 commit 후 RESOURCE_NOT_FOUND·등록 행 없음 | Oracle PASS |
+
+### 신규 Oracle 보강 실제 실행 (2026-12-22 21:16 KST)
+
+- 사용자 실행 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.RelatedCrudOracleIntegrationTests.supplement*"`: PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 15s, 4 actionable tasks: 1 executed, 3 up-to-date, TEST_EXIT_CODE=0. HikariCP 정상 종료는 사용자 콘솔 결과 기준이다.
+- 실제 최신 XML 생성·수정 및 HTML 클래스 보고서 수정 시각 21:16:13 KST. XML suite 시작 `2026-12-22T12:16:05.993Z`, 대상 클래스 일치, tests=4, failures=0, errors=0, skipped=0, suite time=7.258초. 테스트 소스 수정 시각 21:05:10 KST로 XML 생성보다 앞선다.
+
+| 신규 Oracle 테스트 | XML 개별 시간 | 결과 |
+|---|---:|---|
+| `supplementSettingOrderingAdjacentUsageAndReferencedUpdate` | 0.200초 | PASS |
+| `supplementUnverifiedUserPatchAndFeedbackReferenceProtection` | 1.034초 | PASS |
+| `supplementStandaloneResultDeleteAndAtomicRollbackAfterDeletion` | 0.382초 | PASS |
+| `supplementHearingAidDeletionBlocksConcurrentChildRegistration` | 0.412초 | PASS |
+
+- 위 보강 매핑 표의 모든 Oracle assertion 실행 PASS. 공통 BeforeEach의 실제 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST 및 CON_NAME=FREEPDB1, AfterEach의 대상 8개 테이블 전후 행 수 일치 assertion도 PASS. 앞선 2개 보강 테스트는 각각 9개·6개 fixture ID rollback 후 미존재, 결과 단독 삭제/부분 실패는 생성 4개 ID 최종 미존재, 기기 삭제 경쟁은 생성 회원/기기 ID 및 usage 미존재를 독립 트랜잭션에서 확인했다. 기존 데이터 보호는 생성 fixture만 정리하고 행 수 복구 및 ID 미존재를 확인한 범위이며 전체 기존 행 값·해시 동일성은 NOT TESTED다. IDENTITY 증가분은 복구 대상 제외.
+- 별도 실행 누적 Oracle 7/7 PASS(기존 3/3, 7.754초 + 신규 4/4, 7.258초 = suite time 합계 15.012초). 누적 비DB 29/29 PASS(기존 DTO 6/6 + 보강 Service 13/13 + Controller 10/10, 서로 다른 실행 결과). 앞선 68/68 회귀·최종 빌드 PASS 유지. 운영 코드 변경이 없어 기존 검증을 재실행하지 않았다.
+- 앞선 필수 미검증 목록 해소 및 4-6~4-10 최종 완료. 실제 인증된 HTTP, SecurityFilterChain, HttpSession, CSRF는 5단계 검증 대상이다. COMMIT-017 필요.
+
 ## HearingAid CRUD 비DB 및 실제 Oracle 검증
 
 - 2026-12-22: 최초 컴파일 PASS(1분 15초), DTO 6 + Service 8 + Controller 5 = 19/19 PASS.

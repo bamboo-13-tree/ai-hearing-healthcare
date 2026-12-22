@@ -1,5 +1,12 @@
 # 기술적 의사결정
 
+## 4-6~4-10 참조 및 잠금 정책 적용
+
+- 기존 Query Method와 `@Lock(PESSIMISTIC_WRITE)`만 사용하고 JPQL·Native Query·`@Query` 및 신규 의존성을 추가하지 않았다.
+- 잠금 순서는 Member→HearingAid/HearingTest→하위 행으로 고정했다. 피드백은 보청기 ID 확인용 read 후 보청기 잠금, 피드백 잠금 순서로 처리한다.
+- HearingTestResult 중복은 Service 사전 검사와 Oracle 복합 UNIQUE를 구분하며, 동시 경쟁의 최종 무결성은 DB 제약이 담당한다.
+- 상태 정정은 별도 이력 테이블을 추가하지 않고 확정 스키마의 검증 추적 필드를 null/UNVERIFIED로 원자 초기화한다.
+
 ## HearingAid 잠금·모드·정렬 결정
 
 - 잠금 순서는 `Member → HearingAid → Product`다. Product 신규 선택·변경 시에만 잠금과 ACTIVE 확인을 수행한다.

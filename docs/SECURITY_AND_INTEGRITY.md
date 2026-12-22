@@ -1,5 +1,13 @@
 # 보안 및 데이터 무결성
 
+## 4-6~4-10 적용 상태
+
+- 클라이언트의 member_id·role을 받지 않고 `verifiedMemberId`와 실제 Member 역할·소유권을 재검증한다.
+- 쓰기 작업은 Member→HearingAid/HearingTest→하위 행 순서의 비관적 잠금을 사용한다. UserFeedback 수정·삭제도 보청기를 먼저 잠근 뒤 피드백을 잠근다.
+- 사용 시간 겹침, 설정/사용/피드백의 동일 보청기 참조, 청력검사 결과 UNIQUE와 상태 검증 추적값을 Service와 Oracle 제약으로 보호한다.
+- 사용자 후속 Oracle 실행 3/3 PASS로 USER/CURRENT_SCHEMA=`HEARINGHEALTHCARE_TEST`, CON_NAME=`FREEPDB1`, rollback 및 독립 트랜잭션의 사용 기록 중복 차단, 지정 복합 UNIQUE 위반을 실제 검증했다. 개발용 Oracle 접속·DML은 이번 작업 범위에 포함되지 않았다.
+- 기존 3개와 신규 보강 4개 모두 각 테스트 전후 대상 8개 테이블 행 수 일치 및 생성 fixture 미존재 assertion PASS. 추가로 참조 중 설정 변경 차단, 미확인 상태 USER 수정, 타 기기 설정·사용 참조 거부, 단독 결과 삭제 commit, 실제 자식 삭제 후 부모 Repository 실패를 주입한 rollback 복구, 보청기 삭제 commit 후 하위 등록 거부를 확인했다. Service 보강의 미인증·ROLE·타 회원·잘못된 참조 차단도 PASS다. 기존 전체 행 값 또는 해시 동일성 비교, 실제 인증된 HTTP·세션·CSRF는 NOT TESTED로 유지한다.
+
 ## HearingAid CRUD 적용 상태
 
 - Controller는 `verifiedMemberId`만 전달하고 Service는 실제 Member·USER·본인 소유권을 재검증한다.

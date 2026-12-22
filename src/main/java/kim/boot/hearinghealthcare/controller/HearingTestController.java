@@ -1,4 +1,16 @@
 package kim.boot.hearinghealthcare.controller;
-
-public class HearingTestController {
+import java.util.List;import org.springframework.http.*;import org.springframework.web.bind.annotation.*;import kim.boot.hearinghealthcare.common.JsonInputValidator;import kim.boot.hearinghealthcare.dto.*;import kim.boot.hearinghealthcare.service.HearingTestService;import tools.jackson.databind.JsonNode;
+@RestController @RequestMapping(path="/api/hearing-tests",produces=MediaType.APPLICATION_JSON_VALUE)
+public class HearingTestController{
+ private final HearingTestService service;public HearingTestController(HearingTestService s){service=s;}
+ @GetMapping public List<HearingTestResponse> list(@RequestAttribute(name="verifiedMemberId",required=false)Long m){return service.list(m);}
+ @GetMapping("/{test_id}") public HearingTestResponse get(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id){return service.get(m,JsonInputValidator.externalId(id));}
+ @PostMapping(consumes=MediaType.APPLICATION_JSON_VALUE) public ResponseEntity<HearingTestResponse> create(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@RequestBody JsonNode j){return ResponseEntity.status(HttpStatus.CREATED).body(service.create(m,HearingTestCreateRequest.fromJson(j)));}
+ @PatchMapping(path="/{test_id}",consumes=MediaType.APPLICATION_JSON_VALUE) public HearingTestResponse patch(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id,@RequestBody JsonNode j){return service.patch(m,JsonInputValidator.externalId(id),HearingTestPatchRequest.fromJson(j));}
+ @DeleteMapping("/{test_id}") public ResponseEntity<Void> delete(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id){service.delete(m,JsonInputValidator.externalId(id));return ResponseEntity.noContent().build();}
+ @GetMapping("/{test_id}/results") public List<HearingTestResultResponse> listResults(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id){return service.listResults(m,JsonInputValidator.externalId(id));}
+ @GetMapping("/{test_id}/results/{result_id}") public HearingTestResultResponse getResult(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id,@PathVariable("result_id")String rid){return service.getResult(m,JsonInputValidator.externalId(id),JsonInputValidator.externalId(rid));}
+ @PostMapping(path="/{test_id}/results",consumes=MediaType.APPLICATION_JSON_VALUE) public ResponseEntity<HearingTestResultResponse> createResult(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id,@RequestBody JsonNode j){return ResponseEntity.status(HttpStatus.CREATED).body(service.createResult(m,JsonInputValidator.externalId(id),HearingTestResultCreateRequest.fromJson(j)));}
+ @PatchMapping(path="/{test_id}/results/{result_id}",consumes=MediaType.APPLICATION_JSON_VALUE) public HearingTestResultResponse patchResult(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id,@PathVariable("result_id")String rid,@RequestBody JsonNode j){return service.patchResult(m,JsonInputValidator.externalId(id),JsonInputValidator.externalId(rid),HearingTestResultPatchRequest.fromJson(j));}
+ @DeleteMapping("/{test_id}/results/{result_id}") public ResponseEntity<Void> deleteResult(@RequestAttribute(name="verifiedMemberId",required=false)Long m,@PathVariable("test_id")String id,@PathVariable("result_id")String rid){service.deleteResult(m,JsonInputValidator.externalId(id),JsonInputValidator.externalId(rid));return ResponseEntity.noContent().build();}
 }

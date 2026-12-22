@@ -1,0 +1,9 @@
+package kim.boot.hearinghealthcare.dto;
+import java.time.LocalDate;import java.util.Set;import kim.boot.hearinghealthcare.common.JsonInputValidator;import tools.jackson.databind.JsonNode;
+public final class UserFeedbackCreateRequest{
+ private static final Set<String> FIELDS=Set.of("hearing_aid_id","setting_id","usage_log_id","satisfaction_score","content","feedback_date");private final Long hearingAidId,settingId,usageLogId;private final Integer satisfactionScore;private final String content;private final LocalDate feedbackDate;
+ public UserFeedbackCreateRequest(Long a,Long s,Long u,Integer score,String c,LocalDate d){hearingAidId=a;settingId=s;usageLogId=u;satisfactionScore=score;content=c;feedbackDate=d;}
+ public static UserFeedbackCreateRequest fromJson(JsonNode input){JsonNode o=JsonInputValidator.requireObject(input);JsonInputValidator.validateAllowedFields(o,FIELDS);Long a=JsonInputValidator.externalId(JsonInputValidator.field(o,"hearing_aid_id",true,false));int score=JsonInputValidator.integer(JsonInputValidator.field(o,"satisfaction_score",true,false),1,5);LocalDate d=JsonInputValidator.localDate(JsonInputValidator.field(o,"feedback_date",true,false));return new UserFeedbackCreateRequest(a,id(o,"setting_id"),id(o,"usage_log_id"),score,text(o,"content"),d);}
+ private static Long id(JsonNode o,String n){return !o.has(n)||o.get(n).isNull()?null:JsonInputValidator.externalId(o.get(n));}private static String text(JsonNode o,String n){return !o.has(n)||o.get(n).isNull()?null:JsonInputValidator.string(o.get(n),Integer.MAX_VALUE,true,true);}
+ public Long getHearingAidId(){return hearingAidId;}public Long getSettingId(){return settingId;}public Long getUsageLogId(){return usageLogId;}public Integer getSatisfactionScore(){return satisfactionScore;}public String getContent(){return content;}public LocalDate getFeedbackDate(){return feedbackDate;}
+}

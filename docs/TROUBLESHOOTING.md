@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 59 |
-| 해결 완료 | 57 |
+| 전체 등록 오류 | 61 |
+| 해결 완료 | 59 |
 | 부분 해결 | 2 |
 | 미해결 | 0 |
 | 미해결·진행 중 합계 | 2 |
-| 해결률(57/59) | 96.61% |
-| 다음 신규 오류 번호 | ERR-060 |
+| 해결률(59/61) | 96.72% |
+| 다음 신규 오류 번호 | ERR-062 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -88,6 +88,8 @@
 | ERR-057 | Oracle 통합 테스트 Boolean 반환형 추론 컴파일 오류 | 2026-12-22 | 해결 완료 |
 | ERR-058 | 동일 파일 다중 Update 문서 패치 검증 실패 | 2026-12-22 | 해결 완료 |
 | ERR-059 | 오류 문서 패치 기준 제목 불일치 | 2026-12-22 | 해결 완료 |
+| ERR-060 | 신규 통합 테스트의 DTO 계약명 불일치 | 2026-12-22 | 해결 완료 |
+| ERR-061 | Gradle HTML 테스트 보고서 경로 조회 오류 | 2026-12-22 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -3934,6 +3936,8 @@ ERR-040에서 별도로 관리한다.
 
 ## ERR-042. PowerShell MD 인벤토리 집계 구문 오류
 
+- 2026-12-22 4-6~4-10 최종 확인 중 민감정보 후보 집계 `foreach (...) { ... } | Out-String`에서 동일 `ParserError: An empty pipe element is not allowed`가 재발했다. `$findings = foreach (...) { ... }`로 결과를 저장한 뒤 `Format-List`에 전달하여 실제 파일별 후보 집계 성공을 확인했다. 읽기 전용 명령 오류로 프로젝트 파일, Git index 및 DB에 영향이 없으며 기존 해결 상태와 ERR 번호를 유지한다.
+
 ### 1. 기본 정보
 
 - 오류 번호: ERR-042
@@ -4253,6 +4257,8 @@ Windows에서 ripgrep에 파일 경로 글로브를 직접 전달하여 경로 �
 ---
 
 ## ERR-044. 동일 경로 Delete/Add 복합 패치 검증 실패
+
+- 2026-12-22 재발(4-6~4-10): `HearingTestService.java`의 Delete/Add를 한 패치로 지정하여 `invalid patch: multiple operations target` 발생. 거부된 패치는 적용되지 않았으며 개별 패치로 파일을 재작성한 후 컴파일 및 비DB 테스트 성공을 확인했다. 기존 번호 및 해결 상태 유지.
 
 ### 1. 기본 정보
 
@@ -5510,7 +5516,7 @@ Codex가 이번 작업에서 원본 연결 오류 로그를 독립적으로 확�
 - 원인: PowerShell의 `rg` 인수에 Bash식 `{repository,dto,service,controller}` 경로를 사용했다.
 - 영향: 읽기 전용 검색만 실패했고 파일·Git index·DB 변경은 없었다.
 - 해결·검증: 각 디렉터리를 별도 인수로 전달한 재검색이 종료 코드 0으로 완료되었다.
-- 재발: 최종 Git·민감정보 점검 명령에서 같은 중괄호 경로를 다시 사용해 동일 ParserError가 1회 재발했다. 파일 변경 전 실패했으며 경로를 개별 인수로 바꾼 즉시 종료 코드 0으로 재검증했다.
+- 재발: 4-5-2 최종 Git·민감정보 점검과 4-6~4-10 최종 정적 검색에서 같은 중괄호 경로를 사용해 동일 ParserError가 재발했다. 각 실패는 파일·Git index·DB를 변경하지 않았으며 경로를 개별 인수로 바꾼 즉시 정상 재검증했다.
 - 상태: 해결 완료. 단순 안내만으로 재발 방지가 충분하지 않았으므로 Windows 명령 작성 시 경로를 개별 나열하고 필요 시 `-g`만 사용한다.
 
 ## ERR-057. Oracle 통합 테스트 Boolean 반환형 추론 컴파일 오류
@@ -5524,6 +5530,8 @@ Codex가 이번 작업에서 원본 연결 오류 로그를 독립적으로 확�
 - 상태: 컴파일 오류 해결 완료. 실제 Oracle 실행은 환경변수 미전달로 BLOCKED이며 별도다.
 
 ## ERR-058. 동일 파일 다중 Update 문서 패치 검증 실패
+
+- 2026-12-22 재발(4-6~4-10): 오류 집계와 상세 제목을 한 파일의 별도 Update 블록으로 지정하여 동일 `multiple operations target`으로 거부되었다. 단일 Update 블록으로 재작성하여 반영했다. 기존 번호 및 해결 상태 유지.
 
 - 발생·해결일: 2026-12-22 / 단계: 관련 Markdown 갱신
 - 실제 오류: `invalid patch: multiple operations target ... docs/TROUBLESHOOTING.md`.
@@ -6186,3 +6194,36 @@ ERR-033	RESOLVED
 전체 등록 오류 33건 / 해결 완료 32건 / 부분 해결 1건 / 해결률 96.97% / 다음 신규 오류 번호 ERR-034
 
 기록 및 검증 범위: 전달해 주신 실제 재검증 결과를 기준으로 작성했습니다. 추가로 확인된 초기화 문장 분리, 출력 처리 스레드 예외, Oracle 제약조건 위반을 각각 신규 오류로 분류했습니다. 실제 Java 검증 코드와 Oracle을 독립적으로 재실행하지 않았으며, 기존 JShell 오류의 세부 원인과 이전 실패 시도의 개별 DB 처리 이력은 미확인 상태로 유지합니다.
+
+---
+
+## ERR-060. 신규 통합 테스트의 DTO 계약명 불일치
+
+| 항목 | 내용 |
+|---|---|
+| 발생·해결일 | 2026-12-22 |
+| 개발 단계 | 4-6~4-10 보청기·청력 관련 CRUD 통합 개발 |
+| 발생 환경 | Windows 10, Java 21, Gradle 9.9.3, JUnit 5 |
+| 발생 위치 | `RelatedCrudDtoTests`, `RelatedCrudControllerTests` |
+| 실행 명령 | `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.RelatedCrudDtoTests" --tests "kim.boot.hearinghealthcare.RelatedCrudControllerTests"` |
+| 실제 오류 | 최초 `getNoiseLevelDb()` 심볼을 찾지 못해 `compileTestJava` 실패. 수정 후 11개 중 3개가 `INVALID_REQUEST` 또는 기대 200/실제 400으로 실패 |
+| 확인된 원인 | 신규 테스트가 실제 DTO 계약의 `getNoiseLevel()`, JSON `noise_level`, `fault_verification_note` 대신 다른 이름을 사용함 |
+| 추정 원인 | 없음 |
+| 해결 과정 | 실제 DTO 허용 필드와 getter를 다시 확인하고 테스트의 getter 및 JSON 필드명을 계약과 일치시킴 |
+| 실패한 방법 | 존재하지 않는 getter와 미허용 JSON 필드명으로 테스트를 먼저 작성한 방식 |
+| 수정 파일 | `RelatedCrudDtoTests.java`, `RelatedCrudControllerTests.java` |
+| 실제 재검증 | 신규 DTO·Service·Controller 16/16 PASS, 이어서 Member·HearingAid 포함 68/68 PASS, failures/errors/skipped=0 |
+| 해결 상태 | 해결 완료 |
+| 재발 방지 | 테스트 작성 전 DTO `FIELDS`와 공개 getter를 기준으로 요청·assertion 이름을 대조함 |
+| GitHub 반영 | 4-6~4-10 전체 검증 완료 후 기능 Commit에 포함 예정 |
+
+비밀번호·개인정보·Oracle 접속 비밀값은 오류 기록에 포함하지 않았다. 이 오류는 운영 코드 결함이 아니라 신규 테스트 코드의 계약명 불일치였다.
+
+## ERR-061. Gradle HTML 테스트 보고서 경로 조회 오류
+
+- 발생·해결일: 2026-12-22 / 단계: 4-6~4-10 Oracle 최종 결과 확인 / 환경: Windows PowerShell, Codex.
+- 명령: `Get-ChildItem build/reports/tests/test/classes -Filter '*RelatedCrudOracleIntegrationTests*'`.
+- 실제 오류: `Cannot find path 'C:\HearingHealthcare\hearinghealthcare\build\reports\tests\test\classes' because it does not exist.`
+- 확정 원인: 실제 보고서가 클래스명 디렉터리 바로 아래에 생성된 환경에서 `classes` 중간 디렉터리가 있다고 가정했다. 추정 원인 없음.
+- 해결 및 재검증: `rg --files build/reports/tests/test`로 실제 경로를 확인한 뒤 `build/reports/tests/test/kim.boot.hearinghealthcare.RelatedCrudOracleIntegrationTests/index.html`을 조회했다. 2026-12-22 20:52:23 KST 수정 시각 및 3개 테스트명 포함을 실제 확인했다.
+- 실패 시도는 최초 경로 조회 1회이며 프로젝트 코드·DB·Git index 변경은 없었다. 해결 완료. 재발 방지는 보고서 종류별 실제 파일 목록을 먼저 확인하는 것이다. 기능 검증 실패가 아닌 읽기 전용 도구 오류이며 관련 기록은 COMMIT-017 후보에 포함한다.

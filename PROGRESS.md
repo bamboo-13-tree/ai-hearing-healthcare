@@ -1,5 +1,36 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 31. 4-6~4-10 보청기·청력 관련 CRUD 구현 및 필수 통합 검증 완료 (2026-12-22)
+
+- COMMIT-016은 `4f30cbe2dc1caa03690479575fee58813fb45447`이며 `origin/main`과 일치하고, 작업 시작 시 Working Tree와 index가 clean이었다.
+- HearingAidSetting, HearingAidUsageLog, HearingAidStatusLog, HearingTest/HearingTestResult, UserFeedback의 DTO·Service·Controller와 필요한 Repository Query Method를 구현했다.
+- API는 USER 소유권, 문자열 외부 ID, PATCH 생략/null, no-op, Asia/Seoul timestamp, MANUAL 데이터 출처, 참조 무결성 및 Member→부모→자식 고정 잠금 순서를 적용한다.
+- 사용 기록 겹침 차단, 상태 기록 관리자 검증·정정, 검사 결과 주파수/상태/UNIQUE, 검사 삭제 시 자식 선삭제, 피드백의 동일 보청기 참조 검증을 구현했다.
+- 신규 DTO 6 + Service 5 + Controller 5 = 16/16 PASS다. 기존 Member 33개와 HearingAid 19개를 포함한 영향 범위 회귀는 68/68 PASS, failures/errors/skipped=0, XML 합산 time=4.535초다.
+- 후속 점검에서 숫자 scale 차이에 따른 no-op, 기존 허용값의 대소문자 계약, 청력검사 결과 중복의 공통 `INVALID_VALUE` 응답을 보정했다. 최신 신규 DTO 6 + Service 6 + Controller 5 = 17/17 PASS (failures/errors/skipped=0, XML 합산 2.720초, Gradle 14초)다. 기존 68개 결합 결과는 앞선 실행 이력이다.
+- `compileJava compileTestJava` 1분 12초 PASS, Oracle 테스트 포함 `compileTestJava` 29초 PASS, `build -x test` 9초 PASS다.
+- 후속 보정 후 최종 `build -x test` 30초 PASS, 종료 코드 0이다.
+- 초기 실제 Oracle 실행은 `HEARING_TEST_DB_PASSWORD` 부재로 BLOCKED였다. 2026-12-22 사용자 실제 실행은 PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 17s, TEST_EXIT_CODE=0이었다. XML 및 HTML 수정 시각 20:52:23 KST, 대상 클래스 일치, tests=3, failures/errors/skipped=0, time=7.754초를 확인했다. BLOCKED 해제 및 Oracle 3/3 PASS.
+- 대상 6개 Entity의 실제 등록·조회·수정과 삭제 흐름(검사 결과는 부모 삭제 경로), 테스트 전용 스키마 확인, 설정/사용 기록 참조 삭제 제한, 상태 ADMIN 확인·정정, 복합 UNIQUE ORA-00001 및 독립 트랜잭션 중복 사용 기록 경쟁, rollback/commit, fixture 복구가 PASS했다. 대상 8개 테이블의 전후 행 수 일치와 생성 ID 미존재가 확인 범위이며 기존 모든 행의 값·해시는 비교하지 않았다. 상세 assertion과 미검증 범위는 `docs/TEST_RESULTS.md`를 참조한다.
+- 기존 HearingAid의 하위 참조 6종 삭제 차단은 4-5-2 Oracle PASS 및 이전 68개 결합 회귀의 mock PASS를 유지한다. 삭제 서비스와 관련 기존 Query Method는 변경되지 않았으며 이번 3개 Oracle 테스트에서는 HearingAidService.delete를 직접 재호출하지 않았다.
+- 20:52 KST 실행 당시 미확인 상태 기록의 USER 일반 수정, 검사 결과 단독 삭제, 일부 권한·참조 차단 및 HTTP 매핑의 검증이 부족하여 완료 판정을 보류했다. 후속 보강 및 실제 실행 결과는 31.1~31.2에 기록한다. 실제 인증·세션·CSRF는 5단계 대상이다.
+- ERR-060 해결 상태를 유지하고 ERR-042 재발 및 신규 ERR-061(HTML 경로 조회 오류)을 해결 기록했다. 집계는 61건, 해결 59건, 부분 해결 2건, 해결률 96.72%, 다음 ERR-062다.
+- 당시 COMMIT-017은 남은 필수 검증 승인 및 보강 후 판단하기로 했다. Git Add·Commit·Push는 수행하지 않았다.
+
+### 31.1 필수 검증 보강 (2026-12-22 21:05 KST)
+
+- 사용자 통합 승인에 따라 기존 Service/Controller/Oracle 테스트 3개 파일에 누락 시나리오를 보강했다. 운영 Java 변경 없음.
+- 보강 Service 13/13, Controller 10/10 PASS(총 23, XML 2.827초, Gradle 1분 16초). 기존 DTO 6/6 및 Member/HearingAid 결합 회귀 68/68, 최종 빌드의 앞선 PASS를 유지한다.
+- 기존 Oracle 3/3 PASS 이력에 더해 필요한 실제 Oracle 검증 4개(`supplement*`)를 작성·컴파일했다. 당시 비밀번호 미전달로 신규 Oracle 실행은 BLOCKED였으며 해당 신규 4개만 후속 실행 대상으로 지정했다.
+- 당시 COMMIT-017은 신규 Oracle 4개 및 fixture 복구 확인 전까지 보류했다. 누락 항목별 결과는 `docs/TEST_RESULTS.md`를 참조한다.
+
+### 31.2 최종 완료 확인 (2026-12-22 21:16 KST)
+
+- 사용자 `RelatedCrudOracleIntegrationTests.supplement*` 실제 실행 성공: PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 15s, TEST_EXIT_CODE=0. 최신 XML/HTML 생성·수정 시각 21:16:13 KST, 테스트 4/4 PASS, failures/errors/skipped=0, suite time=7.258초. 이전 3/3과 별도 실행 합산 Oracle 7/7 PASS, suite time 합계 15.012초. 누적 비DB 29/29 PASS도 별도 실행 합산이다.
+- 설정 최신 순서/동률·참조 변경 거부, 인접 사용 기록·잘못된 설정 참조, 미확인 상태의 USER 수정·잘못된 피드백 사용 참조, 청력검사 결과 단독 삭제 commit 및 실제 자식 삭제 중 부모 삭제 실패 주입 rollback, 기기 삭제와 하위 기록 등록 경쟁을 검증했다. 이전 미검증 필수 항목은 보강 테스트 및 기존 결과를 통해 해소되었다.
+- 테스트 전용 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, 각 테스트 전후 대상 8개 테이블 행 수 일치 및 fixture 정리·미존재 assertion PASS. 전체 기존 행 값/해시 동일성은 NOT TESTED, IDENTITY 증가분 제외. 실제 인증·세션·CSRF는 5단계 대상이다.
+- 4-6~4-10 최종 완료. COMMIT-017 필요, 추천 메시지 `feat: 보청기 설정·사용 기록·청력검사 및 피드백 기능 구현`. 사용자 실행 결과와 Codex의 증거 대조·문서 갱신을 기록했으며 기존 코드·테스트·빌드 재실행·Git index 변경은 없었다. 다음 범위는 GitHub 반영 확인 후 4-11~4-15 통합 구현이다.
+
 ## 30. 4-5-2 HearingAid CRUD 통합 구현 및 검증 완료
 
 - 파일 경로 중복과 Controller import 수정 결과를 확인했으며 최초 `compileJava compileTestJava`가 1분 15초에 PASS했다.
@@ -25,7 +56,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (Product·Member·HearingAid CRUD 및 실제 Oracle 검증 완료, 다음 4-6~4-10) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-6~4-10 최종 완료: 비DB 29/29, Oracle 7/7 별도 실행 합산 PASS; COMMIT-017 대기) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |

@@ -84,7 +84,7 @@ JPA 매핑·Repository Bean 통합 테스트 5개와 실제 Repository 통합 �
 
 COMMIT-015까지 GitHub 반영을 완료했습니다. 4-2 공통 처리, Product CRUD, Member CRUD와 각각의 실제 Oracle 검증을 완료했습니다. Argon2id 정책·의존성·성능·SecurityConfig·회원 비밀번호 저장 검증도 완료했으며 실제 로그인·세션·CSRF는 5단계 대상입니다.
 
-4-5 HearingAid 본인 CRUD의 Repository·DTO·Service·Controller와 API 5개를 구현했습니다. 비DB 19개, Member 포함 회귀 52개, 실제 테스트 전용 Oracle 5개가 모두 통과했으며 COMMIT-016 반영을 준비합니다. 다음 개발 범위는 4-6~4-10 보청기 설정·사용/상태 기록·청력검사/결과·사용자 피드백 통합 구현입니다.
+COMMIT-016까지 GitHub 반영을 완료했습니다. 4-6~4-10 보청기 설정·사용/상태 기록·청력검사/결과·사용자 피드백의 Repository·DTO·Service·Controller 구현 및 필수 검증을 완료했습니다. 비DB 29/29, Oracle 기존 3/3과 보강 4/4(별도 실행 합산 7/7), 대상 8개 테이블의 fixture 복구, 기존 최종 빌드가 통과했습니다. COMMIT-017 반영 대기 중이며 상세 범위는 [테스트 결과](docs/TEST_RESULTS.md)에 기록했습니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 

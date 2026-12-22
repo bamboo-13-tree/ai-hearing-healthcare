@@ -1,5 +1,13 @@
 # 코드 분석
 
+## 4-6~4-10 CRUD 흐름
+
+- 중첩 자원 Controller는 문자열 경로 ID와 원본 JSON을 검증하고, Service가 부모 소유권과 자식 참조 일치를 확인한다.
+- PATCH DTO의 presence flag가 생략과 명시적 null을 구분하고 Service는 변경값이 없으면 timestamp와 저장 호출을 유지하지 않는다.
+- HearingTestService는 부모와 결과를 한 트랜잭션 경계에서 관리하며 부모 삭제 시 결과를 먼저 삭제·flush한다.
+- HearingAidStatusLogService는 USER 원본 기록과 ADMIN 검증 정보를 분리하고, 관리자 원본 정정 시 검증 추적 필드를 초기화한다.
+- 상세 학습과 사용자 직접 설명 확인은 개발 완료 후 대상으로 유지한다.
+
 ## HearingAid CRUD 흐름
 
 - Controller가 문자열 ID·JSON을 검증하고 Service에 위임한다. DTO는 허용 필드·자료형·null·presence를 구분한다.

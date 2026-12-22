@@ -1,5 +1,14 @@
 # 기능 구현 명세
 
+## 4-6~4-10 보청기·청력 관련 CRUD
+
+- 보청기 설정: 본인 보청기 중첩 API 6개(목록·현재·단건·등록·수정·삭제), 0~100/scale 2, 최신 정렬, 사용/피드백/추천 참조 시 수정·삭제 차단.
+- 사용 기록: 본인 보청기 중첩 CRUD 5개, 종료>시작·미래 금지·동일 기기 기간 겹침 금지, 동일 기기의 설정만 허용, 피드백 참조 삭제 차단.
+- 상태 기록: USER CRUD 5개와 ADMIN 검증·정정 2개. 검증 후 USER 수정 차단, 관리자 정정 시 검증 추적값을 원자적으로 초기화한다.
+- 청력검사/결과: 부모 CRUD 5개와 결과 CRUD 5개. AIR/BONE 주파수 집합, MEASURED/NO_RESPONSE 임계값 계약, 4열 UNIQUE, 부모 삭제 시 결과 선삭제를 적용한다.
+- 사용자 피드백: CRUD 5개, 만족도 1~5, 설정·사용 기록은 동일 보청기 소속만 허용하며 `hearing_aid_id`는 PATCH에서 변경할 수 없다.
+- 공통: `verifiedMemberId`만 신뢰하고 실제 Member USER 역할·소유권을 Service에서 검증한다. DATA_SOURCE는 서버가 MANUAL로 지정한다.
+
 ## HearingAid 본인 CRUD (4-5-2)
 
 - API는 목록·상세·등록·수정·삭제 5개이며 서버의 `verifiedMemberId`와 실제 USER 본인 소유권만 신뢰한다.

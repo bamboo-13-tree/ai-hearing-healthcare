@@ -1,5 +1,27 @@
 # 개발 과정
 
+## 2026-12-22 — 4-6~4-10 통합 구현 및 비DB 검증
+
+- 6개 Entity 범위의 5개 Service·Controller, 19개 DTO와 HearingTestResult Repository 중복/잠금 Query Method를 구현했다.
+- 설정 참조 제한, 사용 시간 겹침, 상태 관리자 검증·정정, 청력검사 부모/자식 원자성, 결과 UNIQUE, 피드백 동일 보청기 참조 정책을 적용했다.
+- 신규 비DB 16/16 및 Member·HearingAid 포함 68/68 회귀, `build -x test`를 통과했다.
+- 후속 계약 대조에서 숫자 scale 차이 no-op 및 검사 결과 중복 오류 코드를 보정했고 신규 비DB를 17/17로 재검증했다. Oracle 테스트에 구체적 제약 위반, 실제 사용 기록 경합 및 대상 테이블 복구 assertion을 보강해 컴파일했다.
+- Oracle 통합 테스트 3개는 작성·컴파일했으며 환경변수 부재로 실제 실행하지 않았다. 개발 DB 접속과 DML은 없었다.
+- ERR-060 테스트 코드 계약명 불일치를 수정하고 동일 범위 재실행으로 해결 확인했다.
+
+### 후속 Oracle 결과 확인 (2026-12-22 20:52 KST)
+
+- 사용자가 테스트 전용 Oracle 실행을 완료했다. 실제 XML/HTML 3/3 PASS 및 fixture 복구 assertion을 Codex가 대조했다. 환경변수 부재 BLOCKED 해제.
+- 확인된 실행 근거와 미검증 시나리오는 `TEST_RESULTS.md`에 기록했다. COMMIT-017은 남은 필수 시나리오 확인 후 판단하며 이번에는 관련 MD만 갱신했다.
+
+### 필수 검증 보강 후속 승인 (2026-12-22 21:05 KST)
+
+- 기존 Service·Controller·Oracle 테스트 3개 파일에 누락 검증을 보강했다. Service/Controller 23/23 PASS, Oracle 신규 4개 컴파일 PASS, 환경변수 부재로 신규 Oracle 실행 BLOCKED. 운영 Java 변경은 없으며 실행 결과와 assertion은 `TEST_RESULTS.md`에 기록했다.
+
+### 최종 완료 (2026-12-22 21:16 KST)
+
+- 신규 Oracle 보강 테스트 사용자 실제 실행 4/4 PASS, XML 7.258초, fixture 복구 확인. 별도 실행 합산 Oracle 7/7 및 비DB 29/29 PASS로 앞선 필수 미검증 항목을 해소했다. 4-6~4-10 최종 완료, COMMIT-017 필요. Codex는 실제 코드와 XML/HTML을 대조하고 관련 문서만 갱신했다.
+
 ## 2026-12-22 — 4-5-2 HearingAid CRUD 구현 및 검증 완료
 
 - 사용자 파일 경로·import 수정을 실제 컴파일로 확인하고 승인된 HearingAid Repository·DTO·Service·Controller와 테스트를 구현했다.

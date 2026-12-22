@@ -1,4 +1,13 @@
 package kim.boot.hearinghealthcare.controller;
 
+import java.util.List;import org.springframework.http.HttpStatus;import org.springframework.http.MediaType;import org.springframework.http.ResponseEntity;import org.springframework.web.bind.annotation.*;
+import kim.boot.hearinghealthcare.common.JsonInputValidator;import kim.boot.hearinghealthcare.dto.HearingAidUsageLogCreateRequest;import kim.boot.hearinghealthcare.dto.HearingAidUsageLogPatchRequest;import kim.boot.hearinghealthcare.dto.HearingAidUsageLogResponse;import kim.boot.hearinghealthcare.service.HearingAidUsageLogService;import tools.jackson.databind.JsonNode;
+@RestController @RequestMapping(path="/api/hearing-aids/{aid_id}/usage-logs",produces=MediaType.APPLICATION_JSON_VALUE)
 public class HearingAidUsageLogController {
+    private final HearingAidUsageLogService service;public HearingAidUsageLogController(HearingAidUsageLogService service){this.service=service;}
+    @GetMapping public List<HearingAidUsageLogResponse> list(@RequestAttribute(name="verifiedMemberId",required=false)Long memberId,@PathVariable("aid_id")String aidId){return service.list(memberId,JsonInputValidator.externalId(aidId));}
+    @GetMapping("/{usage_log_id}") public HearingAidUsageLogResponse get(@RequestAttribute(name="verifiedMemberId",required=false)Long memberId,@PathVariable("aid_id")String aidId,@PathVariable("usage_log_id")String id){return service.get(memberId,JsonInputValidator.externalId(aidId),JsonInputValidator.externalId(id));}
+    @PostMapping(consumes=MediaType.APPLICATION_JSON_VALUE) public ResponseEntity<HearingAidUsageLogResponse> create(@RequestAttribute(name="verifiedMemberId",required=false)Long memberId,@PathVariable("aid_id")String aidId,@RequestBody JsonNode input){return ResponseEntity.status(HttpStatus.CREATED).body(service.create(memberId,JsonInputValidator.externalId(aidId),HearingAidUsageLogCreateRequest.fromJson(input)));}
+    @PatchMapping(path="/{usage_log_id}",consumes=MediaType.APPLICATION_JSON_VALUE) public HearingAidUsageLogResponse patch(@RequestAttribute(name="verifiedMemberId",required=false)Long memberId,@PathVariable("aid_id")String aidId,@PathVariable("usage_log_id")String id,@RequestBody JsonNode input){return service.patch(memberId,JsonInputValidator.externalId(aidId),JsonInputValidator.externalId(id),HearingAidUsageLogPatchRequest.fromJson(input));}
+    @DeleteMapping("/{usage_log_id}") public ResponseEntity<Void> delete(@RequestAttribute(name="verifiedMemberId",required=false)Long memberId,@PathVariable("aid_id")String aidId,@PathVariable("usage_log_id")String id){service.delete(memberId,JsonInputValidator.externalId(aidId),JsonInputValidator.externalId(id));return ResponseEntity.noContent().build();}
 }
