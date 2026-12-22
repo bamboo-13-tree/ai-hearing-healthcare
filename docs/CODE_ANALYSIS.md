@@ -1,5 +1,9 @@
 # 코드 분석
 
+## 4-16 회원 탈퇴 분석 대상
+
+- `MemberController.withdraw`에서 인증된 ID만 전달하고 `MemberService.withdraw`에서 부모 조회/잠금, 선별 삭제 목록 구성, FK 순서별 flush, 회원 최종 삭제까지 수행한다. 학습 및 코드 분석 필요 대상은 트랜잭션의 flush와 commit 차이, 독립 트랜잭션 잠금 대기, 예외 발생 후 실제 rollback 및 테스트 fixture 정리이다. 상세 분석 및 사용자 학습은 개발 완료 후 진행한다.
+
 ## 4-11~4-15 분석 대상
 
 - `NoticeService`/`FaqService`/`CompanyInfoService`: 공개 상태 조회와 실제 ADMIN 검증, DTO의 엄격한 필수값 및 PATCH 생략 처리.

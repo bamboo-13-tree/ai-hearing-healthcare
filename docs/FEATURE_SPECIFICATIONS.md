@@ -1,5 +1,11 @@
 # 기능 구현 명세
 
+## 4-16 회원 탈퇴
+
+- `DELETE /api/members/me`: 서버에서 확인된 회원 ID의 USER 본인만 탈퇴한다. 요청 본문과 대상 ID 입력은 없으며 별도 비밀번호 확인 입력도 없다. 미인증/회원 미존재 401, 관리자 403, 불필요한 요청 입력 400, 참조 충돌 409, 성공은 물리 삭제 commit 후 빈 204 응답이다. 인증 세션 폐기는 5단계에서 연동한다.
+- 삭제 순서는 RECOMMENDATIONS → ML_ANALYSIS_RESULTS → USER_FEEDBACKS → HEARING_AID_USAGE_LOGS → HEARING_AID_STATUS_LOGS → HEARING_AID_SETTINGS → HEARING_AIDS → HEARING_TEST_RESULTS → HEARING_TESTS → INQUIRY_ANSWERS → INQUIRIES → MEMBERS이다. 문의 답변은 문의의 소유권을 기준으로 삭제하며 기기가 없는 본인 분석도 포함한다.
+- PRODUCTS, NOTICES, FAQS, COMPANY_INFO 및 타 회원 데이터는 보존한다. 타 회원·공용 데이터의 비정상 참조가 삭제를 제한하면 전체 transaction을 rollback한다. 비DB 39/39 및 실제 Oracle 5/5 PASS로 필수 검증을 완료했다.
+
 ## 4-11~4-15 공지·문의·분석 결과 관리
 
 - `/api/notices`, `/api/faqs`, `/api/company-info`: 목록·상세 공개 PUBLISHED 및 ADMIN 전체 상태, ADMIN 등록·수정·삭제. Notice 생성일 내림차순/ID 동률 내림차순, FAQ·회사 소개 DISPLAY_ORDER 및 ID 오름차순, 기본 PUBLISHED·정렬값 0, 회사 소개 복수 레코드. 작성자 서버 지정·불변, 필수 필드 NULL 금지, 동일값 PATCH no-op.

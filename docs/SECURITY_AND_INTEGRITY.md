@@ -1,5 +1,11 @@
 # 보안 및 데이터 무결성
 
+## 4-16 회원 탈퇴
+
+- MemberService.withdraw의 단일 `@Transactional`로 실제 Member 역할을 검사하고 Member → HearingAid → ML 분석 → HearingTest → Inquiry 및 답변 잠금을 적용한다. 동일 종류의 부모 ID는 오름차순 잠금한다. 관리자 상태 정정 및 문의 답변의 별도 작성자 잠금과도 해당 부모 행을 공유한다.
+- 삭제 대상은 본인의 분석, 보청기, 검사, 문의 및 하위 참조로 한정하고 추천의 분석/기기/설정 관계를 대조한다. 각 테이블 deleteAll(선별 목록)과 flush로 선언된 삭제 순서를 적용한다. 외부 FK 충돌(ORA-02292)은 RESOURCE_IN_USE로 변환되어 전체 transaction 실패를 유도한다. 사용자 실제 Oracle 5/5 PASS로 독립 commit/rollback, 외부 FK 충돌, 동시성, 타 회원 및 공용 fixture 보존, 생성 ID 정리와 전체 16개 테이블 전후 행 수 일치를 확인했다. 전체 기존 행 값/해시 동일성은 NOT TESTED다.
+- 기존 Argon2id 설정과 비밀번호 변경 정책을 유지한다. 탈퇴 HTTP에는 별도 비밀번호 입력 계약이 없다. 실제 인증·세션 무효화·CSRF는 5단계 대상이다.
+
 ## 4-11~4-15 적용 상태
 
 - `verifiedMemberId`와 실제 Member ROLE로 ADMIN 쓰기, USER 본인 문의/분석/추천 범위를 검증한다. HIDDEN은 공개·USER 조회에서 제외하고 답변 작성자 ID는 ADMIN에게만 값으로 제공한다.

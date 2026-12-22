@@ -1,5 +1,33 @@
 # 테스트 및 검증
 
+## 4-16 회원 탈퇴 (2026-12-22)
+
+- `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.MemberDtoValidationTests" --tests "kim.boot.hearinghealthcare.MemberServiceTests" --tests "kim.boot.hearinghealthcare.MemberControllerTests" --tests "kim.boot.hearinghealthcare.MemberWithdrawalServiceTests"`: BUILD SUCCESSFUL in 1m 20s, 종료 코드 0. DTO 8/8, 기존 Service 15/15, Controller 13/13, 탈퇴 Service 3/3, 합계 39/39 PASS, failures/errors/skipped=0, XML 합산 4.750초.
+- `gradlew.bat --no-daemon build -x test`: BUILD SUCCESSFUL in 10s, 종료 코드 0. 전체 test와 initialSchemaTest 미실행. 신규 `MemberWithdrawalOracleIntegrationTests`의 마지막 동시성 보강 이후 `compileTestJava` BUILD SUCCESSFUL in 30s, 종료 코드 0. 초기 Oracle 5개는 비밀번호 미전달로 BLOCKED였다.
+- 2026-12-22 22:24 KST 사용자가 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.MemberWithdrawalOracleIntegrationTests"` 실행: PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 16s, TEST_EXIT_CODE=0, HikariCP 정상 종료. 최신 XML/HTML 수정 시각 22:24:26 KST 및 대상 클래스 일치 확인. XML tests=5, failures=0, errors=0, skipped=0, suite time=8.976초. **Oracle 5/5 PASS**, BLOCKED 해제.
+
+| 필수 정책 | 비DB 실제 결과 | 실제 Oracle 결과 (PASS, N/A 별도) |
+|---|---|---|
+| 본인·USER만, 미인증/미존재/관리자 차단 | Service 3 및 Controller 3의 권한, 검증 ID, 401/403, 대상 및 비밀번호 입력 거부 PASS | emptyMemberCommitsAndAdminCannotWithdraw: 401/403, 독립 재조회 및 관리자 보존 |
+| 별도 비밀번호 확인 | N/A(확정 DELETE 계약에 요청 본문 없음), 비밀번호 변경 기존 회귀 PASS | N/A |
+| 12개 테이블 순차 삭제 | emptyMemberUsesExactOrderedDeletesAndFlushesWithoutPasswordCheck: 12 단계 delete/flush 순서 PASS | fullGraphCommitsAndPreservesOtherOwnerAndPublicData: 모든 연관 데이터 및 회원 독립 재조회 미존재, 타 회원/공용 fixture 보존 |
+| 중간 실패 및 실제 FK 제한 시 rollback | stopsAfterIntermediateFailureAndMapsOracleReferenceConflict: 409 및 후속 삭제 미호출 PASS | intermediateFailureRollsBackFlushedDeletes, unexpectedExternalReferencePreventsDeletionAndRollsBack: 실제 선행 flush 후 실패·외부 FK 위반·전체 복구 |
+| 등록·수정과 탈퇴 동시성 | NOT TESTED(실제 독립 트랜잭션 필요) | concurrentChildRegistrationAndUpdatesWaitForWithdrawal: USER 설정 등록·사용 수정 및 ADMIN 상태 정정 대기, commit 후 거부 |
+| 스키마 안전·fixture 복구·타 회원/공용 데이터 보호 | NOT TESTED | USER/CURRENT_SCHEMA HEARINGHEALTHCARE_TEST, FREEPDB1, ddl-auto=validate·SQL 초기화 비활성화, 생성 ID 단독 정리, 16개 테이블 전후 count와 fixture 미존재 |
+| HTTP 계약 및 기존 Member 기능 | 204 빈 body, 400/401/403/409, 기존 Member 33개 PASS | 실제 인증·세션 무효화·CSRF는 5단계 |
+
+개별 Oracle 테스트 시간과 핵심 assertion을 확인했다.
+
+| 테스트 | 시간(초) | 실제 핵심 검증 |
+|---|---:|---|
+| emptyMemberCommitsAndAdminCannotWithdraw | 0.183 | 하위 데이터 없는 회원 commit 및 미존재·미인증·ADMIN 거부 |
+| fullGraphCommitsAndPreservesOtherOwnerAndPublicData | 0.443 | 12개 테이블 대상 ID 미존재, 타 회원 fixture 전체 존재, 제품·공지·FAQ·회사 정보 및 관리자 작성/검증 관계 보존 |
+| intermediateFailureRollsBackFlushedDeletes | 0.619 | 앞선 5개 테이블 삭제 flush 후 설정 삭제 실패 주입, 독립 재조회로 모든 대상 ID와 회원 복구 |
+| unexpectedExternalReferencePreventsDeletionAndRollsBack | 0.329 | 실제 ORA-02292 로그 및 RESOURCE_IN_USE, 외부 공지 참조 및 모든 대상 ID/회원 보존 |
+| concurrentChildRegistrationAndUpdatesWaitForWithdrawal | 2.374 | 독립 트랜잭션의 설정 등록·사용 수정·관리자 상태 정정 Future 대기 제한 및 탈퇴 commit 후 거부, 생성 설정 없음 |
+
+각 테스트의 BeforeEach 안전장치와 AfterEach 생성 ID 정리·독립 재조회 미존재·전체 16개 테이블 전후 행 수 일치 assertion이 모두 통과했다. 전체 기존 데이터 해시/행 값 동일성은 NOT TESTED이며 fixture IDENTITY 증가값 복구는 N/A다. 실제 인증·세션 무효화·CSRF는 5단계 대상이다. 4-16 최종 완료 및 COMMIT-019 필요.
+
 ## 4-11~4-15 공지·문의·분석 결과 관리 검증 (2026-12-22)
 
 - 신규 `RemainingCrudDtoTests` 4/4, `RemainingCrudServiceTests` 9/9, `RemainingCrudControllerTests` 6/6 PASS. 실제 명령 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.RemainingCrudDtoTests" --tests "kim.boot.hearinghealthcare.RemainingCrudServiceTests" --tests "kim.boot.hearinghealthcare.RemainingCrudControllerTests"`: BUILD SUCCESSFUL in 1m 17s, 종료 코드 0; XML tests=19, failures/errors/skipped=0, 합산 2.776초(DTO 0.018, Service 0.524, Controller 2.234초).

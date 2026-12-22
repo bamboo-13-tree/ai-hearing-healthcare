@@ -1,5 +1,12 @@
 # 개발 과정
 
+## 2026-12-22 — 4-16 회원 탈퇴
+
+- COMMIT-018 SHA `d4370a91b952ea7a4e8b73f871f292760e4a732a` 및 origin/main 일치, 작업 시작 clean을 확인했다.
+- MemberController의 DELETE /me와 MemberService의 본인 USER 검증, 부모 잠금, 순차 삭제 및 flush를 구현했다. 기존 Repository Query Method를 재사용했다.
+- 기존 Member 테스트에 생성자 의존성과 HTTP 탈퇴 검증을 반영하고 탈퇴 Service 및 Oracle 테스트를 추가했다. 비DB 39/39 PASS, 최종 비접속 빌드 PASS. 실제 Oracle 5개 및 fixture 복구는 비밀번호 미전달로 BLOCKED. COMMIT-019는 필수 Oracle 검증 확인 후 판단한다.
+- 22:24 KST 사용자 실제 Oracle 5/5 PASS(BUILD SUCCESSFUL in 16s, XML 8.976초), Codex가 테스트 assertion과 fixture 복구 및 전체 16개 테이블 행 수 일치 근거를 대조했다. BLOCKED 해제, 4-16 최종 완료 및 COMMIT-019 필요. 최종 확인에서는 기존 코드·테스트·빌드를 변경하거나 재실행하지 않았다.
+
 ## 2026-12-22 — 4-11~4-15 통합 구현
 
 - COMMIT-017 실제 HEAD와 원격 추적 ref 일치 및 작업 시작 clean 확인. 공지/FAQ/회사 소개, 문의/답변 상태 전이, 분석 조회·삭제 및 추천 조회의 DTO·Service·Controller·정렬 Query Method와 비DB/Oracle 테스트를 작성했다.

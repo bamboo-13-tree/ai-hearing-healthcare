@@ -7,6 +7,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,6 +50,41 @@ class MemberControllerTests {
             .setControllerAdvice(new GlobalExceptionHandler())
             .setMessageConverters(new JacksonJsonHttpMessageConverter(jsonMapper))
             .build();
+
+    @Test
+    void withdrawalUsesOnlyVerifiedMemberAndReturnsNoContent() throws Exception {
+        mockMvc.perform(delete("/api/members/me").requestAttr("verifiedMemberId", 1L))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        verify(memberService).withdraw(1L);
+    }
+
+    @Test
+    void withdrawalRejectsTargetAndPasswordInputs() throws Exception {
+        for (String body : new String[]{"{\"member_id\":\"2\"}", "{\"password\":\"fixture\"}", "{}"}) {
+            mockMvc.perform(delete("/api/members/me").requestAttr("verifiedMemberId", 1L)
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+        mockMvc.perform(delete("/api/members/me").requestAttr("verifiedMemberId", 1L).param("member_id", "2"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(memberService);
+    }
+
+    @Test
+    void withdrawalMapsAuthenticationRoleAndConflictFailures() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED"))
+                .when(memberService).withdraw(null);
+        doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "FORBIDDEN"))
+                .when(memberService).withdraw(2L);
+        doThrow(new ResponseStatusException(HttpStatus.CONFLICT, "RESOURCE_IN_USE"))
+                .when(memberService).withdraw(3L);
+        mockMvc.perform(delete("/api/members/me").header("member_id", "1"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        mockMvc.perform(delete("/api/members/me").requestAttr("verifiedMemberId", 2L))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mockMvc.perform(delete("/api/members/me").requestAttr("verifiedMemberId", 3L))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RESOURCE_IN_USE"));
+    }
 
     @Test
     void createsMemberWith201AndPassesParsedDtoToService() throws Exception {

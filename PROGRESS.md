@@ -1,5 +1,18 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 33. 4-16 회원 탈퇴 구현 및 필수 통합 검증 완료 (2026-12-22)
+
+- COMMIT-018 확인: `d4370a91b952ea7a4e8b73f871f292760e4a732a`, `feat: 공지사항·FAQ·회사 소개·문의 및 분석 결과 관리 기능 구현`, 2026-12-22 22:01:11 KST, 신규 20·수정 26·삭제 0, 추가 2,629줄·삭제 6줄, 누적 18개. 작업 시작 HEAD와 origin/main 일치, clean 상태였다.
+- AGENTS.md 실제 크기 74,610 bytes, SHA-256 `B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94`; 기존 전체 열람본과 일치한다. 사용자 config.toml의 project_doc_max_bytes 설정값은 131072로 파일 크기보다 크다. 현재 세션에는 A~D 지침이 전달되었으며 런타임 내부 자동 인식 범위와 해당 설정의 실제 적용은 독립 확인 불가다.
+- 확정 개발계획서 8장과 12.3 회원 API, schema.sql의 23개 FK 대조. `DELETE /api/members/me`는 verifiedMemberId의 USER 본인만 허용하며 요청 본문 및 대상 ID·별도 비밀번호 입력은 없다. 성공 204, 세션 폐기는 5단계에서 연동한다.
+- MemberService.withdraw에서 Member 및 소유 부모의 비관적 잠금, 정확한 12개 테이블의 순차 물리 삭제와 단계별 flush, 참조 충돌 시 전체 rollback을 적용했다. 기존 Repository를 재사용하고 Cascade, DB 구조, Entity, 의존성, 암호화 정책은 유지했다.
+- Member DTO 8, 기존 Service 15, Controller 13(신규 3), 탈퇴 Service 3 = 39/39 PASS, failures/errors/skipped=0. Gradle 1분 20초. 최종 비접속 `build -x test` 10초 PASS.
+- 신규 Oracle 테스트 5개 작성 및 최종 `compileTestJava` 30초 PASS. 초기 비밀번호 환경변수 부재로 BLOCKED였으나 2026-12-22 22:24 KST 사용자 실제 실행에서 PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 16s, TEST_EXIT_CODE=0, HikariCP 정상 종료를 확인했다. 최신 XML/HTML 수정 시각 22:24:26 KST, tests=5, failures/errors/skipped=0, suite time=8.976초로 BLOCKED 해제 및 Oracle 5/5 PASS.
+- 12개 테이블 연관 데이터 실제 삭제 및 독립 재조회, ADMIN/미인증/미존재 차단, 중간 실패 rollback, 공용 데이터 FK 충돌(ORA-02292)과 전체 rollback, USER 설정 등록·사용 수정 및 ADMIN 상태 정정 경쟁에서 commit 전 대기와 commit 후 거부를 확인했다. HEARINGHEALTHCARE_TEST 사용자·CURRENT_SCHEMA·FREEPDB1, 각 테스트의 전체 16개 테이블 전후 행 수 일치 및 생성 fixture ID 미존재, 다른 회원과 공용 fixture 보존 assertion PASS. 상세 결과는 `docs/TEST_RESULTS.md` 참조.
+- 읽기 전용 검색 오류 ERR-028, ERR-043, ERR-056 재발을 기존 기록에 반영했다. 해결 상태와 집계 62건, 해결 60건, 부분 해결 2건(96.77%, 다음 ERR-063)은 유지한다.
+- 변경 범위: 신규 테스트 2개, 수정 Java 4개 및 MD 10개, 삭제 0, staged 0. Working Tree 및 index 공백 검사와 신규 파일 후행 공백 검사 PASS. 변경 내용의 비밀값 형식 탐지 후보 0개이며 테스트 비밀번호는 환경변수에서만 읽는다.
+- 실제 인증된 HTTP, 세션 무효화, CSRF는 5단계 대상이며 전체 기존 데이터 해시/행 값 동일성 비교는 NOT TESTED다. 4-16 최종 완료, COMMIT-019 필요. 추천 메시지 `feat: 회원 탈퇴 및 연관 데이터 순차 삭제 기능 구현`. 다음 범위 4-17~4-20은 착수하지 않았다.
+
 ## 32. 4-11~4-15 나머지 CRUD 통합 구현 및 필수 검증 완료 (2026-12-22)
 
 - COMMIT-017 확인: `dc6a73418f775e0a762310e5e72bee888d6b67b9`, `feat: 보청기 설정·사용 기록·청력검사 및 피드백 기능 구현`, 2026-12-22 21:26:20 KST, 신규 23·수정 21·삭제 0(44개), 추가 2,003줄·삭제 13줄, 누적 17개. HEAD와 origin/main 일치, 작업 시작 시 clean. AGENTS.md는 전체 열람 이력의 SHA-256 `B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94`와 일치하며 내부 자동 인식 범위는 확인 불가다.
@@ -69,7 +82,7 @@
 | 2 | Oracle DB 구축 및 Spring Boot 연결 | 완료 (검증 BLOCKED 3건 별도 기록) |
 | 문서 | README.md, AGENTS.md, PROGRESS.md 작성 및 Git 반영 | 완료, COMMIT-003 Push 확인 |
 | 3 | Entity 및 Repository 구현 | 완료, COMMIT-004 Push 확인 |
-| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-11~4-15 최종 완료: 비DB 19/19·Oracle 7/7 PASS, COMMIT-018 대기) |
+| 4 | Service, Controller, DTO 및 CRUD 검증 | 진행 중 (4-16 최종 완료: 비DB 39/39·Oracle 5/5 PASS, COMMIT-019 대기) |
 | 후속 | 로그인 및 권한 관리 | 예정 |
 | 후속 | AI Agent | 예정 |
 | 후속 | 지도학습 4개 기능 | 예정 |

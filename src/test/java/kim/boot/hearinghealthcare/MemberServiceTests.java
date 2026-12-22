@@ -30,6 +30,7 @@ import kim.boot.hearinghealthcare.dto.MemberPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
 import kim.boot.hearinghealthcare.entity.Member;
 import kim.boot.hearinghealthcare.repository.MemberRepository;
+import kim.boot.hearinghealthcare.repository.*;
 import kim.boot.hearinghealthcare.service.MemberService;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -42,7 +43,13 @@ class MemberServiceTests {
     private final PasswordEncoder passwordEncoder =
             new Argon2PasswordEncoder(16, 32, 1, 19456, 2);
     private final MemberService memberService =
-            new MemberService(memberRepository, passwordEncoder);
+            new MemberService(memberRepository, passwordEncoder,
+                    mock(RecommendationRepository.class), mock(MlAnalysisResultRepository.class),
+                    mock(UserFeedbackRepository.class), mock(HearingAidUsageLogRepository.class),
+                    mock(HearingAidStatusLogRepository.class), mock(HearingAidSettingRepository.class),
+                    mock(HearingAidRepository.class), mock(HearingTestResultRepository.class),
+                    mock(HearingTestRepository.class), mock(InquiryAnswerRepository.class),
+                    mock(InquiryRepository.class));
 
     @Test
     void createsUserWithNormalizedValuesAndArgon2idHash() {

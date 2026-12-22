@@ -3,7 +3,15 @@ package kim.boot.hearinghealthcare.service;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,8 +23,8 @@ import kim.boot.hearinghealthcare.dto.MemberEmailPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberPasswordPatchRequest;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
-import kim.boot.hearinghealthcare.entity.Member;
-import kim.boot.hearinghealthcare.repository.MemberRepository;
+import kim.boot.hearinghealthcare.entity.*;
+import kim.boot.hearinghealthcare.repository.*;
 
 @Service
 public class MemberService {
@@ -27,12 +35,45 @@ public class MemberService {
 
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RecommendationRepository recommendations;
+    private final MlAnalysisResultRepository analyses;
+    private final UserFeedbackRepository feedbacks;
+    private final HearingAidUsageLogRepository usages;
+    private final HearingAidStatusLogRepository statuses;
+    private final HearingAidSettingRepository settings;
+    private final HearingAidRepository aids;
+    private final HearingTestResultRepository testResults;
+    private final HearingTestRepository hearingTests;
+    private final InquiryAnswerRepository answers;
+    private final InquiryRepository inquiries;
 
     public MemberService(
             MemberRepository memberRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            RecommendationRepository recommendations,
+            MlAnalysisResultRepository analyses,
+            UserFeedbackRepository feedbacks,
+            HearingAidUsageLogRepository usages,
+            HearingAidStatusLogRepository statuses,
+            HearingAidSettingRepository settings,
+            HearingAidRepository aids,
+            HearingTestResultRepository testResults,
+            HearingTestRepository hearingTests,
+            InquiryAnswerRepository answers,
+            InquiryRepository inquiries) {
         this.memberRepository = memberRepository;
         this.passwordEncoder = passwordEncoder;
+        this.recommendations = recommendations;
+        this.analyses = analyses;
+        this.feedbacks = feedbacks;
+        this.usages = usages;
+        this.statuses = statuses;
+        this.settings = settings;
+        this.aids = aids;
+        this.testResults = testResults;
+        this.hearingTests = hearingTests;
+        this.answers = answers;
+        this.inquiries = inquiries;
     }
 
     @Transactional
@@ -132,6 +173,123 @@ public class MemberService {
         member.setEmail(email);
         member.setUpdatedAt(now());
         return toResponse(memberRepository.save(member));
+    }
+
+    @Transactional
+    public void withdraw(Long memberId) {
+        Member member = requireMember(memberId, true);
+        if (!USER.equals(member.getRole())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "FORBIDDEN");
+        }
+
+        // The Member lock serializes this operation with every USER write. Lock the
+        // parents in ID order before reading children, including admin-managed rows.
+        List<HearingAid> ownedAids = aids.findByMemberId(memberId).stream()
+                .sorted(Comparator.comparing(HearingAid::getHearingAidId))
+                .map(row -> aids.findLockedByHearingAidId(row.getHearingAidId())
+                        .filter(locked -> memberId.equals(locked.getMemberId()))
+                        .orElseThrow(MemberService::resourceInUse))
+                .toList();
+        Set<Long> aidIds = ownedAids.stream().map(HearingAid::getHearingAidId).collect(Collectors.toSet());
+        List<MlAnalysisResult> ownedAnalyses = analyses.findByMemberId(memberId).stream()
+                .sorted(Comparator.comparing(MlAnalysisResult::getAnalysisId))
+                .map(row -> analyses.findLockedByAnalysisId(row.getAnalysisId())
+                        .filter(locked -> memberId.equals(locked.getMemberId()))
+                        .orElseThrow(MemberService::resourceInUse))
+                .toList();
+        List<HearingTest> ownedTests = hearingTests.findByMemberIdOrderByTestDateDesc(memberId).stream()
+                .sorted(Comparator.comparing(HearingTest::getHearingTestId))
+                .map(row -> hearingTests.findLockedByHearingTestId(row.getHearingTestId())
+                        .filter(locked -> memberId.equals(locked.getMemberId()))
+                        .orElseThrow(MemberService::resourceInUse))
+                .toList();
+        List<Inquiry> ownedInquiries = inquiries.findByMemberId(memberId).stream()
+                .sorted(Comparator.comparing(Inquiry::getInquiryId))
+                .map(row -> inquiries.findLockedByInquiryId(row.getInquiryId())
+                        .filter(locked -> memberId.equals(locked.getMemberId()))
+                        .orElseThrow(MemberService::resourceInUse))
+                .toList();
+
+        List<HearingAidSetting> ownedSettings = new ArrayList<>();
+        List<UserFeedback> ownedFeedbacks = new ArrayList<>();
+        List<HearingAidUsageLog> ownedUsages = new ArrayList<>();
+        List<HearingAidStatusLog> ownedStatuses = new ArrayList<>();
+        for (HearingAid aid : ownedAids) {
+            Long aidId = aid.getHearingAidId();
+            ownedSettings.addAll(settings.findByHearingAidIdOrderBySettingAtDescSettingIdDesc(aidId));
+            ownedFeedbacks.addAll(feedbacks.findByHearingAidId(aidId));
+            ownedUsages.addAll(usages.findByHearingAidId(aidId));
+            ownedStatuses.addAll(statuses.findByHearingAidIdOrderByMeasuredAtDesc(aidId));
+        }
+        List<Recommendation> ownedRecommendations = new ArrayList<>();
+        for (MlAnalysisResult analysis : ownedAnalyses) {
+            Long aidId = analysis.getHearingAidId();
+            if (aidId != null && !aidIds.contains(aidId)) throw resourceInUse();
+            recommendations.findByAnalysisId(analysis.getAnalysisId()).ifPresent(row -> {
+                if (aidId == null || !Objects.equals(aidId, row.getHearingAidId())
+                        || row.getSettingId() != null && ownedSettings.stream().noneMatch(setting ->
+                                row.getSettingId().equals(setting.getSettingId())
+                                        && aidId.equals(setting.getHearingAidId()))) {
+                    throw resourceInUse();
+                }
+                ownedRecommendations.add(row);
+            });
+        }
+
+        List<HearingTestResult> ownedResults = new ArrayList<>();
+        for (HearingTest test : ownedTests) {
+            ownedResults.addAll(testResults.findByHearingTestId(test.getHearingTestId()));
+        }
+        List<InquiryAnswer> ownedAnswers = new ArrayList<>();
+        for (Inquiry inquiry : ownedInquiries) {
+            // The answer author is the administrator. Ownership follows the inquiry.
+            answers.findLockedByInquiryId(inquiry.getInquiryId()).ifPresent(ownedAnswers::add);
+        }
+
+        // Flush each ordered table operation so its FK-safe order is enforced by Oracle.
+        // A conflicting external reference must abort the entire transaction.
+        try {
+            ownedRecommendations.sort(Comparator.comparing(Recommendation::getRecommendationId));
+            recommendations.deleteAll(ownedRecommendations);
+            recommendations.flush();
+            analyses.deleteAll(ownedAnalyses);
+            analyses.flush();
+            ownedFeedbacks.sort(Comparator.comparing(UserFeedback::getFeedbackId));
+            feedbacks.deleteAll(ownedFeedbacks);
+            feedbacks.flush();
+            ownedUsages.sort(Comparator.comparing(HearingAidUsageLog::getUsageLogId));
+            usages.deleteAll(ownedUsages);
+            usages.flush();
+            ownedStatuses.sort(Comparator.comparing(HearingAidStatusLog::getStatusLogId));
+            statuses.deleteAll(ownedStatuses);
+            statuses.flush();
+            ownedSettings.sort(Comparator.comparing(HearingAidSetting::getSettingId));
+            settings.deleteAll(ownedSettings);
+            settings.flush();
+            aids.deleteAll(ownedAids);
+            aids.flush();
+            ownedResults.sort(Comparator.comparing(HearingTestResult::getHearingTestResultId));
+            testResults.deleteAll(ownedResults);
+            testResults.flush();
+            hearingTests.deleteAll(ownedTests);
+            hearingTests.flush();
+            ownedAnswers.sort(Comparator.comparing(InquiryAnswer::getAnswerId));
+            answers.deleteAll(ownedAnswers);
+            answers.flush();
+            inquiries.deleteAll(ownedInquiries);
+            inquiries.flush();
+            memberRepository.delete(member);
+            memberRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+                if (cause instanceof SQLException sql && sql.getErrorCode() == 2292) throw resourceInUse();
+            }
+            throw exception;
+        }
+    }
+
+    private static ResponseStatusException resourceInUse() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "RESOURCE_IN_USE");
     }
 
     private Member requireMember(Long memberId, boolean locked) {
