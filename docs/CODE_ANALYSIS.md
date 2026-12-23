@@ -1,5 +1,11 @@
 # 코드 분석
 
+## 8단계 코드 분석 대상
+
+- `MlAnalysisRequest.fromJson`, `MlAnalysisInputService.prepare`/`patternThresholds`/`environmentFeatures`/`abnormalFeatures`, `UsageAggregation.aggregate`: 타입별 입력, 비교 검사, 구간 분할, 30일 개인 기준 계산, 소유 원본 스냅샷. `MlAnalysisSaveService.save`, `MlResponseValidator.validate`: 결과 스키마 및 learning_type·중복/트랜잭션, 기존 키 유지.
+- `python/machine_learning/unsupervised/train.py` synthetic_rows/train/evaluate, contracts.validate_features/cluster_summary, 공유 supervised/routes.load_model/predict/analyze: 그룹 분리, train-only scaler, KMeans 선정, IsolationForest, 단일 캐시 및 Feature 무결성.
+- `MlPage.jsx`: 세 분석의 입력 및 교육용 결과 표시. 위 코드의 상세 분석·사용자 학습은 개발 이후 진행.
+
 ## 7단계 코드 분석 대상
 
 - MlAnalysisRequest.fromJson → MlAnalysisController.create → MlAnalysisService.analyze → MlAnalysisInputService.prepare/Snapshot.key → FastApiClient.callMl → MlResponseValidator.validate → MlAnalysisSaveService.save/findCommitted. Python supervised/contracts, train.train, routes.load_model/predict/analyze, AI begin_work/finish_work. React MlPage, App/Layout/api.js, SupervisedMlTests 및 SupervisedMlOracleHttpIntegrationTests의 guard/cleanup, 실제 4종 분석 snapshot·추천, 중복 재사용, AI 경쟁 및 실제 rollback assertion. 학습은 개발 이후 진행한다.

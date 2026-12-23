@@ -1,5 +1,44 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 38. 8단계 비지도학습 3개 통합 개발 및 최종 완료 (2026-12-23)
+
+- COMMIT-023 `e6d3dd51df4834a83b15b5d84e508528f3c91e7c`, 23개, HEAD=origin/main, 시작 clean. 사용자 Commit/Push 확인. AGENTS.md 전체 로컬 열람 74,610 bytes, SHA-256 B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94. 자동 인식의 내부 범위는 독립 확인 불가. 개발계획서 11장 Feature 16개 계약 적용.
+- 사용자 승인: KMeans 2~5 후보 검증 Silhouette Score 최대 기준, IsolationForest contamination=auto/n_jobs=1. 두 KMeans k=2/4, IsolationForest 실제 학습·평가·Joblib 저장/재로딩 PASS. 합성 CSV별 400행/100 subject, 280/60/60행 및 70/15/15 subject 분리. 기존 지도학습 4개 모델/metadata SHA-256 변경 없음.
+- 기존 분석 POST/인증/CSRF/Member 잠금·스냅샷 재검증·분석키·저장 구조, 단일 Python 모델 캐시 및 AI/ML 슬롯 재사용. 청력 변화 4주파수·생활환경 30일 관측·개인 기준 대비 사용 패턴 3종, ML_ANALYSIS_RESULTS UNSUPERVISED 저장 및 추천 생성 없음. React 3개 분석 경로와 AI 결과 projection 반영.
+- Java 비DB 31/31, Python 15/15, 실제 FastAPI 7/7 HTTP 200, React 실제 브라우저 fixture 3종 결과 표시 및 logout 1/1, React build PASS, Oracle 통합 테스트 컴파일 및 Gradle `compileTestJava build -x test` PASS(33초). 모델별 성능 및 HTTP 순간/peak RAM은 PERFORMANCE.md 참조.
+- 실제 Oracle HTTP/AI·ML 경합/저장·중복·rollback/16개 테이블 fixture 정리 검증은 비밀번호 입력 후 신규 테스트 `UnsupervisedMlOracleHttpIntegrationTests` 실행 대기(BLOCKED)였으며 아래 실제 Oracle 최종 검증으로 해제했다. 전체 기존 데이터 해시, 학습 peak RAM/VRAM 미측정. 스키마 유지.
+- ERR-025·063·068·074 재발 해결 및 ERR-077~079 신규 기록. 전체 79건·해결 76·부분 해결 3·96.20%, 다음 ERR-080. ERR-075 근본 원인 미확정 상태 유지.
+
+- `config.toml`에 `project_doc_max_bytes = 131072` 실제 기록 확인, 파일 전체 읽기 범위 내이나 실행 엔진의 적용 여부를 독립 확인할 수 없음. 신규 어노테이션 없음.
+
+### 38.1 실제 Oracle HTTP 최종 검증 (2026-12-23 11:54 KST)
+
+- 사용자 실행 FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 1m 56s, TEST_EXIT_CODE=0. 최신 XML/HTML 11:54:42 KST, `UnsupervisedMlOracleHttpIntegrationTests` 1/1 PASS, failures/errors/skipped=0, suite 107.792초, `actualThreeModelsOracleViteSecurityAndRollback()` 100.674초. Tomcat 8088 및 HikariCP 정상 종료 11:54:41.453 확인.
+- 실제 비지도학습 3종 및 기존 소음 모델 POST 201/독립 Repository·본인 HTTP 조회, UNSUPERVISED/MEMBER_RECORD 및 지도학습 SUPERVISED/SYNTHETIC 구분, 64자리 키·교육용 결과·추천 미생성 PASS. 청력 90일·4000Hz +5 dB HL, 사용시간 합집합 평균 60분·QUIET 비율 1, 대상일 +60분·세션 변화 0·오전 -1/오후 +1 및 is_anomaly boolean 확인. 동일 요청 4종 200/동일 ID·재추론 미호출 PASS.
+- 실제 비인증 401·관리자/CSRF 누락 403·타 회원 검사 및 분석 404·타 회원 자신의 데이터 부족 422·잘못된 대상일 400·비교 검사 부족 422. Oracle TransactionTemplate에서 신규 분석 실제 저장/조회 후 rollback하고 분석키 미존재 및 전후 16개 count 일치 PASS. AI 분석·추천 조회 actual Service spy/HTTP 200, AI 실행 중 추가 ML 429 PASS. 기존 7종 실제 FastAPI 요청, 단일 캐시 교체 및 공유 슬롯 Python 검증과 구분한다.
+- DML 전 실제 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, ddl-auto=validate·SQL 초기화 비활성·16개 baseline count. 종료 시 생성 USER 탈퇴/ADMIN 제거, fixture login 및 생성 ID 44개 미존재, 16개 count 목록 동일 PASS. 개별 count·전체 데이터 해시 미기록/미비교. 실제 테스트용 스키마 유지.
+- 사용자 테스트는 신규 실패/ERROR 없음. 기존 Hibernate fetch size/Mockito 동적 agent 경고 확인. 최종 확인 중 ERR-056 정적 검색 재발 및 ERR-080 XML 로그 결합 오류 해결. 전체 80건/해결 77/부분 해결 3/96.25%, 다음 ERR-081, ERR-075 미확정 상태 유지. 8000/5174/8088 수신 0, 비밀번호 환경변수 없음, Vite lock 0.
+- 8단계 최종 완료, COMMIT-024 필요. 기존 비DB·브라우저 fixture·빌드 통과 유지, 7개 모델/CSV metadata SHA 재계산 7/7 일치. 실제 Oracle 직접 React 브라우저 E2E, 전체 기존 데이터 해시, 개별 Oracle HTTP 응답 시간, 학습/Oracle 통합 peak RAM 및 VRAM은 NOT TESTED. 새로운 코드나 테스트 실행 없이 실제 결과 및 문서만 갱신. 사용자 Git 작업 후 9~10단계 전체 통합 및 최종 검증.
+
+### COMMIT-024 대상 (사용자 선택)
+
+| 구분 | 경로 기준 | 파일 |
+|---|---|---|
+| 신규 CSV 3 | data/training/ | abnormal_usage_patterns.csv, hearing_change_patterns.csv, user_environment_patterns.csv |
+| 신규 Python 3 | python/ | machine_learning/unsupervised/contracts.py, machine_learning/unsupervised/train.py, tests/test_unsupervised.py |
+| 신규 Java 1 | src/main/java/kim/boot/hearinghealthcare/service/ | UsageAggregation.java |
+| 신규 Java 테스트 2 | src/test/java/kim/boot/hearinghealthcare/ | UnsupervisedMlOracleHttpIntegrationTests.java, UnsupervisedMlTests.java |
+| 수정 Python 1 | python/machine_learning/supervised/ | routes.py |
+| 수정 Java 5 | src/main/java/kim/boot/hearinghealthcare/ | dto/MlAnalysisRequest.java, service/AiAgentService.java, service/MlAnalysisInputService.java, service/MlAnalysisSaveService.java, service/MlResponseValidator.java |
+| 수정 React 2 | src/main/react/ | App.jsx, pages/MlPage.jsx |
+| 수정 Java 테스트 1 | src/test/java/kim/boot/hearinghealthcare/ | AuthBrowserFixtureTests.java |
+| 수정 MD 2 | 프로젝트 루트 | PROGRESS.md, README.md |
+| 수정 MD 11 | docs/ | CODE_ANALYSIS.md, CONTRIBUTIONS.md, DEVELOPMENT_LOG.md, FEATURE_SPECIFICATIONS.md, IMPROVEMENTS.md, PERFORMANCE.md, SECURITY_AND_INTEGRITY.md, STUDY_NOTES.md, TECHNICAL_DECISIONS.md, TEST_RESULTS.md, TROUBLESHOOTING.md |
+
+- 최종 Oracle 테스트 전용 TransactionTemplate 구성은 기존 PlatformTransactionManager 방식으로 통일했고 `compileTestJava` 30초 PASS. Git diff/index 공백 검사 0, 신규 후행 공백 0, 민감정보 정규식 후보 0. 테스트용 합성 fixture와 실제 비밀번호를 구분한다.
+- 신규 9개·수정 22개·삭제 0개·staged 0개. `data/models/` 7개 Joblib·7개 metadata, .venv, node_modules, dist, build, 로그, 민감정보 제외. DB/AGENTS.md/의존성 변경 없음. 추천 메시지 `feat: 비지도학습 모델 3개 구현 및 분석 시스템 연동`. Git 작업 사용자 담당.
+
+
 ## 37. 7단계 지도학습 4개 통합 개발 및 최종 완료 (2026-12-23)
 
 - COMMIT-022 확인: 284fa827130f5637fba13a8dc528b7ad0440a12b, feat: AI Agent 9개 Action 구현 및 로컬 LLM 통합 연동, 2026-12-23 10:46:39 KST, HEAD=origin/main, 누적 22개, 시작 clean. AGENTS.md 전체 열람, 74,610 bytes, SHA-256 B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94. 내부 자동 인식 범위 독립 확인 불가.

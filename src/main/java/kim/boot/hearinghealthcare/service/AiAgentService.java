@@ -267,7 +267,7 @@ public class AiAgentService {
                     JsonNode source = rows.get(i).resultData();
                     for (String key : Set.of("environment_code", "model_score", "predicted_change_db",
                             "predicted_threshold_db", "prediction_horizon_days", "recommended_profile_code", "program_name",
-                            "volume_level", "noise_reduction_level", "predicted_fault_status", "fault_score", "cluster_id", "is_anomaly",
+                            "volume_level", "noise_reduction_level", "predicted_fault_status", "fault_score", "cluster_id", "cluster_summary", "is_anomaly",
                             "educational_model")) {
                         if (source != null && source.has(key) && source.get(key).isValueNode())
                             result.set(key, source.get(key));

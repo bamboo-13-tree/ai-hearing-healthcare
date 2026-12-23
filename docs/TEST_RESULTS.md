@@ -1,5 +1,30 @@
 # 테스트 및 검증
 
+## 8단계 비지도학습 개발 검증 (2026-12-23)
+
+### 실제 Oracle HTTP 최종 검증 (2026-12-23 11:54 KST)
+
+- 사용자 실행 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.UnsupervisedMlOracleHttpIntegrationTests"`, FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 1m 56s, TEST_EXIT_CODE=0. 최신 XML/HTML 11:54:42 KST, tests=1, failures=0, errors=0, skipped=0, suite 107.792초, `actualThreeModelsOracleViteSecurityAndRollback()` 100.674초 PASS.
+- 실제 Spring Boot/Vite/Oracle/FastAPI: 비지도학습 3종 및 기존 지도학습 소음 모델 각 POST 201/독립 조회, 분석키·회원 소유자·learning_type/data_source·교육용 표시·추천 0건 PASS. 실제 Oracle 청력 검사 90일/4000Hz +5, 두 기기의 겹친 사용 기록 포함 평균 60분/QUIET 비율 1, 비정상 사용 분석 +60분·세션 0·오전 -1·오후 +1 및 boolean 결과 확인. 동일 요청 각각 200/동일 ID, FastAPI 미호출, 분석 4건/추천 기존 count 유지.
+- 비인증 401, 관리자/CSRF 누락 403, 타 회원 검사/분석 조회 404, 타 회원 자신의 데이터 부족 및 비교 검사 부족 422, 미완료 대상일(당일) 400, 잘못된 요청 후 신규 분석 0 PASS. 실제 신규 분석 TransactionTemplate 안에서 저장·조회 후 rollback, 키 미존재 및 16개 count 일치 PASS. 직접 Oracle UNIQUE 경합 재현은 미수행.
+- 실제 AI 분석/추천 Action의 Service 호출 및 HTTP 200, AI 실행 중 ML 요청 429 PASS. 선행 실제 FastAPI 7종 HTTP 200 및 Python 공유 cache 교체(단일 `_cached`, 교체 시 제거 및 실제 예측)·ML_BUSY 검증 유지. 이번 Oracle에서는 3종과 소음 모델 교차 실행, 이전 7단계 Oracle 지도학습 4종 PASS와 합산하며 7종을 한 Oracle 실행에서 모두 분석하지 않았다.
+- DML 전 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST·CON_NAME=FREEPDB1·Vite HTML/공개 GET 200 및 16개 count. `@AfterEach`: 생성 USER 탈퇴/ADMIN 삭제, 생성 login 3개 및 ID 44개 미존재, 16개 count 목록 일치 PASS. rollback fixture는 키 미존재로 별도 확인. 전체 테이블 데이터 해시와 개별 행 수 숫자는 미기록/미비교. HikariCP 종료 11:54:41.453 KST. 테스트 스키마 유지.
+- 이전 비DB Java 31/31, Python 15/15, 실제 브라우저 fixture 1/1·3종 UI 표시, React/Gradle 빌드 PASS 유지. 실제 Oracle 환경의 React 직접 브라우저 E2E, 개별 Oracle HTTP 응답 시간, 학습/통합 peak RAM·VRAM, 전체 기존 데이터 해시 NOT TESTED. 8단계 완료·COMMIT-024 필요.
+
+| 검증 | 실제 결과 |
+|---|---|
+| 모델 3개 학습/검증/테스트/재로딩 | 3/3 PASS, 합성 CSV·버전·해시 검증 |
+| 신규 Java 비DB | UnsupervisedMlTests 3/3 PASS, XML 0.027초 |
+| 영향 회귀 | SupervisedMlTests 6/6, AiAgentServiceTests 14/14, AuthSecurityMvcTests 8/8 PASS. 결합 31/31, failure/error/skipped 0, Gradle 41초 |
+| Python | 신규 3/3, 기존 12/12, 총 15/15 PASS(1.959초) |
+| FastAPI 실제 HTTP | 전체 7종 200, 모델 실제 로딩 및 예측 |
+| React 실제 브라우저 fixture | AuthBrowserFixtureTests.actualBrowserSubmitsThreeUnsupervisedAnalyses 1/1 PASS, XML 43.481초·메서드 38.231초·Gradle 1m 17s, 3개 화면에서 실제 모델 결과 표시 및 로그아웃. DB는 mock 저장소 |
+| React 빌드 | Vite 8.4.0, 94 modules, 545ms PASS |
+| Oracle 테스트 컴파일 및 최종 빌드 | `compileTestJava build -x test` BUILD SUCCESSFUL in 33s, 최종 테스트 전용 TransactionTemplate 구성 후 `compileTestJava` 30s PASS |
+
+- 실제 단위 assertion: 날짜/ID/형식 차단, 현재/이전 완전한 4주파수 및 45일 간격/역치 delta, 불완전 검사 제외, 일 경계 clip·중복/접촉 시간 합집합·환경 충돌/미확인 제외·시간대·세션 수, 21일 관측·target 기준 제외·사용 분/시간대 delta·소유 기기 데이터 부족 및 정상 cluster/범위 밖 cluster 응답 거부. Python CSV/Feature/metadata/label 제외·군집 선택·cache 교체·잘못된 입력·해시 거부·공유 슬롯 검증.
+- Oracle `UnsupervisedMlOracleHttpIntegrationTests.actualThreeModelsOracleViteSecurityAndRollback` 작성 및 컴파일 PASS. 최초 실제 수행 전 BLOCKED였던 assertion 범위(위 실제 결과로 해제): DML 전 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, FREEPDB1/16개 테이블 baseline; Vite HTML·공개 조회, USER/ADMIN/미인증/CSRF, 타 회원/날짜/데이터 부족 차단, 3종 분석과 기존 소음 모델의 실제 POST 201/조회·UNSUPERVISED 구분/추천 0·Feature 값/키/중복 200 및 재추론 미호출; TransactionTemplate 내 신규 분석 실제 flush 후 rollback/16개 count, AI 분석·추천 조회와 AI 실행 중 429, 생성 ID와 16개 테이블 count 복구 assertion. 위 실제 실행 결과와 대조 완료. 전체 해시 NOT TESTED, 스키마 유지.
+
 ## 7단계 지도학습 실제 Oracle HTTP 최종 검증 (2026-12-23)
 
 - 사용자 실행 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.SupervisedMlOracleHttpIntegrationTests"`, FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 2m 27s, TEST_EXIT_CODE=0. 최신 XML 및 HTML 11:22:23 KST, tests=1, failures/errors/skipped=0, suite 138.178초, `actualFourModelsViteOracleAndAiWithAtomicSaveAndDuplicateReuse()` 130.331초 PASS.

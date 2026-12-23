@@ -1,5 +1,9 @@
 # 보안 및 데이터 무결성
 
+## 8단계 비지도학습 보안 및 무결성
+
+- 기존 USER 인증·CSRF·서버 회원 ID 및 소유 Service 사용, 다른 회원 기록을 모델 입력으로 전달하지 않는다. FastAPI에는 파생 수치만 전달. 실제 모델·CSV 해시 및 Feature/버전 검증, AI·ML 공유 실행권/단일 캐시, 민감 원본 로그 없음. Java/Python 비DB 및 실제 브라우저 fixture PASS. 실제 Oracle USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, 미인증/권한/CSRF/타 회원 차단, 실제 신규 저장 rollback 및 16개 테이블 전후 count 일치와 생성 fixture 44개 미존재 PASS. AI 실행 중 ML 429, 3종 비지도학습 분석의 추천 미생성 및 동일 키 기존 결과 반환 PASS. 전체 해시 미검증. 스키마 유지.
+
 ## 7단계 지도학습
 
 - USER 세션/CSRF, 본인 원본 ID·Service 조회, strict Feature 및 Python 결과 버전/필드/범위 검증. 교육용 모델 flag, 입력 데이터 출처 및 모델 버전 저장. 교육용 결과는 의료적 판단이나 자동 기기 제어가 아니다.

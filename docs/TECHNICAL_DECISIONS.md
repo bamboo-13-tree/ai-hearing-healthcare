@@ -1,5 +1,12 @@
 # 기술적 의사결정
 
+## 8단계 비지도학습
+
+- 최종 실제 Oracle 검증으로 모델 결과 저장 유형, 추천 미생성, 중복 키 재사용 및 TransactionTemplate rollback, AI·ML 경합 429를 확인했다. 전체 모델 캐시는 기존 실제 Python 캐시 교체 검증과 구분한다. 기존 계약 및 의사결정 변경 없음.
+
+- 2026-12-23 사용자 승인: StandardScaler를 train에서만 fit, KMeans k=2~5 검증 Silhouette 선택, test 최종 평가. 결과 k=2/4. IsolationForest contamination=auto (기본값), n_jobs=1, seed=42, 비지도 분류가 의료적 이상을 확정하지 않음. 군집 번호는 모델 버전의 인덱스, 중심값 역변환으로 중립적 설명. 신규 모델 버전 기존 4개와 분리.
+- 사용자 소유 전 기기의 겹침/접촉 구간 합집합을 날짜·시간대 기준으로 집계. 불일치/UNKNOWN 환경은 알고 있는 환경 비율 분모에서 제외하며 미관측일을 0으로 추정하지 않는다. 날짜는 KST, 미세초 합산 후 파생 비율 12자리 계산. Member 잠금 이후 스냅샷 키 재계산으로 기존 저장 경합 정책 유지. 분석 유형별 learning_type을 키와 저장에 반영하고 비지도학습에 추천을 생성하지 않는다. 기존 캐시/ExecutionGate 공유.
+
 ## 7단계 지도학습
 
 - 외부 POST 201/동일 200과 내부 /internal/ml/{analysis_type} (request_id, expected_model_version, feature_schema_version, data_source, input_data) 사용. DB 변경 없음. Spring이 읽기 스냅샷/고정 순서 SHA-256 키 생성·모델 호출·유효 범위 확인, 별도 저장 트랜잭션의 Member→기기(관련 상품) 잠금 및 원본 재조회, 추천 1개 저장. UNIQUE 충돌 rollback 후 별도 읽기 트랜잭션에서 기존 결과 조회.

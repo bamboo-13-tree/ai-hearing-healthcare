@@ -1,10 +1,12 @@
 package kim.boot.hearinghealthcare.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -43,6 +45,7 @@ public class MlAnalysisInputService {
         Long settingId = null;
         LocalDateTime start = null, end = null;
         String dataSource = "MEMBER_RECORD";
+        ObjectNode evidence = mapper.createObjectNode();
         switch (request.type()) {
             case MlAnalysisRequest.NOISE -> {
                 if (request.usageLogId() != null) {
@@ -110,12 +113,12 @@ public class MlAnalysisInputService {
                 start = selected.getMeasuredAt().minusHours(24); end = selected.getMeasuredAt();
                 List<HearingAidStatusLogResponse> records = statuses.list(memberId, aidId);
                 LocalDateTime boundary = start;
-                HearingAidStatusLogResponse evidence = records.stream()
+                HearingAidStatusLogResponse priorStatus = records.stream()
                         .filter(row -> !row.getMeasuredAt().isAfter(boundary))
                         .max(Comparator.comparing(HearingAidStatusLogResponse::getMeasuredAt)
                                 .thenComparingLong(row -> Long.parseLong(row.getStatusLogId())))
                         .orElseThrow(MlAnalysisInputService::insufficient);
-                statusSource(source, evidence);
+                statusSource(source, priorStatus);
                 Set<List<String>> errors = new HashSet<>();
                 boolean observed = false;
                 for (HearingAidStatusLogResponse row : records) {
@@ -131,6 +134,58 @@ public class MlAnalysisInputService {
                 features.put("device_status", selected.getDeviceStatus()).put("error_count", errors.size());
                 aidSource(source, aid, product); statusSource(source, selected);
             }
+            case MlAnalysisRequest.PATTERN -> {
+                HearingTestResponse current = tests.get(memberId, request.hearingTestId());
+                List<HearingTestResultResponse> currentRows = patternThresholds(memberId, current, request.earSide());
+                if (currentRows.size() != 4) throw insufficient();
+                HearingTestResponse previous = null;
+                List<HearingTestResultResponse> previousRows = List.of();
+                for (HearingTestResponse candidate : tests.list(memberId)) {
+                    long days = ChronoUnit.DAYS.between(candidate.testDate(), current.testDate());
+                    if (days < 30 || days > 180) continue;
+                    var results = patternThresholds(memberId, candidate, request.earSide());
+                    if (results.size() == 4 && (previous == null || candidate.testDate().isAfter(previous.testDate())
+                            || candidate.testDate().equals(previous.testDate()) && Long.parseLong(candidate.hearingTestId()) > Long.parseLong(previous.hearingTestId()))) {
+                        previous = candidate; previousRows = results;
+                    }
+                }
+                if (previous == null) throw insufficient();
+                for (int i = 0; i < 4; i++) {
+                    var row = currentRows.get(i); var prior = previousRows.get(i);
+                    number(features, "change_" + row.frequencyHz() + "_db", row.hearingThreshold().subtract(prior.hearingThreshold()));
+                    testSource(source, current, row); testSource(source, previous, prior);
+                }
+                features.put("elapsed_days", ChronoUnit.DAYS.between(previous.testDate(), current.testDate()));
+                evidence.put("ear_side", request.earSide());
+                start = previous.testDate().atStartOfDay(); end = current.testDate().atStartOfDay();
+            }
+            case MlAnalysisRequest.ENVIRONMENT, MlAnalysisRequest.ABNORMAL -> {
+                LocalDate date = request.date();
+                boolean abnormal = request.type().equals(MlAnalysisRequest.ABNORMAL);
+                start = date.minusDays(30).atStartOfDay();
+                end = (abnormal ? date.plusDays(1) : date).atStartOfDay();
+                List<UsageAggregation.Interval> intervals = new ArrayList<>();
+                for (HearingAidResponse aid : aids.listMine(memberId)) {
+                    Long id = Long.valueOf(aid.getHearingAidId());
+                    for (var log : usages.findByHearingAidId(id)) {
+                        if (!log.getStartedAt().isBefore(end) || !log.getEndedAt().isAfter(start)) continue;
+                        intervals.add(new UsageAggregation.Interval(log.getStartedAt(), log.getEndedAt(), log.getEnvironmentType()));
+                        add(source, "HEARING_AIDS", id, mapper.createObjectNode().put("member_id", memberId.toString()));
+                        add(source, "HEARING_AID_USAGE_LOGS", log.getUsageLogId(), mapper.createObjectNode()
+                                .put("hearing_aid_id", id.toString()).put("started_at", timestamp(log.getStartedAt()))
+                                .put("ended_at", timestamp(log.getEndedAt())).put("environment_type", log.getEnvironmentType()));
+                    }
+                }
+                var baseline = UsageAggregation.aggregate(start.toLocalDate(), date, intervals).values();
+                if (baseline.size() < 21) throw insufficient();
+                if (abnormal) {
+                    var target = UsageAggregation.aggregate(date, date.plusDays(1), intervals).get(date);
+                    if (target == null) throw insufficient();
+                    abnormalFeatures(features, evidence, baseline, target, date);
+                } else {
+                    environmentFeatures(features, evidence, baseline, date);
+                }
+            }
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
         }
         ObjectNode sources = mapper.createObjectNode();
@@ -141,12 +196,61 @@ public class MlAnalysisInputService {
         ObjectNode inputData = mapper.createObjectNode().put("feature_schema_version", SCHEMA_VERSION)
                 .put("dataset_version", DATASET_VERSION).put("data_source", dataSource);
         if (MlAnalysisRequest.NOISE.equals(request.type())) inputData.put("duration_seconds", 60);
+        if (!evidence.isEmpty()) inputData.set("evidence", evidence);
         var order = inputData.putArray("feature_order");
         for (String key : features.propertyNames()) order.add(key);
         inputData.set("features", features);
         inputData.set("source_records", sources);
         return new Snapshot(aidId, settingId, request.type(), request.modelVersion(), dataSource,
                 start, end, features, sources, inputData);
+    }
+
+    private List<HearingTestResultResponse> patternThresholds(Long memberId, HearingTestResponse test, String ear) {
+        List<HearingTestResultResponse> results = new ArrayList<>();
+        for (int frequency : List.of(500, 1000, 2000, 4000)) {
+            var row = threshold(memberId, test, ear, frequency);
+            if (row == null) return List.of();
+            results.add(row);
+        }
+        return results;
+    }
+
+    private void environmentFeatures(ObjectNode features, ObjectNode evidence, Collection<UsageAggregation.Day> days, LocalDate date) {
+        long total = days.stream().mapToLong(UsageAggregation.Day::micros).sum();
+        long known = days.stream().mapToLong(UsageAggregation.Day::knownMicros).sum();
+        if (known < 3_600_000_000L || known * 5 < total * 4) throw insufficient();
+        number(features, "avg_daily_usage_minutes", ratio(total, 60_000_000L * days.size()));
+        for (String code : UsageAggregation.ENVIRONMENTS) {
+            long duration = days.stream().mapToLong(day -> day.environments().getOrDefault(code, 0L)).sum();
+            number(features, code.toLowerCase(Locale.ROOT) + "_usage_ratio", ratio(duration, known));
+        }
+        evidence.put("reference_date", date.toString()).put("observation_days", days.size());
+        number(evidence, "known_environment_minutes", ratio(known, 60_000_000));
+        number(evidence, "known_environment_ratio", ratio(known, total));
+    }
+
+    private void abnormalFeatures(ObjectNode features, ObjectNode evidence, Collection<UsageAggregation.Day> days,
+                                  UsageAggregation.Day target, LocalDate date) {
+        long total = days.stream().mapToLong(UsageAggregation.Day::micros).sum();
+        long sessions = days.stream().mapToLong(UsageAggregation.Day::sessions).sum();
+        BigDecimal baselineMinutes = ratio(total, 60_000_000L * days.size());
+        BigDecimal baselineSessions = ratio(sessions, days.size());
+        number(features, "usage_minutes_delta", ratio(target.micros(), 60_000_000).subtract(baselineMinutes));
+        number(features, "session_count_delta", BigDecimal.valueOf(target.sessions()).subtract(baselineSessions));
+        evidence.put("target_date", date.toString()).put("baseline_days", days.size());
+        number(evidence, "baseline_usage_minutes", baselineMinutes);
+        number(evidence, "baseline_session_count", baselineSessions);
+        for (String time : List.of("morning", "afternoon", "evening", "night")) {
+            BigDecimal sum = days.stream().map(day -> ratio(day.times().getOrDefault(time, 0L), day.micros()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal mean = sum.divide(BigDecimal.valueOf(days.size()), 12, RoundingMode.HALF_UP);
+            number(features, time + "_ratio_delta", ratio(target.times().getOrDefault(time, 0L), target.micros()).subtract(mean));
+            number(evidence, "baseline_" + time + "_ratio", mean);
+        }
+    }
+
+    private static BigDecimal ratio(long numerator, long denominator) {
+        return BigDecimal.valueOf(numerator).divide(BigDecimal.valueOf(denominator), 12, RoundingMode.HALF_UP);
     }
 
     private HearingTestResultResponse threshold(Long memberId, HearingTestResponse test, String ear, int frequency) {
@@ -224,7 +328,7 @@ public class MlAnalysisInputService {
         public String key(Long memberId, JsonMapper mapper) {
             ObjectNode key = mapper.createObjectNode().put("member_id", memberId.toString())
                     .put("hearing_aid_id", aidId == null ? null : aidId.toString())
-                    .put("analysis_type", type).put("learning_type", "SUPERVISED").put("model_version", modelVersion)
+                    .put("analysis_type", type).put("learning_type", MlAnalysisRequest.learningType(type)).put("model_version", modelVersion)
                     .put("period_start", timestamp(start)).put("period_end", timestamp(end));
             key.set("source_records", sources);
             key.set("input_data", inputData);

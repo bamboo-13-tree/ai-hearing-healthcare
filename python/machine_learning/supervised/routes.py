@@ -1,4 +1,4 @@
-"""Internal supervised inference. Model loading and prediction share the AI execution slot."""
+"""Internal inference. All seven models share one cache and the AI execution slot."""
 import hashlib
 import json
 import math
@@ -8,6 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from python.ai_agent.routes import begin_work, finish_work, status
 from .contracts import (CONFIG, MODELS, TRAINING, SCHEMA_VERSION, DATASET_VERSION,
                         NOISE, CHANGE, SETTING, FAULT, PROFILES, FeatureError, validate_features)
+from python.machine_learning.unsupervised import contracts as unsupervised
+
+ALL_CONFIG = CONFIG | unsupervised.CONFIG
 
 router = APIRouter(prefix="/internal/ml")
 _cached = None
@@ -28,7 +31,7 @@ def digest(path):
 
 def load_model(kind):
     global _cached
-    csv_name, version, model_name, fields, label, categories, labels = CONFIG[kind]
+    csv_name, version, model_name, fields, label, categories, labels = ALL_CONFIG[kind]
     if _cached is not None and _cached[0] == kind:
         return _cached[1], _cached[2]
     # Release the previous model before loading another one.
@@ -62,7 +65,7 @@ def load_model(kind):
         }:
             raise HTTPException(503, "MODEL_NOT_READY")
         model = joblib.load(model_path)
-        feature_names = (model.named_steps["model"].feature_names_in_ if not categories
+        feature_names = (model.named_steps["model"].feature_names_in_ if not categories and (kind in CONFIG or kind == unsupervised.ABNORMAL)
                          else model.feature_names_in_)
         if list(feature_names) != list(fields):
             raise HTTPException(503, "MODEL_NOT_READY")
@@ -76,8 +79,13 @@ def load_model(kind):
 
 def predict(kind, values, model):
     import pandas as pd
-    frame = pd.DataFrame([values], columns=list(CONFIG[kind][3]))
+    frame = pd.DataFrame([values], columns=list(ALL_CONFIG[kind][3]))
     prediction = model.predict(frame)[0]
+    if kind == unsupervised.ABNORMAL:
+        return {"is_anomaly": bool(prediction == -1)}
+    if kind in (unsupervised.PATTERN, unsupervised.ENVIRONMENT):
+        cluster = int(prediction)
+        return {"cluster_id": cluster, "cluster_summary": unsupervised.cluster_summary(kind, cluster, model)}
     if kind == CHANGE:
         change = float(prediction)
         threshold = change + values["current_threshold_db"]
@@ -103,19 +111,20 @@ def predict(kind, values, model):
 
 @router.post("/{analysis_type}")
 def analyze(analysis_type: str, request: AnalysisRequest):
-    if analysis_type not in CONFIG:
+    if analysis_type not in ALL_CONFIG:
         raise HTTPException(503, "MODEL_NOT_READY")
     key = (request.request_id, "ml:" + analysis_type)
     begin_work(key, 503, "ML_BUSY")
     started = time.monotonic()
     try:
-        if (request.expected_model_version != CONFIG[analysis_type][1]
+        if (request.expected_model_version != ALL_CONFIG[analysis_type][1]
                 or request.feature_schema_version != SCHEMA_VERSION):
             raise HTTPException(503, "MODEL_VERSION_MISMATCH")
         if request.data_source not in ("SYNTHETIC", "MEMBER_RECORD"):
             raise HTTPException(422, "INVALID_FEATURE")
         try:
-            values = validate_features(analysis_type, request.input_data)
+            validator = unsupervised.validate_features if analysis_type in unsupervised.CONFIG else validate_features
+            values = validator(analysis_type, request.input_data)
         except FeatureError as error:
             raise HTTPException(422, str(error)) from None
         model, metadata = load_model(analysis_type)

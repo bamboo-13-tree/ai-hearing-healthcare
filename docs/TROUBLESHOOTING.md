@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 76 |
-| 해결 완료 | 73 |
+| 전체 등록 오류 | 80 |
+| 해결 완료 | 77 |
 | 부분 해결 | 3 |
 | 미해결 | 0 |
 | 미해결·진행 중 합계 | 3 |
-| 해결률(73/76) | 96.05% |
-| 다음 신규 오류 번호 | ERR-077 |
+| 해결률(77/80) | 96.25% |
+| 다음 신규 오류 번호 | ERR-081 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -105,6 +105,10 @@
 | ERR-074 | 소음 모델 Pipeline Feature 이름 접근 실패 | 2026-12-23 | 해결 완료 |
 | ERR-075 | Gradle JVM 일시 EXCEPTION_ACCESS_VIOLATION | 2026-12-23 | 부분 해결 |
 | ERR-076 | 분석 POST 허용 후 기존 HTTP 405 기대값 불일치 | 2026-12-23 | 해결 완료 |
+| ERR-077 | 시스템 Python 선택에 따른 pandas 모듈 미발견 | 2026-12-23 | 해결 완료 |
+| ERR-078 | 분석 입력 증거 지역 변수 이름 중복 | 2026-12-23 | 해결 완료 |
+| ERR-079 | 실제 존재하지 않는 소스 경로 검색 | 2026-12-23 | 해결 완료 |
+| ERR-080 | PowerShell XML 로그 요소 결합 오류 | 2026-12-23 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -6378,3 +6382,38 @@ ERR-033	RESOLVED
 ### 7단계 실제 Oracle 최종 후속 검증 (2026-12-23 11:22 KST)
 
 - 사용자 실제 SupervisedMlOracleHttpIntegrationTests 1/1 PASS, XML 138.178초, Gradle BUILD SUCCESSFUL in 2m 27s, TEST_EXIT_CODE=0. ERR-074 모델 로딩/추론 및 ERR-076 POST 201·동일 200 실제 assertion PASS로 기존 해결 상태 유지. ERR-075 JVM 오류는 재발 없이 Gradle 실행 성공했으나 근본 원인은 계속 미확정으로 부분 해결 유지. 신규 실제 오류 없음. 의도적으로 주입한 추천 저장 예외의 500/rollback 확인은 정상 예외 테스트이며 신규 오류 번호 발급 대상이 아니다. 기존 Hibernate/Mockito 경고만 확인, 집계 전체 76·해결 73·부분 해결 3·96.05%, 다음 ERR-077 유지.
+
+
+## ERR-077. 시스템 Python 선택에 따른 pandas 모듈 미발견
+
+- 2026-12-23 8단계, Windows PowerShell. `python -m python.machine_learning.unsupervised.train` 실행 중 `ModuleNotFoundError: No module named 'pandas'`, TRAIN_EXIT=1. 시스템 Python C:/Python312/python.exe 선택이 확인되었으며 훈련 전 import에서 중단. 기존 모델 파일 변경 없음.
+- 해결: 설치나 버전 변경 없이 기존 `.venv/Scripts/python.exe -m python.machine_learning.unsupervised.train` 사용. 신규 3종 학습/저장/재로딩 TRAIN_EXIT=0, 기존 지도학습 모델/metadata SHA 동일 PASS, 후속 Python 15/15 PASS. 프로젝트 코드 수정 없음. 환경 선택과 모듈 의존성 학습 대상. 해결 완료.
+
+## ERR-078. 분석 입력 증거 지역 변수 이름 중복
+
+- 2026-12-23 8단계 `gradlew.bat --no-daemon compileJava compileTestJava`, MlAnalysisInputService.prepare 116행 `variable evidence is already defined in method prepare(Long,MlAnalysisRequest)`, BUILD FAILED in 30s. 신규 evidence ObjectNode와 기존 FAULT 분기의 HearingAidStatusLogResponse evidence 지역 변수 충돌.
+- 수정 전 `HearingAidStatusLogResponse evidence = records.stream()` / `statusSource(source, evidence)`, 수정 후 `priorStatus`로 이름을 통일하여 기존 값·로직 보존. Java 31/31 PASS, Gradle 41초 및 최종 compileTestJava build -x test 33초 PASS. 지역 변수 스코프 학습 대상. 해결 완료.
+
+## ERR-079. 실제 존재하지 않는 소스 경로 검색
+
+- 2026-12-23 8단계 `rg -n ... src/main/java/kim/boot/hearinghealthcare/service/MlAnalysisResultService.java` 및 `rg -n ... src/main/react/pages/HomePage.jsx` 각각 파일을 찾을 수 없습니다, exit 1. 전자는 실제 MlAnalysisService.java를, 후자는 기존 App.jsx/MlPage.jsx 등 실제 파일 목록을 기준으로 검토했다. 원인은 존재하지 않는 예상 파일명 지정이며 ERR-043의 Windows 글로브 원인과 구분한다. 파일 변경 없이 실제 경로에서 코드 확인 및 후속 Java/React 검증 PASS. 해결 완료.
+
+### 8단계 기존 오류 재발 및 실제 해결
+
+- ERR-074: 신규 IsolationForest passthrough Pipeline의 `feature_names_in_`가 None이고 내부 estimator에는 6개 Feature가 존재. Python 15개 중 1개 ERROR, HTTPException 503 MODEL_NOT_READY. `load_model` 이름 확인 분기에 ABNORMAL을 추가한 후 15/15 PASS, 실제 FastAPI 7종 HTTP 200. 기존 모델/학습 산출물 변경 없음.
+- ERR-025: FastAPI 백그라운드 시작/프로세스 조회/종료를 합친 PowerShell 명령이 도구에서 `rejected: blocked by policy`로 실행 전 차단됨. 구체적 정책 원인 미확정. 승인된 개별 foreground Uvicorn 세션 실행 및 별도 HTTP 측정으로 전환하여 7종 200/측정 완료, Ctrl+C 정상 종료. 기존 해결 유지.
+- ERR-068: 브라우저 세션 비활성 초기화 메시지. 재연결 후 신규 분석 3개 결과 표시 및 로그아웃 성공, 실제 브라우저 fixture 1/1 PASS.
+- ERR-063: 초기 Spring fixture 기동 완료 전에 Vite 5174에서 `/api/auth/session`, `/api/auth/csrf`, `/api/products` 프록시 ECONNREFUSED/502. 8088 미수신 확인 후 실제 `/api/products` 200으로 준비 확인, 브라우저 로그인 재실행 성공, 실제 세 분석·로그아웃 및 XML 1/1 PASS(43.481s). 운영 코드 수정 없음. 기존 해결 유지.
+- 기존 ERR-075 JVM 근본 원인 미확정으로 부분 해결 유지. 전체 79건/해결 76/부분 해결 3/96.20%, 다음 ERR-080. 신규 오류와 기존 재발 기록은 사용자 승인 범위에서 Codex가 직접 반영한다. COMMIT-024 후보에 문서 포함, 실제 Oracle 통합은 대기.
+
+
+### 8단계 실제 Oracle 최종 후속 검증 (2026-12-23 11:54 KST)
+
+- 사용자 실행 FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 1m 56s, TEST_EXIT_CODE=0, XML 1/1 PASS, failures/errors/skipped=0, suite 107.792초. 실제 모델 로딩·Vite proxy·분석/추천 조회와 16개 테이블 복구 assertion PASS. ERR-063·074의 실제 재검증으로 해결 상태 유지, ERR-077/078/079도 기존 해결 상태 유지. ERR-075 JVM 근본 원인은 계속 부분 해결. 사용자 Oracle 실행 XML 신규 실패/ERROR 없음, Hibernate fetch size 및 Mockito 동적 agent 기존 경고 확인. 테스트 종료 후 8000/5174/8088 수신 0, 비밀번호 환경변수 부재, Vite lock 파일 0.
+- ERR-056 재발: Codex 최종 확인의 `rg ... docs/{CODE_ANALYSIS,...}.md`가 PowerShell에서 `ParserError: Missing argument in parameter list`(exit 1). `rg ... README.md docs -g '*.md'`로 실제 검색 성공(exit 0). 파일·DB/Git 변경 없음. 기존 해결 완료 유지.
+
+## ERR-080. PowerShell XML 로그 요소 결합 오류
+
+- 발생·해결 2026-12-23, 8단계 실제 Oracle 최종 확인, Windows PowerShell. XML testsuite 속성·testcase 확인 정상 이후 `$logs=($x.testsuite.'system-out' + $x.testsuite.'system-err') -split ...`에서 `InvalidOperation: Method invocation failed because [System.Xml.XmlElement] does not contain a method named 'op_Addition'.` XML element 객체 간 + 연산으로 로그를 결합하려 한 것이 직접 원인이다. 사용자 Gradle 테스트나 DB 오류가 아닌 Codex 읽기 전용 결과 분석 오류.
+- 해결: 기존 가상환경 Python `xml.etree.ElementTree`의 `findtext`로 stdout/stderr를 각각 읽고 필요한 경고/종료 로그를 필터링. 실제 XML의 Tomcat/HikariCP 시작·종료, JDBC FREEPDB1 및 schema, 기존 경고와 신규 ERROR 부재 확인(exit 0). 소스·테스트·DB·Git 인덱스 변경 없이 분석 완료. XML 요소와 문자열 자료형 구분 학습 대상. 해결 완료, COMMIT-024에 오류 문서 포함.
+- 최종 전체 80건, 해결 77건, 부분 해결 3건, 해결률 96.25%, 다음 ERR-081.

@@ -60,6 +60,17 @@ public class MlResponseValidator {
                 if (!Set.of("NORMAL", "FAULT").contains(string(result, "predicted_fault_status"))) throw invalid();
                 score(result, "fault_score");
             }
+            case MlAnalysisRequest.PATTERN, MlAnalysisRequest.ENVIRONMENT -> {
+                fields(result, Set.of("cluster_id", "cluster_summary"));
+                int cluster = integer(result, "cluster_id");
+                String summary = string(result, "cluster_summary");
+                int clusterCount = snapshot.type().equals(MlAnalysisRequest.PATTERN) ? 2 : 4;
+                if (cluster < 0 || cluster >= clusterCount || summary.isBlank() || summary.length() > 500) throw invalid();
+            }
+            case MlAnalysisRequest.ABNORMAL -> {
+                fields(result, Set.of("is_anomaly"));
+                if (!result.path("is_anomaly").isBoolean()) throw invalid();
+            }
             default -> throw invalid();
         }
         ObjectNode stored = mapper.createObjectNode();

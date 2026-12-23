@@ -1,5 +1,24 @@
 # 성능 측정 및 개선
 
+## 8단계 실제 비지도학습 성능 (2026-12-23)
+
+- 사용자 실제 Oracle 통합 Gradle 1m 56s, XML 전체 107.792초, 메서드 100.674초, Spring 시작 6.671초. 3종 비지도학습·기존 소음 모델 실제 HTTP 및 AI/권한/rollback/복구 포함 전체 소요 시간. 개별 Oracle HTTP/통합 peak RAM·VRAM은 측정하지 않았다. 아래 학습/추론/단일 FastAPI 프로세스 RAM 수치는 이전 실제 측정 유지.
+
+- Python 3.12.10/scikit-learn 1.9.1/pandas 3.1.2/numpy 2.5.5/joblib 1.6.0, CPU 및 순차 학습, 각 400행/100 합성 subject. 학습 280/검증 60/테스트 60. 학습 전 FastAPI 미기동·Ollama 미로딩 확인. 기존 지도학습 4개 모델·metadata SHA 유지.
+
+| 모델 버전 | 실제 검증/테스트 평가 | 학습 초 | 재로딩 추론 초 | 크기(bytes) | 실제 FastAPI HTTP 초 |
+|---|---|---:|---:|---:|---:|
+| hearing-change-patterns-v1.0.0 | Silhouette 0.507994/0.534030, k=2 | 0.171817 | 0.001266 | 2809 | 0.0915 |
+| user-environment-v1.0.0 | Silhouette 0.443920/0.376674, k=4 | 0.051197 | 0.001014 | 2921 | 0.025 |
+| abnormal-usage-v1.0.0 | 정상/이상 검증 55/5, 테스트 56/4 | 0.122460 | 0.008355 | 669174 | 0.062 |
+
+- KMeans 검증 후보 k=2~5 점수: 청력 0.507994/0.331682/0.359697/0.340178, 환경 0.304365/0.424342/0.443920/0.431235. 테스트 군집 분포 청력 40/20, 환경 19/2/19/20. IsolationForest 테스트 사례 -306.77분, 세션 +2.149회 및 저녁 비율 +0.594를 이상으로, -14.45분, 세션 -0.286회 및 작은 시간대 차이를 정상으로 분류. 합성 평가이며 의료·고장 판정 및 실제 정확도를 의미하지 않는다.
+- 7종 실제 FastAPI HTTP 모두 200 (첫 냉간 소음 1.5323초 포함), FastAPI 서버 프로세스 working set 168.75 MiB, peak 168.76 MiB. 단일 실행 측정값. 학습 peak RAM/VRAM, 실제 Oracle 구간 성능 미측정. 기타 모델 이전 성능 보존.
+- 모델/CSV SHA-256 (실제 metadata와 파일 검증):
+  - hearing-change-patterns-v1.0.0: model `6aa9b1b982b0f2c5e726785dfc12519690dffcf40a90831a761b9a740dd02dbf`, CSV `f2cfedaec6089d1418dc7cbc422aa8b775b15d8582a6d7e919d62f504dddf927`.
+  - user-environment-v1.0.0: model `3f607b28e1ddb4bb6c287cf91901e3ac53037c4674da4754f22cdad1248d5df7`, CSV `fb46fbafdf2b96c49b0effc4817eda514b1b7eb0b4d9521c744c33534012f6bd`.
+  - abnormal-usage-v1.0.0: model `a6357287635223b2c5b1893f0d4ab5632db8177e980a6fb6c058667e655e6d02`, CSV `99121c3e2d769bbd396162f0f934a330ef31b2b3674bdff02b3cc247b0af2220`.
+
 ## 7단계 실제 Oracle HTTP 통합 실행 관측 (2026-12-23)
 
 - 실제 사용자 전체 Gradle 실행 2m 27s, XML suite 138.178초, 통합 테스트 메서드 130.331초, Spring 시작 로그 7.358초. 실제 4개 모델 및 오류·저장·중복·AI 연동·fixture 정리 전체 소요 시간이다.

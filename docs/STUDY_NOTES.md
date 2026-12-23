@@ -1,5 +1,9 @@
 # 학습 내용
 
+## 8단계 학습 대상
+
+- KMeans의 중심·거리·StandardScaler, Silhouette Score의 의미와 검증/테스트 분리, IsolationForest의 분리 경로 및 contamination=auto, Joblib 저장·재로딩/해시, 날짜 및 시간 구간 합집합과 미확인 환경 분모, TransactionTemplate rollback. 실제 구현 위치는 CODE_ANALYSIS.md 8단계 참조. 학습 상태: 학습 필요/코드 분석 필요.
+
 ## 7단계 학습 대상
 
 - 사용자 그룹 학습/검증/테스트 분리, One-Hot Encoding과 Pipeline, RandomForestClassifier/LinearRegression, Accuracy/Macro F1/Precision/Recall/Confusion Matrix/MAE/RMSE, 파생 Feature 선택·누출 방지, 모델 score와 의료적 사실의 구분, Joblib 메타데이터/무결성/캐시, SHA-256, 원본 스냅샷 및 별도 저장 트랜잭션. 실제 Oracle 테스트에서 확인한 중복 200/재추론 방지, 추천 저장 예외 주입과 DB rollback, 16개 테이블 count 복구 근거도 분석한다. 실제 코드 위치는 CODE_ANALYSIS.md 참고. 사용자 학습 완료로 처리하지 않는다.

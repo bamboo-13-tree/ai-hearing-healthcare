@@ -1,5 +1,10 @@
 # 개발 과정
 
+## 8단계 비지도학습 통합 개발 (2026-12-23)
+
+- COMMIT-023 SHA e6d3dd51df4834a83b15b5d84e508528f3c91e7c 및 origin/main 일치 확인. 사용자 승인된 3종 분석의 합성 CSV 생성·학습·평가·저장/예측, 기존 단일 캐시 및 API/저장 구조 확장, React 화면 연결. 실제 Python/Java/HTTP/브라우저 fixture 및 빌드 PASS. 결과는 TEST_RESULTS.md와 PERFORMANCE.md, 오류는 TROUBLESHOOTING.md에 기록. 신규 Oracle 테스트 컴파일 성공, 당시 실제 실행/복구 대기 및 COMMIT-024 보류.
+- 11:54 KST 사용자 실제 Oracle HTTP 1/1 PASS(Gradle 1m 56s, XML 107.792초). Codex가 3종 비지도학습 및 소음 모델 저장·중복·rollback·AI/ML 경합, 16개 테이블 fixture 복구와 모델/CSV 해시를 대조했다. 실제 Oracle BLOCKED 해제, 8단계 완료·COMMIT-024 필요. 최종 확인은 관련 MD 갱신만 수행했다.
+
 ## 2026-12-23 — 7단계 지도학습
 
 - COMMIT-022 반영 확인. 합성 CSV 4개 및 4개 scikit-learn 모델 순차 학습/평가, 메타데이터 및 Joblib 재로딩 검증. Spring 분석 요청/스냅샷/결과 검증/중복 및 원자 저장, FastAPI 내부 모델 API/공통 실행권·단일 캐시, React 개별 분석 화면 구현.

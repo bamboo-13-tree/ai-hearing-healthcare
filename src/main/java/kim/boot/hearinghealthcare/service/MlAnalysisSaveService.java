@@ -56,7 +56,7 @@ public class MlAnalysisSaveService {
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul")).truncatedTo(ChronoUnit.MICROS);
         MlAnalysisResult analysis = new MlAnalysisResult();
         analysis.setMemberId(memberId); analysis.setHearingAidId(snapshot.aidId());
-        analysis.setAnalysisType(snapshot.type()); analysis.setLearningType("SUPERVISED");
+        analysis.setAnalysisType(snapshot.type()); analysis.setLearningType(MlAnalysisRequest.learningType(snapshot.type()));
         analysis.setAnalysisKey(key); analysis.setModelVersion(snapshot.modelVersion());
         analysis.setPeriodStart(snapshot.start()); analysis.setPeriodEnd(snapshot.end());
         analysis.setInputData(mapper.writeValueAsString(snapshot.inputData()));

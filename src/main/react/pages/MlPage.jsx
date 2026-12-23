@@ -7,14 +7,18 @@ const analyses = [
     ['noise-environment', '소음 환경 분류', 'NOISE_ENVIRONMENT_CLASSIFICATION'],
     ['hearing-change', '청력 변화 예측', 'HEARING_CHANGE_PREDICTION'],
     ['setting-recommendation', '보청기 설정 추천', 'HEARING_AID_SETTING_RECOMMENDATION'],
-    ['device-anomaly', '보청기 이상 감지', 'HEARING_AID_ANOMALY_DETECTION']
+    ['device-anomaly', '보청기 이상 감지', 'HEARING_AID_ANOMALY_DETECTION'],
+    ['hearing-pattern', '청력 변화 패턴 탐색', 'HEARING_CHANGE_PATTERN'],
+    ['user-environment', '사용자 생활환경 분석', 'USER_ENVIRONMENT_ANALYSIS'],
+    ['abnormal-usage', '비정상 사용 패턴 감지', 'ABNORMAL_USAGE_PATTERN']
 ]
 const labels = {
     environment_code: '환경 유형', model_score: '모델 점수', predicted_change_db: '90일 예측 변화량 (dB HL)',
     predicted_threshold_db: '예측 역치 (dB HL)', prediction_horizon_days: '예측 기간 (일)',
     recommended_profile_code: '교육용 프로파일', program_name: '프로그램', volume_level: '볼륨 단계',
     noise_reduction_level: '소음 감소 단계', predicted_fault_status: '예측 상태', fault_score: '모델 고장 점수',
-    educational_model: '교육용 모델', dataset_version: '데이터 버전', feature_schema_version: 'Feature 버전'
+    educational_model: '교육용 모델', dataset_version: '데이터 버전', feature_schema_version: 'Feature 버전',
+    cluster_id: '군집 번호', cluster_summary: '군집 설명', is_anomaly: '모델 이상 패턴 감지'
 }
 
 export function MlHomePage() {
@@ -23,7 +27,6 @@ export function MlHomePage() {
         <div className="home-grid">{analyses.map(([path, name]) =>
             <Link className="home-card" key={path} to={'/ml/' + path}><h2>{name}</h2></Link>)}</div>
         <div className="d-flex gap-3 mt-3"><Link to="/ml/results">분석 이력</Link><Link to="/recommendations">추천 결과</Link></div>
-        <p className="text-muted mt-3">청력 변화 패턴 탐색, 생활환경 분석, 비정상 사용 감지는 다음 단계에서 연결합니다.</p>
     </section>
 }
 
@@ -37,6 +40,7 @@ export default function MlPage({ kind }) {
     const [ear, setEar] = useState('LEFT')
     const [frequency, setFrequency] = useState('500')
     const [environment, setEnvironment] = useState('QUIET')
+    const [date, setDate] = useState('')
     const [aids, setAids] = useState([])
     const [tests, setTests] = useState([])
     const [records, setRecords] = useState([])
@@ -45,7 +49,8 @@ export default function MlPage({ kind }) {
     const [busy, setBusy] = useState(false)
     const [loading, setLoading] = useState(false)
     const needsAid = kind === 'setting-recommendation' || kind === 'device-anomaly' || kind === 'noise-environment' && mode === 'record'
-    const needsTest = kind === 'hearing-change' || kind === 'setting-recommendation'
+    const needsTest = kind === 'hearing-change' || kind === 'setting-recommendation' || kind === 'hearing-pattern'
+    const needsDate = kind === 'user-environment' || kind === 'abnormal-usage'
     const needsRecord = kind === 'device-anomaly' || kind === 'noise-environment' && mode === 'record'
     useEffect(() => {
         let active = true
@@ -67,6 +72,7 @@ export default function MlPage({ kind }) {
     }, [aid, needsRecord, kind])
     const numericNoise = /^\d{1,3}(\.\d{1,2})?$/.test(noise) && Number(noise) <= 140
     const valid = (!needsAid || aid) && (!needsTest || test) && (!needsRecord || record)
+        && (!needsDate || /^\d{4}-\d{2}-\d{2}$/.test(date))
         && (kind !== 'noise-environment' || mode !== 'educational' || numericNoise)
     async function submit(event) {
         event.preventDefault()
@@ -81,6 +87,9 @@ export default function MlPage({ kind }) {
                 if (needsAid) body.hearing_aid_id = resourceId(aid)
                 if (needsTest) body.hearing_test_id = resourceId(test)
                 if (kind === 'hearing-change') { body.ear_side = ear; body.frequency_hz = Number(frequency) }
+                if (kind === 'hearing-pattern') body.ear_side = ear
+                if (kind === 'user-environment') body.reference_date = date
+                if (kind === 'abnormal-usage') body.target_date = date
                 if (kind === 'setting-recommendation') body.environment_code = environment
                 if (kind === 'device-anomaly') body.status_log_id = resourceId(record)
             }
@@ -115,6 +124,10 @@ export default function MlPage({ kind }) {
                 {select('귀 방향', ear, setEar, [['LEFT', '왼쪽'], ['RIGHT', '오른쪽']])}
                 {select('주파수 (Hz)', frequency, setFrequency, [500, 1000, 2000, 4000].map(hz => [String(hz), String(hz)]))}
             </>}
+            {kind === 'hearing-pattern' && select('귀 방향', ear, setEar, [['LEFT', '왼쪽'], ['RIGHT', '오른쪽']])}
+            {needsDate && <label className="form-label d-block mt-3">{kind === 'user-environment' ? '기준일' : '분석 대상일'}
+                <input className="form-control" type="date" value={date} onChange={e => setDate(e.target.value)} disabled={busy} required />
+            </label>}
             {kind === 'setting-recommendation' && select('환경 코드', environment, setEnvironment,
                 ['QUIET', 'CONVERSATION', 'NOISY', 'OTHER'].map(code => [code, code]))}
             <button className="btn btn-primary mt-3" disabled={!valid || busy || loading}>

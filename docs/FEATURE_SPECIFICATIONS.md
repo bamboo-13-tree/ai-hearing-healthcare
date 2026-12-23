@@ -1,8 +1,13 @@
 # 기능 구현 명세
 
+## 8단계 비지도학습 구현
+
+- `POST /api/ml/analyses`: HEARING_CHANGE_PATTERN(hearing_test_id 문자열·ear_side), USER_ENVIRONMENT_ANALYSIS(reference_date), ABNORMAL_USAGE_PATTERN(target_date 완료일). 이전 검사 30~180일 같은 귀 AIR/MEASURED 4주파수, 환경 30일 21관측일·60분·80% 확인 비율, 개인 기준 30일 21관측일 및 target 제외. 회원 소유 기기 사용 기록의 합집합과 6시간 시간대별 비율/세션 차이를 계산한다. 원본 근거·Feature 스냅샷을 보존한다.
+- KMeans 결과 cluster_id·cluster_summary, IsolationForest is_anomaly. UNSUPERVISED/MEMBER_RECORD 교육용 분석 결과만 저장하며 3종 모두 추천 생성 없음. React `/ml/hearing-pattern`, `/ml/user-environment`, `/ml/abnormal-usage` 요청/표시 구현. 실제 Oracle 신규 3종과 기존 소음 모델 교차 분석·추천 미생성·조회/중복·권한·rollback PASS(2026-12-23).
+
 ## 7단계 지도학습
 
-- USER POST /api/ml/analyses, 소음 환경(usage_log_id 또는 noise_level_db), 청력 변화(hearing_test_id/ear_side/frequency_hz), 설정 추천(hearing_aid_id/hearing_test_id/environment_code), 이상 감지(hearing_aid_id/status_log_id). 분석 객체 201, 동일 결과 200, 8단계 분석 미구현.
+- USER POST /api/ml/analyses, 소음 환경(usage_log_id 또는 noise_level_db), 청력 변화(hearing_test_id/ear_side/frequency_hz), 설정 추천(hearing_aid_id/hearing_test_id/environment_code), 이상 감지(hearing_aid_id/status_log_id). 분석 객체 201, 동일 결과 200, 7단계 당시 8단계 분석 미구현(이후 8단계 완료).
 - Spring의 Feature 1/5/9/4, 기존 조회 서비스 및 원본 검증. 이전 기도 MEASURED 검사 30~180일, 네 주파수와 동일 귀, 현재 교육용 설정 0~4/0~2, 동일 기기 24시간 [기준-24h, 기준) 오류 기록의 시각·코드 중복 제거. 관측 경계 기록 및 기간 내 기록이 필요하며 연속 관측을 보증하지 않는다. 미검증 LAeq,60s 소음 기록 거절, 직접 입력은 교육용 60초 소음값.
 - 분석/추천에 Feature 스키마 2.0.0, 데이터셋 20261223.001, 모델 버전, source_records와 교육용 결과 저장. RECOMMENDATIONS는 설정 추천만 생성하고 현재 설정 유지. 분석·추천 읽기 AI에는 교육용 표시/경고 유지.
 - React /ml/noise-environment, /ml/hearing-change, /ml/setting-recommendation, /ml/device-anomaly 및 기존 결과/추천 화면 연동. 실제 Oracle HTTP 1/1로 4종 분석 결과·설정 추천 저장 및 중복 반환/rollback을 확인했다. 실제 React 브라우저 fixture와 실제 Vite/Oracle HTTP 검증을 구분한다.

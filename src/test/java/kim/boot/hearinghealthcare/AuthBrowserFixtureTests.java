@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.*;
 import java.net.*;
 import java.net.http.*;
@@ -25,6 +26,9 @@ import kim.boot.hearinghealthcare.controller.*;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
 import kim.boot.hearinghealthcare.dto.HearingAidResponse;
 import kim.boot.hearinghealthcare.dto.HearingAidSettingResponse;
+import kim.boot.hearinghealthcare.dto.HearingTestResponse;
+import kim.boot.hearinghealthcare.dto.HearingTestResultResponse;
+import kim.boot.hearinghealthcare.dto.MlAnalysisRequest;
 import kim.boot.hearinghealthcare.entity.*;
 import kim.boot.hearinghealthcare.repository.*;
 import kim.boot.hearinghealthcare.security.*;
@@ -120,6 +124,18 @@ class AuthBrowserFixtureTests {
     }
 
     @Test
+    void actualBrowserSubmitsThreeUnsupervisedAnalyses() throws Exception {
+        for (String kind : List.of(MlAnalysisRequest.PATTERN, MlAnalysisRequest.ENVIRONMENT, MlAnalysisRequest.ABNORMAL)) {
+            verify(mlSaves, timeout(150000)).save(eq(11L), argThat(request -> request.type().equals(kind)), any(), anyString(), any());
+        }
+        @SuppressWarnings("unchecked")
+        Map<Long, ?> active = (Map<Long, ?>) ReflectionTestUtils.getField(sessions, "sessions");
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(90).toNanos();
+        while (!active.isEmpty() && System.nanoTime() < deadline) Thread.sleep(200);
+        assertTrue(active.isEmpty());
+    }
+
+    @Test
     void actualBrowserUsesSpringSecurityForUserAndAdminLoginAndLogout() throws Exception {
         var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(java.time.Duration.ofSeconds(5)).build();
@@ -142,7 +158,7 @@ class AuthBrowserFixtureTests {
     @Profile("auth-browser-fixture")
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
     @Import({SecurityConfig.class, WebSecurityConfig.class, CustomUserDetailsService.class, AuthSessionService.class,
-            AuthController.class, ProductController.class, MemberController.class, AiAgentController.class, MlAnalysisController.class,
+            AuthController.class, ProductController.class, MemberController.class, AiAgentController.class, MlAnalysisController.class, HearingTestController.class,
             GlobalExceptionHandler.class, JacksonConfig.class})
     static class Fixture {
         @Bean MemberRepository members(PasswordEncoder encoder) {
@@ -182,6 +198,35 @@ class AuthBrowserFixtureTests {
 
         @Bean ExecutionGate executionGate() { return new ExecutionGate(); }
 
+        @Bean HearingTestService hearingTests() {
+            HearingTestService service = mock(HearingTestService.class);
+            var current = new HearingTestResponse("401", "11", "ONLINE", LocalDate.of(2026,12,20), null, null, "MANUAL", null, null, null);
+            var previous = new HearingTestResponse("402", "11", "ONLINE", current.testDate().minusDays(90), null, null, "MANUAL", null, null, null);
+            when(service.list(11L)).thenReturn(List.of(current, previous));
+            when(service.get(11L, 401L)).thenReturn(current);
+            for (long id : List.of(401L, 402L)) {
+                when(service.listResults(11L, id)).thenReturn(List.of(500, 1000, 2000, 4000).stream().map(hz ->
+                        new HearingTestResultResponse(Long.toString(id * 10000 + hz), Long.toString(id), "LEFT", hz,
+                                java.math.BigDecimal.valueOf(id == 401L ? 35 : 30), "AIR", "MEASURED", null, null)).toList());
+            }
+            return service;
+        }
+
+        @Bean HearingAidUsageLogRepository mlUsageLogs() {
+            HearingAidUsageLogRepository repository = mock(HearingAidUsageLogRepository.class);
+            List<HearingAidUsageLog> logs = new ArrayList<>();
+            LocalDate date = LocalDate.of(2026,12,20);
+            for (int i = 0; i <= 23; i++) {
+                var log = new HearingAidUsageLog();
+                ReflectionTestUtils.setField(log, "usageLogId", (long) i + 500);
+                log.setHearingAidId(101L); log.setStartedAt(date.minusDays(i).atTime(i == 0 ? 13 : 8, 0));
+                log.setEndedAt(log.getStartedAt().plusHours(i == 0 ? 2 : 1));
+                log.setEnvironmentType(i == 0 ? "NOISY" : "QUIET"); logs.add(log);
+            }
+            when(repository.findByHearingAidId(101L)).thenReturn(logs);
+            return repository;
+        }
+
         @Bean AiAgentService aiAgentService(JsonMapper mapper, MemberService members,
                                             HearingAidService aiAids, HearingAidSettingService aiSettings, ExecutionGate gate) {
             return new AiAgentService(gate, new FastApiClient(mapper), mapper, members, aiAids,
@@ -196,7 +241,7 @@ class AuthBrowserFixtureTests {
                 MlAnalysisInputService.Snapshot snapshot = invocation.getArgument(2);
                 var row = new MlAnalysisResult();
                 ReflectionTestUtils.setField(row, "analysisId", 301L);
-                row.setMemberId(11L); row.setAnalysisType(snapshot.type()); row.setLearningType("SUPERVISED");
+                row.setMemberId(11L); row.setAnalysisType(snapshot.type()); row.setLearningType(MlAnalysisRequest.learningType(snapshot.type()));
                 row.setModelVersion(snapshot.modelVersion()); row.setDataSource(snapshot.dataSource());
                 row.setInputData(mapper.writeValueAsString(snapshot.inputData()));
                 row.setResultData(mapper.writeValueAsString(invocation.getArgument(4)));
@@ -208,9 +253,9 @@ class AuthBrowserFixtureTests {
 
         @Bean MlAnalysisService mlAnalysisService(JsonMapper mapper, MemberRepository members, HearingAidService aiAids,
                                                    HearingAidSettingService aiSettings, MlAnalysisSaveService mlSaves,
-                                                   ExecutionGate gate) {
-            var inputs = new MlAnalysisInputService(aiAids, mock(HearingTestService.class), aiSettings,
-                    mock(HearingAidStatusLogService.class), mock(HearingAidUsageLogRepository.class), mapper);
+                                                   ExecutionGate gate, HearingTestService hearingTests, HearingAidUsageLogRepository mlUsageLogs) {
+            var inputs = new MlAnalysisInputService(aiAids, hearingTests, aiSettings,
+                    mock(HearingAidStatusLogService.class), mlUsageLogs, mapper);
             return new MlAnalysisService(members, mock(HearingAidRepository.class), mock(HearingAidSettingRepository.class),
                     mock(MlAnalysisResultRepository.class), mock(RecommendationRepository.class), mapper, inputs, mlSaves,
                     new MlResponseValidator(mapper), new FastApiClient(mapper), gate);

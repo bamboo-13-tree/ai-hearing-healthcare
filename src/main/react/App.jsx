@@ -63,7 +63,7 @@ function App() {
         {userRoutes.map(([path, key]) => <Route key={path} path={path} element={protect(<ResourcePage resourceKey={key} session={session} />, 'USER')} />)}
         <Route path="ai" element={protect(<AiPage />, 'USER')} />
         <Route path="ml" element={protect(<MlHomePage />, 'USER')} />
-        {['noise-environment', 'hearing-change', 'setting-recommendation', 'device-anomaly'].map(kind => <Route key={kind} path={'ml/' + kind} element={protect(<MlPage key={kind} kind={kind} />, 'USER')} />)}
+        {['noise-environment', 'hearing-change', 'setting-recommendation', 'device-anomaly', 'hearing-pattern', 'user-environment', 'abnormal-usage'].map(kind => <Route key={kind} path={'ml/' + kind} element={protect(<MlPage key={kind} kind={kind} />, 'USER')} />)}
         <Route path="admin" element={protect(<AdminPage />, 'ADMIN')} />
         {publicRoutes.map(([path, key]) => <Route key={'admin/' + path} path={'admin/' + path} element={protect(<ResourcePage resourceKey={key} session={session} />, 'ADMIN')} />)}
         <Route path="admin/inquiries" element={protect(<ResourcePage resourceKey="inquiries" session={session} />, 'ADMIN')} />

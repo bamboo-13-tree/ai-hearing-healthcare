@@ -1,5 +1,10 @@
 # 개인 기여도 및 AI 활용
 
+## 8단계 비지도학습 기여
+
+- 사용자: 확정 개발 범위·KMeans 선정 및 IsolationForest 설정 승인, COMMIT-023 직접 반영. Oracle 비밀번호를 안전하게 입력하고 실제 통합 테스트 실행 완료(1/1 PASS), 다음 Git 작업 담당.
+- ChatGPT: 개발 범위·진행 및 결과 검토 역할. Codex: 기존 코드 확인, 합성 CSV/모델 3개 실제 학습·평가·구현, Java/Python/React 통합, 회귀/실제 HTTP/브라우저 fixture/빌드, Oracle 테스트 작성·컴파일, 사용자의 실제 XML/HTML 및 assertion 대조·복구 정적 확인, 오류 및 MD 최종 기록. 사용자 상세 학습은 추후 진행.
+
 ## 7단계 지도학습 기여
 
 - 사용자: 확정 Feature/Label/데이터 분리/알고리즘 및 개발 범위 승인, COMMIT-022 반영, 테스트 Oracle 비밀번호 입력 및 Git 작업 담당.
