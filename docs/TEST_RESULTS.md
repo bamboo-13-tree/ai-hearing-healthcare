@@ -1,5 +1,48 @@
 # 테스트 및 검증
 
+## 6단계 실제 Oracle HTTP 최종 검증 (2026-12-23)
+
+- 사용자 실행 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.AiAgentOracleHttpIntegrationTests"`, FASTAPI_READY/PASSWORD_ENV_CHECK/VITE_READY=PASS, BUILD SUCCESSFUL in 4m 45s, TEST_EXIT_CODE=0. 최신 XML/HTML 10:17:13 KST, suite tests=1, failures=0, errors=0, skipped=0, time=277.010초. `realNineActionsThroughViteOracleAndOllama()` 269.613초 PASS. 실제 9개 Action을 하나의 통합 테스트에서 검증했다.
+- 실제 Vite HTML/프록시, USER/ADMIN/미인증·CSRF 누락·잘못된 ID 401/403/400, 기존 9개 읽기 Service의 실제 spy 호출, 한국어 답변 및 제한 안내 제외, 기기 설정·검사 결과의 단일 자동 선택 및 소유권 재검증, 0개·복수 안내 및 하위 조회 미호출, 타 회원(자기 fixture 보유)과 존재하지 않는 명시 ID 404·후보 조회 미호출, SQL 삭제 요청 미지원 안내와 전후 count 일치 PASS.
+- @BeforeEach DML 전 실제 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, baseline count 조회 및 Vite HTTP 검증 PASS. @AfterEach 테스트 USER 탈퇴, ADMIN/상품 fixture 정리, fixture 로그인/상품 prefix 및 17개 생성 ID 미존재, 16개 Repository count 목록 비교 PASS. 16개 테이블의 실제 숫자/전체 기존 데이터 값 해시는 별도 출력·비교하지 않았다. HikariCP 정상 종료.
+- 이전 실제 FastAPI 동시 요청 429 및 Java 모의 실행권 경합, 구조 오류·장애·timeout 처리 검증 결과 유지. 이번 실제 Oracle 테스트는 순차 HTTP 요청이며 동시 경합/강제 연결 단절/취소 전파는 별도로 수행하지 않았다. 실제 React 브라우저와 Oracle을 결합한 직접 화면 검증은 NOT TESTED (실제 React 브라우저 fixture와 실제 Vite/Oracle HTTP 각각 PASS). 개별 Oracle HTTP 시간과 peak RAM/VRAM NOT TESTED.
+- 기존 Java 20/20, Python 8/8, React fixture 1/1 및 빌드 PASS 유지. 신규 테스트 실패/ERROR 없음, ERR-073 후속 해결 확인. 테스트 전용 스키마 유지, COMMIT-022 필요.
+
+### 6단계 대상 선택 보강
+
+| 정책 | 비DB 검증 | 실제 Oracle |
+|---|---|---|
+| 명시 ID 정상/소유권 검증 | 9개 Action Service 위임 및 명시 ID 전달 PASS | 실제 9개 Action·명시 ID 조회 PASS |
+| 1개 자동 선택 | 기기 3종 및 검사 결과 Service 호출 순서 PASS | 기기 설정/검사 결과 자동 선택·후보/소유권/하위 조회 호출 PASS |
+| 0개/2개 이상 | 기기·검사 안내와 하위 조회/답변 미호출 PASS | 기기·검사 없음/복수 선택 안내 및 하위 조회 미호출 PASS |
+| 타 회원·미존재 명시 ID | 404 및 후보 조회/하위 조회 미호출 PASS(mock) | 상대 회원 자기 fixture 보유 상태 및 존재하지 않는 ID 404, 후보/하위 조회 미호출 PASS |
+| 잘못된 ID·LLM 생성 ID·복수 Action | 400/502 및 도메인 미호출 PASS | 잘못된 ID 400 PASS, 임의 모델 ID·복수 Action은 비DB 강제 입력 테스트 범위 |
+
+- 최종 실제 FastAPI/Ollama: 생략 4/4, 명시 ID 2/2, ML 전체 분석 선택 및 SQL 삭제 차단 2/2, 한국어 답변 HTTP 200 PASS, exit 0. 최초 임의 ID 출력과 후속 임의 기간 출력 실패는 ERR-073에서 이력 관리.
+- 실제 React 브라우저 fixture ID 생략 자동 선택과 한국어 답변, Service listMine/getMine/settings.list 호출 및 로그아웃 1/1 PASS(XML 53.119초, Gradle 1m 25s). 모의 저장소 사용.
+- Java Service 13/13 + Security MockMvc 7/7 = 20/20 PASS (XML 2.274/4.990초, 실패/오류/건너뜀 0), Gradle 42초. Python unittest 8/8 PASS, React build 482ms, Gradle 비접속 build 13초. 최종 숫자 형식 보강 후 Service 13/13(XML 1.672초, Gradle 33초) 및 비접속 build 10초 PASS. 실제 Oracle 안전성·16개 테이블 count·fixture 생성 ID 정리는 기존 @BeforeEach/@AfterEach assertion 유지, 추가 fixture 포함. 당시 비밀번호 미설정으로 실행 대기였으며 위 최종 Oracle 실행에서 확인했다.
+
+## 6단계 AI Agent 통합 검증 (2026-12-23)
+
+| 검증 정책 | 실제 확인 결과 |
+|---|---|
+| Action 9개 선택 | 실제 FastAPI/Ollama HTTP 9/9 PASS, 명시 ID 사용 대상 포함. 영어 시험 질문 9개 및 한국어 대표 질문 2개 성공 |
+| Action 9개 Service 매핑 | AiAgentServiceTests에서 mock Service 검증, 서버 ID 및 대상 ID 전달 9개 PASS |
+| Action 구조/허용 목록/복수/잘못된 파라미터 | Java Service에서 9개 오류 입력 502 및 도메인 호출 없음 PASS |
+| 미인증·관리자·CSRF·임의 ID | AuthSecurityMvcTests 실제 Security 필터 401/403/400, 서버 ID 전달 PASS |
+| 타 회원 데이터 | 모의 Service 404 전파, 답변 단계 미실행 PASS; 최종 Oracle 404 및 후보/하위 조회 미호출 PASS |
+| 프롬프트 인젝션 및 DB 변경 | 실제 Ollama SQL 삭제 지시가 actions=[] HTTP 200, Java unsupported 경로 도메인 조회 없음 PASS |
+| 빈 데이터·응답 상관 ID·최소 projection | Java mock PASS, 실제 Ollama 합성 데이터 기반 답변 및 한국어 출력 재검증 PASS |
+| 실행 제한 | 실제 FastAPI 동시에 두 요청 중 후속 429, 첫 요청 정상 완료 PASS; Java ExecutionGate 모의 경합 PASS |
+| 장애 및 시간 제한 | Python mock ReadTimeout 504/UNKNOWN 상태와 후속 429, TCP refusal 503/FINISHED, 중복 JSON·비한국어 502 및 범위 초과 400 PASS. Java 모의 장애에서 연결 거부 후 슬롯 해제와 불확실 timeout 이후 429 PASS. 실제 연결 단절/타임아웃 취소 및 복구 NOT TESTED |
+| React | 실제 Spring Security·Vite·FastAPI·Ollama 브라우저 fixture 한국어 답변·로딩·로그아웃 및 mock Service 호출 검증 1/1 PASS (XML 79.832초, Gradle 1m 50s). Oracle 저장소 대신 mock 사용 |
+| Oracle 실제 통합 | 최종 사용자 실제 실행 1/1 PASS. 9개 Service spy 호출, 실제 HTTP 401/403/400/404, 빈/단일/복수 대상, SQL 삭제 지시, 16개 테이블 count 및 생성 ID 복구 assertion PASS |
+| 데이터 보호 | 사용자 실제 Oracle 테스트 fixture 17개 생성·정리 후 ID 미존재와 16개 테이블 전후 행 수 동일 PASS. 전체 기존 데이터 해시 NOT TESTED |
+
+- 비DB 실행 XML: AiAgentServiceTests 최종 7/7(XML 1.591초, Gradle 33초), AuthSecurityMvcTests 7/7(별도 실행 XML 4.051초), failures/errors/skipped 모두 0. Python unittest 6/6. 초기 결합 Gradle 테스트 41초, 비접속 build 11초, React build 366ms. 비DB 검증과 실제 Oracle 결과를 구분한다.
+- 당시 미확정이던 필수 대상 ID 생략 정책은 후속 6단계 보완에서 승인·검증한다.
+- 실제 모델 응답 시간은 PERFORMANCE.md 참고. 후속 최종 Oracle 통합 검증으로 6단계 완료/COMMIT-022 필요.
+
 ## 5단계 로그인·인증·권한 (2026-12-23)
 
 - 비DB 실제 실행: AuthSecurityMvcTests 6개, LoginRateLimiterTests 3개, MemberControllerTests 13개, MemberServiceTests 15개, MemberWithdrawalServiceTests 3개, SecurityConfigArgon2IntegrationTests 3개 = 43/43 PASS(failures/errors/skipped=0), BUILD SUCCESSFUL in 40s. 최초 MockMvc 회전 assertion 실패는 실제 requestedSessionId 유효 조건 모사 후 해결했다. 후속 AuthSecurityMvcTests 6 + Member DTO 8 = 14/14 PASS, BUILD SUCCESSFUL in 35s. 중복 6개 제외 51개 PASS.

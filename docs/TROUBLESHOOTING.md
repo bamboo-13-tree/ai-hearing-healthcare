@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 70 |
-| 해결 완료 | 68 |
+| 전체 등록 오류 | 73 |
+| 해결 완료 | 71 |
 | 부분 해결 | 2 |
 | 미해결 | 0 |
 | 미해결·진행 중 합계 | 2 |
-| 해결률(68/70) | 97.14% |
-| 다음 신규 오류 번호 | ERR-071 |
+| 해결률(71/73) | 97.26% |
+| 다음 신규 오류 번호 | ERR-074 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -99,6 +99,9 @@
 | ERR-068 | 브라우저 자동화 세션 비활성 초기화 | 2026-12-23 | 해결 완료 |
 | ERR-069 | Oracle HTTP 테스트의 Vite HTML 요청 Accept 헤더 불일치 | 2026-12-23 | 해결 완료 |
 | ERR-070 | Vite 강제 종료 후 남은 비추적 프로세스 lock | 2026-12-23 | 해결 완료 |
+| ERR-071 | React 코드 변경 중 PowerShell 배열 치환 및 JSX 구문 오류 | 2026-12-23 | 해결 완료 |
+| ERR-072 | Ollama 답변의 한국어 계약 불일치 | 2026-12-23 | 해결 완료 |
+| ERR-073 | 대상 ID 생략 질문의 Ollama 임의 파라미터 생성 | 2026-12-23 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -3024,6 +3027,12 @@ Git diff, 패치 문맥 검증, Markdown 문서 변경 관리.
 - 미확인 사항: 당시 재패치 명령 및 패치 전문
 
 ---
+
+
+### 2026-12-23 6단계 재발 및 해결
+
+- Python FastAPI 라우터 추가와 main.py 수정 패치에서 실제 여러 줄 FastAPI 생성문과 기준 한 줄이 불일치했다. apply_patch verification failed: Failed to find expected lines in python/main.py. 새 파일 미생성 확인 후 실제 파일 내용과 앱 제목을 기준으로 작성했다.
+- Uvicorn 실제 기동과 FastAPI/Ollama Action 9/9 HTTP 응답으로 해결 확인. 기존 ERR-037 해결 상태 유지.
 
 ## ERR-038. 공식 기술 자료 조사 중 도구 출력 한도 초과
 
@@ -6294,6 +6303,14 @@ ERR-033	RESOLVED
 - 2026-12-23 5단계 브라우저 검사 도중 `Kernel state was reset after inactivity. This code was not executed.` 도구 메시지를 확인했다. 비활성으로 이전 자동화 바인딩이 초기화된 것이 원인이다.
 - 새 브라우저 바인딩을 초기화하여 테스트용 회원/관리자 로그인과 로그아웃을 실제 확인했다. 테스트 서버 및 운영 코드 결함과 구분하며 해결 완료. 모든 5단계 오류 기록은 COMMIT-021 후보에 포함한다.
 
+
+### ERR-068 재발 (2026-12-23, 6단계)
+
+- 브라우저 테스트 시작 시 Kernel state was reset after inactivity. This code was not executed. 메시지 확인. 브라우저 세션 초기화 후 재연결하여 실제 로그인, AI 질문, 응답 표시, 로그아웃까지 확인했다. 기존 해결 완료 상태 유지. 신규 번호 발급 없음.
+### 2026-12-23 대상 자동 선택 보강 재발
+
+- 브라우저 초기 연결 중 동일 비활성 초기화 메시지 발생. 재연결 후 실제 React 질문(ID 생략), 한국어 설정 답변 및 로그아웃 확인, fixture 테스트 1/1 PASS(XML 53.119초, Gradle 1m 25s). 기존 ERR-068 해결 상태 유지, 신규 번호 없음.
+
 ## ERR-069. Oracle HTTP 테스트의 Vite HTML 요청 Accept 헤더 불일치
 
 - 발생·해결일: 2026-12-23, 5단계 실제 Oracle HTTP 통합 검증. 사용자 명령 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.AuthOracleHttpIntegrationTests"`. XML 수정 시각 02:47:32 KST, tests=3, failures=3, errors/skipped=0, suite time=6.858초, BUILD FAILED in 15s, TEST_EXIT_CODE=1.
@@ -6309,3 +6326,28 @@ ERR-033	RESOLVED
 - 해결: 종료된 PID와 정확한 프로젝트 경로 및 빈 포트를 확인한 후 node_modules/.vite/lock의 해당 비추적 JSON만 제거하여 Vite 재기동 성공. 후속 복합 정리·기동 명령은 자동 승인 검토에서 차단됐으며 실행되지 않았다. 이후 현재 작업에서 생성한 별도의 종료 PID lock을 정확히 확인하고 개별 정리했다.
 - 재발 방지: 실제 빈 포트 확인 및 기존 strictPort 상태에서 `node node_modules/vite/bin/vite.js --host 127.0.0.1 --bypass-lock`으로 테스트용 실행. HTML GET 200, 실행 중과 종료 후 lock 0개, 종료 후 5174/8088 수신 0개 확인. 의존성/운영 설정/DB/Git 변경 없음. 해결 완료. COMMIT-021 관련 기록에 포함한다.
 - 2026-12-23 02:54 KST 사용자 후속 VITE_READY=PASS 및 Oracle HTTP 전체 성공, 종료 후 포트 미수신 및 잔류 Vite lock 0개 확인으로 해결 상태를 유지한다.
+
+## ERR-071. React 코드 변경 중 PowerShell 배열 치환 및 JSX 구문 오류
+
+- 2026-12-23 6단계, Windows PowerShell에서 App.jsx, Layout.jsx, api.js 변경. 중첩 치환 배열이 단일 배열로 열거되어 문자열 인덱스가 단일 문자로 해석되었고 의도하지 않은 문자 치환 및 ML Route의 JSX 태그 손상이 발생했다.
+- npm run build 실패, exit 1, Unexpected token. Did you mean {'>'} or &gt;? (App.jsx:62). Git diff에서 잘못된 치환을 확인했다.
+- 작업 시작 Working Tree clean 및 기존 HEAD의 해당 3개 파일 내용을 확인했다. 승인된 변경만 정확한 문자열 단위로 다시 적용하고 Diff에서 AI Route/메뉴/280초 제한 외 변경이 없음을 확인했다. Git index나 이력 변경 명령은 사용하지 않았다.
+- npm run build 재실행 PASS, 모듈 93개, Vite 366ms. 해결 완료. 재발 방지: 단일 치환은 명시적 문자열 인자로 처리하며 빌드 및 Diff를 확인한다. COMMIT-022 후보.
+
+## ERR-072. Ollama 답변의 한국어 계약 불일치
+
+- 2026-12-23 6단계, 실제 React → Vite → Spring Boot 인증 HTTP → FastAPI → gemma3:4b. 모의 업무 데이터의 답변이 영어 문장으로 표시되었다. HTTP 자체는 성공했으나 확정 한국어 자연어 답변 요구에 불일치했다.
+- 최초 프롬프트의 영어 지시문이 한국어 출력을 보장하지 못했다. Ollama의 정확한 언어 선택 내부 원인은 확인하지 못했다.
+- answer system/prompt를 한국어로 변경하고 한국어 출력 예시를 추가했다. Python과 Spring에서 연속 한글 두 글자 이상 없는 응답은 502로 처리하며 영어 답변으로 자동 재시도하지 않는다. 이는 최소 언어 형식 검사이며 자연스러움·정확성 전체를 보증하지 않는다.
+- 재검증 실제 FastAPI/Ollama answer HTTP 200, 한국어 포함 확인, 9.56초. 후속 Python unittest 6/6 PASS(영어 응답 거부 추가). 최종 실제 브라우저 한국어 답변 표시·로그아웃 및 fixture assertion 1/1 PASS, XML 79.832초, Gradle 1m 50s. 실제 Oracle 통합 검증은 대기한다. 해결 완료. COMMIT-022 후보.
+
+## ERR-073. 대상 ID 생략 질문의 Ollama 임의 파라미터 생성
+
+- 발생·해결일: 2026-12-23, 6단계 대상 자동 선택 정책 보완. Windows 실제 FastAPI/requests/Ollama gemma3:4b CPU, /internal/ai/action.
+- 최초 실제 선택 검증: 내 보청기 사용 기록 및 배터리 상태 기록 질문의 ID 생략에도 모델이 hearing_aid_id "12345"를 임의 출력하여 예상 parameters={} assertion 2건 실패, Python 실행 exit 1. HTTP 자체는 200. Spring의 대조 검증은 임의 ID를 허용하지 않는다.
+- 원인: 기존 선택 JSON Schema에서 ID 속성을 선택 가능하도록 둔 상태에서는 모델 지시문만으로 임의 값 생성을 방지할 수 없었다. 모델 내부 판단의 세부 원인은 미확인.
+- 해결 시도: 검증된 질문 ID를 Spring 내부 요청 target_id/target_kind로 전달하고, ID 없는 질문에는 스키마에서 해당 속성을 제거한다. 명시 ID는 const로 제한. 재실행에서 ID 환각은 없어졌지만 동일 두 질문에 미요청 UTC period_start/end가 생성되어 assertion 2건 실패(exit 1). 날짜·기간 표현이 없는 질문에서는 기간 속성도 제외하고 기존 기간 검증을 유지했다.
+- 최종 실제 FastAPI/Ollama 검증: 생략 4개 PASS (7.42/7.97/7.61/7.33초), 명시 ID 2개 PASS (8.72/8.52초), ML 분석 전체 선택 1개 PASS (7.31초), SQL 삭제 요청 actions=[] PASS (5.42초), 한국어 답변 HTTP 200 PASS (3.72초), 실행 exit 0. Python unittest 8/8, Java Service/Security 20/20 PASS. 실제 Oracle 실행 대기.
+- 운영 Java/Python의 입력 계약 및 검증을 보강했고 외부 REST·DB 구조·의존성 변경 없음. 재발 방지: 구조화 출력 속성을 질문에서 확인한 허용 범위로 제한하고 서버에서 독립적으로 값·권한을 검증한다. 해결 완료. COMMIT-022 후보.
+
+- 2026-12-23 10:17 KST 사용자 실제 Oracle 통합 재검증: FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 4m 45s, TEST_EXIT_CODE=0. 최신 XML tests=1, failures/errors/skipped=0, suite 277.010초. 실제 9개 Action, 단일·복수·빈 대상 및 타 회원·미존재 ID 차단 assertion PASS, 16개 테이블 count와 생성 ID 복구 PASS. ERR-073 해결 상태 최종 확인, 집계/번호 유지.

@@ -1,5 +1,12 @@
 # 기술적 의사결정
 
+## 6단계 AI Agent
+
+- Spring이 기존 Service를 호출하고 Python은 LLM의 구조화 선택·답변만 담당한다. Ollama generate의 JSON Schema format, stream=false, CPU num_gpu=0, temperature=0, num_ctx=4096, 256/512 예측, keep_alive=5m를 사용한다. [Ollama Generate API](https://docs.ollama.com/api/generate), [Ollama FAQ](https://docs.ollama.com/faq).
+- JDK HttpClient HTTP/1.1을 재사용하여 단계 연결 3초/요청 130초, Python requests 3/120초, React 280초, 전체 270초 예산을 사용한다. 상태 조회로 종료 확인 전 슬롯 반환 금지, 불확실 장애 시 보수적으로 잠금을 유지한다.
+- 모델 토큰 계산 라이브러리 추가를 피하고 프롬프트 UTF-8 크기의 보수적 상한과 출력 예산을 적용한다. 20건/8,192바이트 업무 제한도 별도로 검사한다. 실제 정확한 모델 토큰 경계·취소 전파는 미검증.
+- 2026-12-23 사용자 승인으로 대상 자동 선택을 Spring에 한정했다. 기존 /api/ai/chat 외부 계약 유지. 내부 선택 요청의 target_id/target_kind는 질문에서 검증한 명시 ID만 전달하고, FastAPI 스키마는 허용 대상 종류와 문자열 const를 적용한다. ID 생략 시 속성 자체를 제외하여 임의 ID 생성을 방지한다. 날짜·기간 표현이 없으면 period 속성도 제외한다. 명시 ID의 존재·소유권 및 선택 대상은 기존 읽기 Service에서 검증한다. 최종 실제 Oracle HTTP에서 9개 Action 및 선택·차단 정책을 검증했으며 생성 fixture ID와 16개 테이블 count로 복구를 확인했다. 전체 데이터 해시 및 실제 취소 전파는 별도 한계로 유지한다.
+
 ## 5단계 세션 및 CSRF
 
 - Spring Security 인증 관리자/Argon2id, 서버 HttpSessionSecurityContextRepository 및 Spring Security CSRF를 재사용한다. REST 로그인에서 명시적 인증 저장 및 세션 회전, CSRF 토큰 갱신을 적용한다. 로그인과 자격 변경/탈퇴를 직렬화하고 실제 Servlet session binding 해제 시 등록 정보를 정리한다. 실패 제한 키는 만료 기록만 정리하고 상한 도달 시 새 키를 거부한다.

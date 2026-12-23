@@ -88,6 +88,7 @@ public class WebSecurityConfig {
                                 "/api/faqs", "/api/faqs/*", "/api/company-info", "/api/company-info/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/members").anonymous()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/ai/chat").hasRole("USER")
                         .requestMatchers(HttpMethod.DELETE, "/api/members/me").hasRole("USER")
                         .requestMatchers("/api/members/me", "/api/members/me/email", "/api/members/me/password").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/hearing-aids/*/status-logs/*/verification",

@@ -1,5 +1,9 @@
 # 개선사항 및 프로젝트 한계
 
+## 6단계 확인 제한
+
+- 실제 취소 전파 및 작업 종료 미확인 시 안전 복구, 전체 E2E 자원 최대치, 모델 답변 정확성/한국어 품질, Oracle 전후 전체 데이터 해시는 추가 검증 범위다. 현재 슬롯을 보수적으로 유지하고 출력 최소 형식/권한을 검증한다. 단일 대상 자동 선택 계약은 2026-12-23 사용자 승인 후 보완했다. 실제 Oracle HTTP 1/1 및 fixture 정리 확인 후 COMMIT-022 필요. 개별 Oracle HTTP 요청의 응답 시간, 전체 통합의 peak RAM/VRAM, 실제 Oracle 동시 경합/강제 연결 단절·취소 및 실제 Oracle 브라우저 직접 E2E는 NOT TESTED. 최종 XML의 Hibernate HHH100123(default JDBC fetch size 10) 및 Mockito 동적 Java agent의 향후 JDK 제한은 경고로 기록하며 관련 설정/의존성 변경은 수행하지 않았다.
+
 ## HearingAid CRUD 현재 한계
 
 - Oracle 5/5와 fixture rollback·ID별 정리는 PASS했다. 전체 스키마 데이터 해시 비교는 수행하지 않았으므로 모든 기존 데이터의 완전 동일성을 검증했다고 보지 않는다.

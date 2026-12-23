@@ -23,6 +23,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 import kim.boot.hearinghealthcare.common.*;
 import kim.boot.hearinghealthcare.controller.*;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
+import kim.boot.hearinghealthcare.dto.HearingAidResponse;
+import kim.boot.hearinghealthcare.dto.HearingAidSettingResponse;
 import kim.boot.hearinghealthcare.entity.*;
 import kim.boot.hearinghealthcare.repository.*;
 import kim.boot.hearinghealthcare.security.*;
@@ -43,6 +45,8 @@ class AuthBrowserFixtureTests {
     @Autowired MemberRepository members;
     @Autowired AuthSessionService sessions;
     @Autowired JsonMapper mapper;
+    @Autowired HearingAidService aiAids;
+    @Autowired HearingAidSettingService aiSettings;
 
     @Test
     void proxyHttpClientPreservesCookiesRotatesSessionAndEnforcesCsrf() throws Exception {
@@ -93,6 +97,18 @@ class AuthBrowserFixtureTests {
     }
 
     @Test
+    void actualBrowserAutomaticallySelectsSingleOwnedAidWithSessionAndCsrf() throws Exception {
+        verify(aiAids, timeout(150000).atLeastOnce()).listMine(11L);
+        verify(aiAids, timeout(150000).atLeastOnce()).getMine(11L, 101L);
+        verify(aiSettings, timeout(150000).atLeastOnce()).list(11L, 101L);
+        @SuppressWarnings("unchecked")
+        Map<Long, ?> active = (Map<Long, ?>) ReflectionTestUtils.getField(sessions, "sessions");
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(90).toNanos();
+        while (!active.isEmpty() && System.nanoTime() < deadline) Thread.sleep(200);
+        assertTrue(active.isEmpty(), "browser session should be logged out after the AI answer");
+    }
+
+    @Test
     void actualBrowserUsesSpringSecurityForUserAndAdminLoginAndLogout() throws Exception {
         var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(java.time.Duration.ofSeconds(5)).build();
@@ -115,7 +131,8 @@ class AuthBrowserFixtureTests {
     @Profile("auth-browser-fixture")
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
     @Import({SecurityConfig.class, WebSecurityConfig.class, CustomUserDetailsService.class, AuthSessionService.class,
-            AuthController.class, ProductController.class, MemberController.class, GlobalExceptionHandler.class, JacksonConfig.class})
+            AuthController.class, ProductController.class, MemberController.class, AiAgentController.class,
+            GlobalExceptionHandler.class, JacksonConfig.class})
     static class Fixture {
         @Bean MemberRepository members(PasswordEncoder encoder) {
             MemberRepository repository = mock(MemberRepository.class);
@@ -133,6 +150,31 @@ class AuthBrowserFixtureTests {
             when(service.getMe(11L)).thenReturn(new MemberResponse("11", "fixture_user", "테스트 회원", "fixture@example.test", "USER", null, null));
             when(service.getMe(12L)).thenReturn(new MemberResponse("12", "fixture_admin", "테스트 관리자", "fixture@example.test", "ADMIN", null, null));
             return service;
+        }
+
+        @Bean HearingAidService aiAids() {
+            HearingAidService service = mock(HearingAidService.class);
+            HearingAidResponse aid = new HearingAidResponse("101", "11", "21",
+                    "fixture", "fixture-model", null, "LEFT", null, "ACTIVE", null, null);
+            when(service.listMine(11L)).thenReturn(List.of(aid));
+            when(service.getMine(11L, 101L)).thenReturn(aid);
+            return service;
+        }
+
+        @Bean HearingAidSettingService aiSettings() {
+            HearingAidSettingService service = mock(HearingAidSettingService.class);
+            when(service.list(11L, 101L)).thenReturn(List.of(new HearingAidSettingResponse("201", "101",
+                    java.math.BigDecimal.valueOf(3), java.math.BigDecimal.valueOf(2), "BASIC", null,
+                    LocalDateTime.of(2026, 12, 22, 12, 0), null)));
+            return service;
+        }
+
+        @Bean AiAgentService aiAgentService(JsonMapper mapper, MemberService members,
+                                            HearingAidService aiAids, HearingAidSettingService aiSettings) {
+            return new AiAgentService(new ExecutionGate(), new FastApiClient(mapper), mapper, members, aiAids,
+                    aiSettings, mock(HearingAidUsageLogService.class),
+                    mock(HearingAidStatusLogService.class), mock(HearingTestService.class),
+                    mock(UserFeedbackService.class), mock(MlAnalysisService.class), mock(RecommendationService.class));
         }
 
         @Bean ProductService productService(MemberRepository members) {

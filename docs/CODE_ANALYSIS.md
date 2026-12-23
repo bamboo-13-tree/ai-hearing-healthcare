@@ -1,5 +1,13 @@
 # 코드 분석
 
+### 대상 선택 보강 분석 대상
+
+- AiAgentService.explicitTarget/mergeTarget/applyExplicitTarget 및 chat의 후보 분기와 getMine/get 소유권 확인, Python action_schema/ActionRequest, AiAgentServiceTests 및 실제 Oracle 통합의 guard/cleanup, 8개 spy Bean과 9개 Service 호출, 16개 테이블 count 비교 assertion. 정규식, 동적 JSON Schema const, 명시 ID와 후보 결정 구분은 개발 종료 후 학습 필요.
+
+## 6단계 코드 분석 대상
+
+- AiAgentController.chat → AiAgentService.chat/parse/query/project → 기존 9개 읽기 Service → FastApiClient.call/finished; ExecutionGate.acquire/release. Python routes.generate/select_action/answer/status 및 main.app; React AiPage, App, Layout, api.js. 실제 통합 테스트는 AiAgentServiceTests, AiAgentOracleHttpIntegrationTests, AuthSecurityMvcTests, AuthBrowserFixtureTests, Python test_ai_agent. 학습과 상세 메서드 분석은 개발 완료 후 진행한다.
+
 ## 5단계 인증 코드 분석 대상
 
 - WebSecurityConfig의 요청별 접근 제어, DaoAuthenticationProvider와 기존 PasswordEncoder, VerifiedMemberFilter의 실제 회원 재검증, AuthSessionService의 명시적 SecurityContext 저장·세션 회전·commit 후 무효화 및 LoginRateLimiter의 시간 창/상한을 개발 종료 후 학습한다.

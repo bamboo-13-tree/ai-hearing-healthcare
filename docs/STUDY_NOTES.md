@@ -1,5 +1,13 @@
 # 학습 내용
 
+### 대상 선택 보강 학습 대상
+
+- Java Pattern/Matcher를 이용한 질문의 명시 ID 형식 확인, JSON Schema const·additionalProperties 및 동적 필드 구성, 서버 후보 조회의 0/1/복수 분기, 소유권 재검증, 실제 Oracle 통합의 Mockito spy/fixture ID 정리와 count 비교의 검증 범위. 사용자 학습 완료로 처리하지 않는다.
+
+## 6단계 학습 대상
+
+- Ollama JSON Schema format, 구조화 출력과 서버 재검증, JDK HttpClient timeout, FastAPI/Pydantic 요청 모델 및 Python requests, Lock/AtomicBoolean 공통 실행권, timeout과 실제 종료 차이, LLM prompt injection·개인정보 최소화·UTF-8/토큰 예산. 실제 코드 위치는 CODE_ANALYSIS.md 참조. 개발 종료 후 학습/복습 필요.
+
 ## 5단계 학습 대상 (개발 완료 후)
 
 - 학습/코드 분석 필요: Spring Security AuthenticationManager, DaoAuthenticationProvider와 Argon2id 연결, SecurityContextRepository, 인증 필터 체인 및 CSRF 헤더, HttpSession ID 회전·만료와 commit 후 세션 폐기, ID/IP 시간 창과 최대 키 제한. 실제 위치 및 학습 대상은 `CODE_ANALYSIS.md`, 신규 어노테이션은 `ANNOTATIONS.md`, 검증 결과는 `TEST_RESULTS.md` 참조. 사용자 학습 완료 여부는 확인하지 않았다.

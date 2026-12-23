@@ -32,7 +32,8 @@ import kim.boot.hearinghealthcare.security.*;
 import kim.boot.hearinghealthcare.service.*;
 import tools.jackson.databind.json.JsonMapper;
 
-@WebMvcTest(controllers = {AuthController.class, MemberController.class, ProductController.class, HearingAidController.class})
+@WebMvcTest(controllers = {AuthController.class, MemberController.class, ProductController.class, HearingAidController.class,
+        AiAgentController.class})
 @Import({SecurityConfig.class, WebSecurityConfig.class, CustomUserDetailsService.class, AuthSessionService.class, JacksonConfig.class})
 class AuthSecurityMvcTests {
     private static final String PASSWORD = "  Fixture password 15! 🔒  ";
@@ -43,6 +44,7 @@ class AuthSecurityMvcTests {
     @MockitoBean MemberService memberService;
     @MockitoBean ProductService products;
     @MockitoBean HearingAidService aids;
+    @MockitoBean AiAgentService agent;
     private String user;
     private String admin;
 
@@ -145,6 +147,31 @@ class AuthSecurityMvcTests {
                 .andExpect(status().isNoContent());
         verify(memberService).withdraw(11L);
         assertTrue(first.isInvalid()); assertTrue(second.isInvalid());
+    }
+
+    @Test
+    void aiEndpointRequiresUserSessionCsrfAndStrictQuestionBody() throws Exception {
+        MockHttpSession guest = preSession();
+        MockHttpSession member = authenticated(user);
+        MockHttpSession administrator = authenticated(admin);
+        String question = "{\"question\":\"fixture\"}";
+        mvc.perform(post("/api/ai/chat").session(guest).header("X-CSRF-TOKEN", token(guest))
+                .contentType(MediaType.APPLICATION_JSON).content(question)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/ai/chat").session(administrator).header("X-CSRF-TOKEN", token(administrator))
+                .contentType(MediaType.APPLICATION_JSON).content(question)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/ai/chat").session(member)
+                .contentType(MediaType.APPLICATION_JSON).content(question)).andExpect(status().isForbidden());
+        for (String invalid : List.of("{}", "{\"question\":null}", "{\"question\":42}",
+                "{\"question\":\" \"}", "{\"question\":\"fixture\",\"member_id\":\"12\"}")) {
+            mvc.perform(post("/api/ai/chat").session(member).header("X-CSRF-TOKEN", token(member))
+                    .contentType(MediaType.APPLICATION_JSON).content(invalid)).andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(agent);
+        when(agent.chat(11L, "fixture")).thenReturn("fixture answer");
+        mvc.perform(post("/api/ai/chat").session(member).header("X-CSRF-TOKEN", token(member))
+                .header("member_id", "12").contentType(MediaType.APPLICATION_JSON).content(question))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.answer").value("fixture answer"));
+        verify(agent).chat(11L, "fixture");
     }
 
     private void stubMember(long id, String login, String role) {

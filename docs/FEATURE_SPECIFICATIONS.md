@@ -1,5 +1,12 @@
 # 기능 구현 명세
 
+## 6단계 AI Agent
+
+- USER 전용 `POST /api/ai/chat`은 JSON `question` 1~1,000 Unicode 코드 포인트(공백만 금지), 응답 `answer` 최대 2,000자. 기존 검증 세션 ID 및 CSRF로 보호한다.
+- Spring이 내부 /internal/ai/action (request_id, question, 명시 ID가 있으면 서버 검증 target_id/target_kind → request_id, actions) 및 /internal/ai/answer (request_id, action, data → request_id, answer)를 순서대로 호출한다. 기존 읽기 서비스 9종을 허용하고, ID는 문자열 Long 범위, 기간 양쪽/시작<종료, 분석 유형 7개를 강제한다.
+- 결과 없음과 선택 없음은 안내로 정상 처리하고, 20건/8,192바이트 또는 컨텍스트 제한을 넘으면 범위 축소 안내. 2026-12-23 최신 승인: 설정·사용·상태 기록 및 청력검사 결과의 대상 ID가 생략되면 Spring에서 검증 회원의 후보를 조회하여 0개는 기록 없음, 1개는 자동 선택, 2개 이상은 ID 선택 안내를 반환한다. 명시 ID는 존재·소유권을 확인하고 실패 시 404로 차단하며 자동 선택하지 않는다. 사용자 질문의 명시 ID와 모델 ID 불일치·임의 생성은 502, 명시 ID 형식 오류는 400. 피드백 및 추천의 선택적 기기 필터 생략은 기존 전체 본인 기록 의미를 유지한다.
+- React /ai는 USER만 접근하며 질문 중 입력·중복 제출을 차단하고 한국어 답변을 일반 텍스트로 표시한다. 실제 Oracle HTTP 1/1에서 9개 Service 호출 및 기기/검사 대상 선택 정책 PASS. 기존 실제 React 브라우저 fixture 검증과 구분한다.
+
 ## 5단계 로그인·인증·권한
 
 - `GET /api/auth/csrf`는 서버 세션의 csrf_token, `GET /api/auth/session`은 authenticated와 인증 시 회원 ID·로그인 ID·이름·ROLE을 반환한다. `POST /api/auth/login`은 login_id/password, 성공 시 세션 ID 회전 및 200 세션 객체, `POST /api/auth/logout`은 204와 해당 세션 폐기다.

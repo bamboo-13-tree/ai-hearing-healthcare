@@ -1,5 +1,10 @@
 # 어노테이션 학습
 
+## 6단계 신규 활용
+
+- `@MockitoSpyBean` (AiAgentOracleHttpIntegrationTests의 8개 실제 읽기 Service 필드): 실제 Bean 동작을 유지하며 호출을 관찰하여 Action별 실제 서비스 호출을 확인할 수 있게 한다. 테스트에서 verify(service).list(...) 등으로 검증한다. 최종 실제 Oracle HTTP에서 8개 spy Bean으로 9개 Action 실제 Service 호출을 검증했다. 프로젝트 개발 완료 후 학습 필요.
+- FastAPI `@router.post`, `@router.get` (python/ai_agent/routes.py): HTTP 경로와 요청 모델을 연결하는 Python 데코레이터. 실제 FastAPI HTTP 검증 수행. 학습 필요.
+
 ## 5단계 신규 활용
 
 - `@ConditionalOnWebApplication` (WebSecurityConfig.securityFilterChain): Servlet 웹 컨텍스트에서만 실제 보안 필터 체인을 생성한다.

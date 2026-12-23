@@ -1,5 +1,15 @@
 # 개발 과정
 
+### 대상 자동 선택 보완
+
+- 사용자 정책 승인 후 4개 필수 ID Action에 Spring 후보 0/1/복수 처리, 명시 ID 검증, 요청에 따른 구체적 Ollama Schema, React 안내를 보강했다. Java 20개·Python 8개·React/Gradle 빌드 PASS. Oracle assertion 보강 및 컴파일 PASS 후 사용자 실제 실행 1/1 PASS(Gradle 4m 45s, XML 277.010초). 9개 Action, 자동 선택/권한, 16개 테이블 count/fixture 정리 확인. ERR-073 해결 확인, 6단계 완료 및 COMMIT-022 필요.
+
+## 2026-12-23 — 6단계 AI Agent
+
+- COMMIT-021 반영 확인 후 기존 AI Java placeholder 및 Python main.py를 구현했다. 9개 기존 읽기 Service 재사용, USER 보호 /api/ai/chat, 내부 FastAPI 2단계, 상태 관리 및 Ollama 구조화 응답, React 질문·답변 화면.
+- 실제 Ollama 9개 분류, 한국어 답변, SQL 삭제 요청 차단, 동시 429 확인. 비DB Service/Security 14개·Python 6개·최종 브라우저 fixture 1개·React/Gradle 빌드 PASS. 실제 Oracle HTTP 1개 테스트 컴파일 PASS 후 대상 선택 보강 및 최종 검증 완료. 상세 assertion과 성능은 TEST_RESULTS.md/PERFORMANCE.md 참조.
+- 실제 오류 기록 ERR-037·068 갱신, ERR-071·072 해결. 다음 7단계 미착수.
+
 ## 2026-12-23 — 5단계 로그인·인증·권한
 
 - COMMIT-020 SHA `1380bd131184d97f6fd638c42c893559257a1f51` 확인. Spring Security 인증/권한·세션·CSRF, 로그인 실패 제한, 비밀번호 변경 및 탈퇴 commit 후 모든 세션 폐기, 관리자 상품 전체 조회 및 React 인증 흐름을 구현했다.

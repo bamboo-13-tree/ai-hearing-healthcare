@@ -1,5 +1,34 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 36. 6단계 AI Agent 9개 Action 통합 개발 및 최종 완료 (2026-12-23)
+
+- COMMIT-021 확인: `838308a3ca0187eaefe93de14b1ee3aa149690dd`, feat: 로그인·세션 인증·권한 및 CSRF 보호 구현, 2026-12-23 02:59:16 KST, HEAD=origin/main, 누적 21개, 작업 시작 clean. AGENTS.md 실제 74,610 bytes, SHA-256 B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94, 전체 열람 및 project_doc_max_bytes=131072 설정 확인. 런타임 내부 자동 인식 범위와 실제 설정 적용은 독립 확인 불가.
+- 기존 Python 3.12.10, FastAPI 0.165.0, Uvicorn 0.55.0, requests 2.34.2, pydantic 2.14.4, Ollama 0.40.25 및 gemma3:4b 설치 확인. 추가 설치·버전 변경 없음.
+- USER 전용 POST /api/ai/chat, CSRF 및 서버 검증 ID, Java Action 허용 목록/엄격한 파라미터 검증, 기존 9개 읽기 Service 호출, 최소 데이터 projection, FastAPI Action/답변/작업 상태, CPU 추론과 공통 실행권, React /ai 질문·응답 화면을 구현했다. ML 모델 구현은 다음 단계다.
+- 실제 FastAPI/Ollama Action 9/9 선택 성공, SQL 삭제 지시 actions=[] 성공, 한국어 보청기·사용 기록 선택 및 실제 동시 요청 429 확인. 한국어 답변 재검증 200(9.56초). 모의 저장소와 실제 인증·CSRF·Vite·Spring Boot·FastAPI·Ollama 브라우저 연동은 별도 기록. 실제 자원 측정은 PERFORMANCE.md 참조.
+- 비DB Java Service 7/7 + Security MockMvc 7/7 PASS(별도 실행), Python unittest 6/6 PASS. 최종 브라우저 fixture 한국어 답변 및 로그아웃 1/1 PASS(XML 79.832초, Gradle 1m 50s). React build PASS(366ms), Gradle build -x test PASS(11초), Oracle HTTP 테스트 컴파일 PASS. 테스트 전용 실제 Oracle 연결은 비밀번호 미설정으로 실행하지 않았다.
+- 필수 미검증: 실제 Oracle과 9개 Action의 통합, fixture 16개 테이블 전후 count 및 생성 ID 복구, 실제 연결 끊김 및 timeout의 취소·복구 시나리오. 당시 단일 대상 자동 선택 문구와 필수 ID JSON Schema의 계약 충돌은 사용자 확인 대기였으며 후속 36.1에서 승인·반영한다. 전체 기존 데이터 해시 비교 NOT TESTED.
+- ERR-037·068 재발 기록 갱신, 신규 ERR-071·072 해결 기록. 전체 72건, 해결 70건, 부분 해결 2건, 해결률 97.22%, 다음 ERR-073. 테스트 스키마 유지. COMMIT-022 보류, 다음 7단계 착수 없음. 신규 5개·수정 25개·삭제 0개·staged 0개, Git diff/index 공백 검사 및 신규 파일 후행 공백 검사 PASS, 민감정보 패턴 후보 0개. 테스트용 8000/5174/8088 수신 포트 종료 확인.
+
+### 36.1 대상 자동 선택 정책 승인 및 보강 (2026-12-23)
+
+- USER 검증 ID와 기존 소유권 Service만 사용한다. 대상 ID 명시 시 조회 허용·실패 404, 생략 시 대상 0/1/2개 이상에 따라 없음/자동 선택/선택 안내. 질문에서 명시한 ID와 모델 출력 불일치 또는 임의 ID는 502, 잘못된 질문 ID는 400. 4개 필수 대상 Action에만 자동 선택 적용하고 선택적 피드백/추천 필터는 유지했다.
+- 실제 모델의 ID·기간 임의 생성이 확인되어, 검증된 명시 ID만 내부 선택 스키마의 const로 전달하고 생략 시 ID 속성을 제외했다. 날짜·기간 표현 없는 질문의 기간 필드도 제외한다.
+- Java Service 13/13 및 Security MockMvc 7/7 PASS, XML 2.274/4.990초, failures/errors/skipped 0, Gradle 42초. Python unittest 8/8 PASS, React build 482ms, Gradle build -x test 13초 PASS. Oracle 통합 보강 테스트 컴파일 PASS.
+- 최종 실제 FastAPI/Ollama 변경 검증: ID 생략 4/4, 명시 2/2, ML 분석 전체 조회 선택 1/1, SQL 삭제 요청 차단, 한국어 답변 200 PASS. ERR-073 임의 ID/기간 생성 실패 2회 후 동적 스키마 수정으로 최종 실제 재검증 exit 0. 전체 73건·해결 71·부분 해결 2·97.26%, 다음 ERR-074.
+- 최종 실제 브라우저 fixture: ID 생략 질문 → USER 세션·CSRF·Vite → Spring 소유 후보 101 자동 선택 → 실제 FastAPI/Ollama 한국어 설정 응답, 로그아웃 확인 1/1 PASS (XML 53.119초, Gradle 1m 25s). ERR-068 기존 재발 해결 갱신.
+- 최종 자연어 소수·복수 숫자 ID 거부 보강 후 AiAgentServiceTests 13/13 (XML 1.672초, Gradle 33초), 최종 Gradle build -x test 10초 PASS. Oracle 컴파일 완료. Git 신규 5·수정 25·삭제 0·staged 0, 공백 검사 및 비밀값 패턴 후보 0, 테스트 포트 종료 확인.
+- 실제 Oracle HTTP 및 16개 테이블 fixture 복구는 사용자 비밀번호 실행 대기. 데이터 해시/실제 장애 취소 및 복구는 미검증. COMMIT-022 보류, 7단계 미착수.
+
+### 36.2 실제 Oracle HTTP 최종 검증 완료 (2026-12-23 10:17 KST)
+
+- 사용자 직접 실행 FASTAPI_READY/PASSWORD_ENV_CHECK/VITE_READY=PASS, BUILD SUCCESSFUL in 4m 45s, TEST_EXIT_CODE=0. 최신 XML/HTML 수정 시각 10:17:13 KST, AiAgentOracleHttpIntegrationTests 1/1 PASS (tests=1, failures/errors/skipped=0, suite 277.010초, 테스트 realNineActionsThroughViteOracleAndOllama 269.613초). Tomcat 8088, HikariCP 시작 및 10:17:12.828 정상 종료를 로그에서 확인했다.
+- 9개 실제 조회 Action 각각의 Spring Service 호출 spy 검증과 한국어 답변, 실제 USER/ADMIN/미인증·CSRF·잘못된 ID 401/403/400, 기기 및 검사 결과 대상 0/1/복수 처리, 타 회원 및 미존재 명시 ID 404(후보/하위 조회 미호출), SQL 삭제 지시 미지원 응답 및 전후 테이블 count 일치 PASS. 동시 실행 제한은 선행 실제 FastAPI 429 및 Java 모의 경쟁 검증 범위로 유지한다. 최신 Oracle 테스트는 순차 HTTP 요청이며 React 브라우저는 앞선 실제 fixture 검증과 구분한다.
+- 테스트 전용 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, ddl-auto=validate, SQL 초기화 비활성 확인. @AfterEach에서 사용자 탈퇴/관리자·상품 정리 후 생성 fixture ID 17개 미존재 및 16개 테이블 전후 행 수 목록 동일 assertion PASS. 행 수 숫자와 전체 기존 데이터 해시는 기록/비교하지 않았다. 테스트 전용 스키마 유지.
+- 기존 실제 모델 9개 선택, Java 20/20·Python 8/8·최종 브라우저 fixture 1/1, React 및 Gradle 빌드 PASS 결과를 유지한다. 개별 Oracle HTTP 요청 응답 시간·Oracle 구간 자원 peak·실제 장애 강제 단절/취소 복구·전체 데이터 해시 NOT TESTED. 실제 측정치는 PERFORMANCE.md 참조.
+- ERR-073 후속 실제 Oracle 재검증 PASS로 해결 완료 확인. 신규 실패·ERROR 로그 없음. 기존 경고 수준(Hibernate fetch size 10 및 Mockito 동적 Java agent)만 확인하여 개선사항에 기록했다. 전체 73건·해결 71·부분 해결 2·97.26%, 다음 ERR-074 유지. 종료 후 8000/5174/8088 수신 0개, 현재 테스트 비밀번호 환경변수 없음, Vite lock 0개.
+- 6단계 완료, COMMIT-022 필요. 추천 메시지 `feat: AI Agent 9개 Action 구현 및 로컬 LLM 통합 연동`. HEAD=origin/main 및 COMMIT-021 SHA 유지, 신규 5개·수정 25개·삭제 0개·staged 0개. 사용자 Git 반영 후 다음 7단계 지도학습 4개 통합 구현. 이번 최종 확인 중 테스트·빌드 재실행 및 코드 변경 없음.
+
 ## 35. 5단계 로그인·인증·권한 통합 구현 및 최종 검증 완료 (2026-12-23)
 
 - COMMIT-020 확인: `1380bd131184d97f6fd638c42c893559257a1f51`, `feat: React CRUD 화면 구현 및 백엔드 통합 연동`, 2026-12-23 02:14:58 KST, 26개 파일 추가 1,011줄·삭제 16줄, 누적 20개, 시작 HEAD=origin/main, Working Tree clean. AGENTS.md 전체 열람, 74,610 bytes 및 SHA-256 기존 전체 본과 일치, project_doc_max_bytes=131072 확인. 내부 자동 인식 범위 및 실제 적용은 독립 확인 불가.

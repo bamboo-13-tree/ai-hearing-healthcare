@@ -1,5 +1,16 @@
 # 보안 및 데이터 무결성
 
+### 대상 선택 보강
+
+- 명시 ID는 질문의 ID와 모델 값을 대조하고 서버 소유권 조회를 통과해야 한다. 후보 목록은 Spring 내부에 머물며 0/1/복수 분기 후 실제 하위 Service도 소유권을 재검증한다. 타 회원 또는 존재하지 않는 명시 ID는 후보 조회로 대체하지 않는다. 선택 스키마에는 서버 확인한 질문 ID 외 ID 값을 생성할 수 없도록 제한했다.
+
+## 6단계 AI Agent
+
+- 검증된 세션의 USER 역할과 verifiedMemberId만 사용한다. LLM이 제안한 member_id나 role은 허용 파라미터에 없으며, Service 실제 ROLE/소유권을 재검증한다. 9개 읽기 Action만 dispatch하므로 SQL, AI DML, Python Oracle 접속 및 역호출이 없다.
+- 외부 모델 응답의 request_id, 객체 구조, 단일 Action, 키/자료형/범위/기간과 답변 길이·한국어 최소 형식을 검증한다. 개인정보 및 자유서술 메모/자격정보/내부 입력 스냅샷은 LLM 업무 데이터에서 제외하고 명시된 필드만 제공한다.
+- 공통 실행권은 동시 1개, 추가 429, 내부 상태 UNKNOWN 시 안전한 실제 종료를 확인하기 전 추가 실행을 차단한다. 상태를 확인하지 못한 장애는 Spring/FastAPI/Ollama 실제 종료 확인 후 재기동하여 복구한다. 자동 재시도 없음.
+- 실제 Ollama 삭제 요청 차단/동시 429 확인, Spring Security mock 및 Action 검증 성공. 최종 실제 Oracle HTTP에서 USER/ADMIN/미인증/CSRF/잘못된 ID 차단, 명시·생략 ID 소유권, SQL 삭제 요청 차단 및 생성 fixture 17개 정리와 16개 테이블 전후 행 수 동일 PASS. 실제 강제 장애 취소 경로 및 전체 데이터 해시는 미검증.
+
 ## 5단계 인증·세션 보안
 
 - `WebSecurityConfig`의 Spring AuthenticationManager/DaoAuthenticationProvider는 기존 Argon2id Bean과 CustomUserDetailsService를 연결한다. 서버 SecurityContextRepository에는 Long 회원 ID와 서버 역할만 저장하며 비밀번호/해시는 제외한다. VerifiedMemberFilter가 등록 세션 및 실제 Member 존재/ROLE을 확인해 verifiedMemberId를 설정한다.
