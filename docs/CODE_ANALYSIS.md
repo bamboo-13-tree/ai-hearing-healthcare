@@ -1,5 +1,9 @@
 # 코드 분석
 
+## 9~10단계 최종 검증 코드 분석 대상
+
+- `FinalSystemOracleIntegrationTests`: 브라우저 단계 대기, 실제 HTTP 검증·독립 UNIQUE 및 rollback, Member 탈퇴·fixture cleanup. `FinalOracleSnapshot`: 구조 검증·SERIALIZABLE 테이블/PK 정렬 읽기 및 NULL/길이 구분 해시·행 수 복구 확인. `FinalTransportTests`/`final_transport_fixture.py`: 실제 503/504/interrupt 경로와 슬롯 정책 시험. `FinalSystemVerification.ps1`: 테스트 전용 자격증명 전달·서버 생명주기·자원 표본 수집. 사용자 상세 코드 학습은 개발 이후.
+
 ## 8단계 코드 분석 대상
 
 - `MlAnalysisRequest.fromJson`, `MlAnalysisInputService.prepare`/`patternThresholds`/`environmentFeatures`/`abnormalFeatures`, `UsageAggregation.aggregate`: 타입별 입력, 비교 검사, 구간 분할, 30일 개인 기준 계산, 소유 원본 스냅샷. `MlAnalysisSaveService.save`, `MlResponseValidator.validate`: 결과 스키마 및 learning_type·중복/트랜잭션, 기존 키 유지.

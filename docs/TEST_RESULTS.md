@@ -1,5 +1,41 @@
 # 테스트 및 검증
 
+## 9~10단계 전체 시스템 최종 검증 결과 (2026-12-23)
+
+### 실제 최종 통합 실행 (2026-12-23 13:24 KST)
+
+| 필수 검증 | 실제 근거 | 상태 |
+|---|---|---|
+| 최종 XML | tests=1, failures/errors/skipped=0, suite 263.825초/메서드 256.005초, Gradle daemon 동일 실행 BUILD SUCCESSFUL in 4m 33s | PASS |
+| 실제 React E2E | 회원가입/로그인, 보청기·설정/사용기록, 설정 추천·생활환경 분석 결과 및 추천 조회, AI 한국어 답변, 정보/이메일/비밀번호 변경/재로그인·로그아웃, 관리자 상품 생성, 시험 회원 탈퇴 | PASS |
+| 7종 분석 연동 | 2개 실제 브라우저, 5개 Vite Java HTTP 실제 POST 201, DB 7건·추천 1건·동일 요청 200/같은 ID·FastAPI 재호출 없음 | PASS |
+| 보안 | 타 회원 분석 조회 404 7건·AI 중 추가 ML 429·일반 회원 상품 등록 403·비밀번호 변경/탈퇴 후 기존 인증 401·실제 브라우저 게스트 메뉴 | PASS |
+| AI 실제 데이터 기반 답변/읽기 전용 | 한국어 설정 2/1 답변, single 대상 자동 선택, SQL 삭제 요구 차단/16개 hash+count 동일 | PASS |
+| Oracle 구조 | 테스트 전 스키마/PDB·16테이블/152컬럼 및 각 동결 제약조건/DEFAULT/IDENTITY/View 수 assertion | PASS |
+| 실제 독립 UNIQUE | Oracle ORA-00001 명명 제약 3개 각각 확인: ANALYSIS_KEY, RECOMMENDATIONS.ANALYSIS_ID, RECOMMENDATION_KEY | PASS |
+| 트랜잭션 & 데이터 보존 | UNIQUE rollback/AI 읽기 전용/cleanup 각각 16개 테이블 SHA 및 count 일치. 51개 생성 fixture ID 및 3개 로그인 미존재. 최초 16개 테이블 각 0건 | PASS |
+| 통합 자원·HTTP 시간 | 실제 60개 표본, HTTP·7종 모델·AI 연동 시간 직접 로그 확인 | PASS |
+| 실제 HTTPS 배포/운영 Ollama 강제 취소 및 시스템 재기동 복구, 개별 모델 교체 순간 메모리 | 실제 미수행 또는 표본 해상도 제한 | NOT TESTED |
+
+- 실제 새 실행은 단계별 1~8단계 테스트 근거와 합산한다. 7종 모두 동일 사용자 흐름에서 저장했고 해당 추천 외 추천 생성 없음. UNIQUE 추천키 충돌은 새 분석 row를 저장한 독립 트랜잭션에서 충돌시켜 전체 rollback 확인. 기존 전체 테이블 값은 raw 출력 없이 SHA 비교하였다. AI SQL 요청 전후에도 실제 nonempty 50행의 데이터 보존 확인. 테스트 완료 후 `RESTORE_PASS / fixture_ids=51`, XML 및 정리 로그에서 16개 모두 0건 복원. 초기 baseline이 비어 있음은 기존 실데이터 보존 검증의 범위를 제한한다. 테스트 스키마 유지.
+- 사용자 PowerShell 콘솔의 exit code 직접 관측은 없으나 최신 XML 1/1 PASS와 실제 동일 Gradle daemon 로그 `BUILD SUCCESSFUL in 4m 33s` 확인. 테스트가 종료된 후 포트 0·Vite lock 0 및 Codex 환경변수 부재. 새 테스트/빌드 재실행 필요 없음. COMMIT-025 필요.
+
+| 기능/검증 | 근거 | 상태 |
+|---|---|---|
+| 회원 가입·정보·이메일·비밀번호·탈퇴, 상품 및 관련 CRUD | 4~5단계 확정 실제 Oracle/HTTP·회귀 및 복구 기록 | PASS(기존 증거 유지) |
+| 공지·FAQ·회사 소개·문의·답변 관리 | 4-11~4-15 및 5단계 실제 테스트 | PASS(기존) |
+| AI 9개 Action·권한·자동 선택·데이터 없음·삭제 요청 차단 | 6단계 실제 Oracle HTTP, 7~8단계 분석/추천 조회 | PASS(기존) |
+| 지도/비지도학습 7종 | 7~8단계 실제 학습·Oracle 및 FastAPI 7/7, 모델/CSV metadata 해시 7/7 재검사 | PASS |
+| 실제 Java 영향 회귀 | AiAgentServiceTests 14, AuthSecurityMvcTests 8, SupervisedMlTests 6, UnsupervisedMlTests 3, RemainingCrudControllerTests 6, FinalTransportTests 연결 거부 1. 총 38/38, failure/error/skipped=0, Gradle 40초 | PASS |
+| Python AI/ML 회귀 | 15/15, 2.313초 | PASS |
+| 실제 HTTP 장애 시험 | 연결 거부 503/안전 반환, 독립 FastAPI 시험용 endpoint 실제 130초 타임아웃 후 FINISHED/504·재요청, 실제 Thread.interrupt 및 보수적 슬롯 유지·새 게이트 재요청. 2/2, XML 134.526초, Gradle 2m46s | PASS(실제 loopback 시험용 서버; 실제 Ollama 강제 취소 아님) |
+| React/Gradle 빌드 | npm run build 559ms; compileTestJava build -x test 28초 성공 | PASS |
+| 실제 Oracle 최종 E2E·7종 교차·독립 UNIQUE·rollback·16개 전체 행 해시 | FinalSystemOracleIntegrationTests 작성 및 컴파일 PASS; 최초 사용자 비밀번호 필요, 위 실제 실행에서 해제 | PASS |
+| 통합 HTTP 시간·RAM/VRAM | 신규 측정기 실제 샘플 후 위 통합 실행 60행 및 시간 로그 확인 | PASS |
+| HTTPS 실제 배포·Ollama 실제 강제 취소·서버 재시작 복구 | 기존 HTTPS Secure 컨테이너 조건 확인 이력, 실제 실행 없음 | NOT TESTED |
+
+- 신규 실제 Oracle assertion 계획: DML 전에 실제 USER/CURRENT_SCHEMA/PDB와 동결된 16테이블·152컬럼·PK/FK/CHECK/UNIQUE/NOT NULL/DEFAULT/IDENTITY/View 확인. 브라우저 생성 회원·보청기·설정/사용 기록을 독립 Repository 확인하고 이후 테스트 전용 HTTP로 추가 원본 준비, 브라우저 2개 분석·추천·AI, 나머지 5개 실제 HTTP 분석·동일 ID 200 및 재추론 미호출, 실제 ORA-00001 분석키/추천 분석ID/추천키 세 제약 충돌, 독립 rollback 후 전체 count/hash, SQL 삭제 요구 전후 데이터 해시, 회원 프로필·비밀번호 변경/기존 세션 무효화, 관리자 상품 생성, 브라우저 탈퇴와 fixture 정리. 전체 비교 해시는 메모리 계산 후 일치 여부와 count만 기록. 최초 계획이며 위 실제 XML/브라우저 상태와 대조 완료.
+
 ## 8단계 비지도학습 개발 검증 (2026-12-23)
 
 ### 실제 Oracle HTTP 최종 검증 (2026-12-23 11:54 KST)

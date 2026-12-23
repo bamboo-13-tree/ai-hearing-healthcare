@@ -1,5 +1,10 @@
 # 보안 및 데이터 무결성
 
+## 9~10단계 최종 안전성 확인 준비
+
+- 기존 Oracle 인증/소유권/CSRF/세션 ID 회전·만료·무효화/Argon2id 검증 근거 유지. 단일 AI·ML 실행권, 모델 캐시 1개, 교육용 모델/CSV 7종 SHA 재확인. 실제 localhost HTTP 연결 거부·응답 지연·Thread.interrupt 시험에서 알려진 완료 시 슬롯 반환 가능, 종료 미확인시 보수적인 잠금 유지 확인. 실제 HTTPS Secure 동작은 기존 코드 검토로 확인하고 HTTPS 배포 실행은 NOT TESTED.
+- 신규 실제 Oracle final 검증은 DML 전 대상 사용자·현재 스키마·PDB 및 구조 검증, 고정 16개 테이블 PK 정렬의 읽기 전용 JDBC 스냅샷을 사용한다. 숫자·시각·문자열/CLOB 값에 UTF-8 길이 정보와 NULL 표식을 포함해 SHA-256 비교하고 실제 값·비밀번호 해시는 출력하지 않는다. 제약 충돌의 실제 ORA-00001 및 rollback, 생성 ID와 기존 전체 데이터 해시 복구 assertion 준비 완료; 실제 최종 Oracle 1/1 PASS로 검증 완료. 동결 스키마·각 UNIQUE 제약명의 ORA-00001, 중간 nonempty 16개 해시/행 수와 최종 16개 해시/행 수 동일 확인. AI 실행 중 429, 타 소유 404, 일반 회원 관리자 상품 등록 403, 기존 세션 401 (비밀번호 변경 및 탈퇴) 및 브라우저 사용자/관리자 분리 PASS. 초기 전체 데이터 0행·최종 0행, fixture ID 51개 미존재·로그인 3개 미존재. 실제 HTTPS 및 운영 Ollama 강제 취소/재시작은 NOT TESTED.
+
 ## 8단계 비지도학습 보안 및 무결성
 
 - 기존 USER 인증·CSRF·서버 회원 ID 및 소유 Service 사용, 다른 회원 기록을 모델 입력으로 전달하지 않는다. FastAPI에는 파생 수치만 전달. 실제 모델·CSV 해시 및 Feature/버전 검증, AI·ML 공유 실행권/단일 캐시, 민감 원본 로그 없음. Java/Python 비DB 및 실제 브라우저 fixture PASS. 실제 Oracle USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, 미인증/권한/CSRF/타 회원 차단, 실제 신규 저장 rollback 및 16개 테이블 전후 count 일치와 생성 fixture 44개 미존재 PASS. AI 실행 중 ML 429, 3종 비지도학습 분석의 추천 미생성 및 동일 키 기존 결과 반환 PASS. 전체 해시 미검증. 스키마 유지.

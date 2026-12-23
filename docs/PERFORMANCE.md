@@ -1,5 +1,41 @@
 # 성능 측정 및 개선
 
+## 9~10단계 최종 통합 측정 (2026-12-23)
+
+### 실제 전체 통합 측정 (2026-12-23 13:19:53~13:24:27 KST)
+
+- Gradle 전체 4m33s, XML 263.825초 / 테스트 메서드 256.005초(브라우저 조작 및 대기 포함), Spring 시작 7.344초. CSV 실제 60개 표본 274.198초, 표본 간 평균 4.647초(min 3.789/max 6.057초). 각 값은 MiB이며 서로 다른 시각·프로세스 메모리의 합으로 전체 RAM을 추정하지 않는다.
+
+| 대상 | 관측 최대 Working Set 또는 사용량 | 관측 process lifetime Peak |
+|---|---:|---:|
+| 시스템 물리 RAM 사용 | 14966.16 | 해당 없음 |
+| Spring PID | 419.27 | 448.04 |
+| Vite PID | 449.71 | 450.23 |
+| FastAPI PID | 169.43 | 169.44 |
+| Ollama 11434 listener PID | 51.27 | 52.09 |
+| Ollama 이름 일치 프로세스 합계 | 102.12 | 미측정 |
+| Oracle 이름 일치 프로세스 합계 | 761.52 | 미측정 |
+| GTX1060 전체 VRAM/GPU 사용률 | 999 / 23% | 해당 없음 |
+
+- FastAPI 모델 전환 시작 전 49.07 MiB(13:22:24.682) → 일곱 모델 전환 종료 후 169.37 MiB(13:22:39.608). 첫 모델 로딩·공통 라이브러리와 캐시 포함. 표본 간 4.647초 평균이므로 개별 모델 교체 순간별 추가 RAM을 확정하지 않는다. `_cached` 단일 캐시 assertion은 Python 실제 검증으로 확인. Ollama/Oracle은 이름 일치 프로세스의 sampled working set 합계이며 공유 메모리가 포함될 수 있다.
+
+| 실제 모델 | Java FastApiClient 호출 ms |
+|---|---:|
+| 설정 추천 (첫 로딩) | 1780.977 |
+| 생활환경 분석 | 75.556 |
+| 소음 환경 분류 | 45.624 |
+| 청력 변화 예측 | 10.076 |
+| 기기 이상 감지 | 44.260 |
+| 청력 변화 패턴 탐색 | 7.439 |
+| 비정상 사용 감지 | 39.614 |
+
+- 실제 Vite Java HTTP: 상품 공개 GET 214.993ms(1회), 가입 POST 258.162ms(1회), 사용기록 POST 23개 평균16.070ms(11.866~21.356), 상태기록 3개 평균14.323ms, 검사 2개 평균14.286ms, 검사결과 8개 평균11.791ms. 분석 신규 POST 5개 평균60.848ms(40.062~77.257), 기존 7개 평균22.533ms(17.760~28.190), AI 동시 요청 차단 429 9.045ms. 실제 브라우저 AI의 서버 처리 36530.764ms, SQL 차단 서버 5819.473ms/API 왕복 5829.452ms. 브라우저 사용자 조작 포함 end-to-end 화면별 시간은 따로 계측하지 않았다.
+- 실제 학습 peak RAM/VRAM, 개별 모델 전환 순간 peak, 실제 임상 정확도/장애 시 운영 환경 계측은 별도 미측정. 기존 모델 학습 결과와 시간 유지.
+
+- 기존 7모델 학습/추론/성능 수치 유지. 7개 모델 및 교육용 CSV 해시 재계산 일치. 실제 Java HTTP 시험용 FastAPI 응답 지연 타임아웃 130.013초(설정 130초), 취소 및 원격 FINISHED 확인 4.174초. 실제 Ollama 및 Oracle 통합 추론 측정값과 구분한다.
+- `src/test/FinalSystemVerification.ps1` 자원 수집기 실제 시험 2행의 RAM 9939.93/9936.85 MiB, 시험 FastAPI working set 43.44 MiB, Oracle 이름 일치 프로세스 aggregate 650.81 MiB, GPU VRAM 839/836 MiB 및 GPU utilization 10/4%. 이는 전체 통합이 아닌 측정기 사전 확인.
+- 본 실행에서 UTC 시각과 system RAM, 8088/5174/8000/11434 listener PID/working set/프로세스 lifetime peak, Oracle/Ollama 동명 프로세스 합계, GTX1060 전체 VRAM/utilization을 `build/final-system-resources.csv`에 샘플링한다. 간격은 1초 sleep + 계측 시간(실제 타임스탬프 차이 기준), 단일 시점 값과 샘플 최대·프로세스 lifetime peak를 구분한다. `FINAL_HTTP` 및 `FINAL_MODEL`/`FINAL_AI` 로그는 실제 통합 HTTP/모델 호출 시간을 구분한다. 위 실제 전체 통합 측정으로 BLOCKED 해제.
+
 ## 8단계 실제 비지도학습 성능 (2026-12-23)
 
 - 사용자 실제 Oracle 통합 Gradle 1m 56s, XML 전체 107.792초, 메서드 100.674초, Spring 시작 6.671초. 3종 비지도학습·기존 소음 모델 실제 HTTP 및 AI/권한/rollback/복구 포함 전체 소요 시간. 개별 Oracle HTTP/통합 peak RAM·VRAM은 측정하지 않았다. 아래 학습/추론/단일 FastAPI 프로세스 RAM 수치는 이전 실제 측정 유지.

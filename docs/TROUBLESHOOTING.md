@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 80 |
-| 해결 완료 | 77 |
+| 전체 등록 오류 | 82 |
+| 해결 완료 | 79 |
 | 부분 해결 | 3 |
 | 미해결 | 0 |
 | 미해결·진행 중 합계 | 3 |
-| 해결률(77/80) | 96.25% |
-| 다음 신규 오류 번호 | ERR-081 |
+| 해결률(79/82) | 96.34% |
+| 다음 신규 오류 번호 | ERR-083 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -109,6 +109,8 @@
 | ERR-078 | 분석 입력 증거 지역 변수 이름 중복 | 2026-12-23 | 해결 완료 |
 | ERR-079 | 실제 존재하지 않는 소스 경로 검색 | 2026-12-23 | 해결 완료 |
 | ERR-080 | PowerShell XML 로그 요소 결합 오류 | 2026-12-23 | 해결 완료 |
+| ERR-081 | PowerShell 자원 수집기 GPU 값 누락 | 2026-12-23 | 해결 완료 |
+| ERR-082 | 실제 AI 응답 대기 중 브라우저 선택자 제한 | 2026-12-23 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -6417,3 +6419,27 @@ ERR-033	RESOLVED
 - 발생·해결 2026-12-23, 8단계 실제 Oracle 최종 확인, Windows PowerShell. XML testsuite 속성·testcase 확인 정상 이후 `$logs=($x.testsuite.'system-out' + $x.testsuite.'system-err') -split ...`에서 `InvalidOperation: Method invocation failed because [System.Xml.XmlElement] does not contain a method named 'op_Addition'.` XML element 객체 간 + 연산으로 로그를 결합하려 한 것이 직접 원인이다. 사용자 Gradle 테스트나 DB 오류가 아닌 Codex 읽기 전용 결과 분석 오류.
 - 해결: 기존 가상환경 Python `xml.etree.ElementTree`의 `findtext`로 stdout/stderr를 각각 읽고 필요한 경고/종료 로그를 필터링. 실제 XML의 Tomcat/HikariCP 시작·종료, JDBC FREEPDB1 및 schema, 기존 경고와 신규 ERROR 부재 확인(exit 0). 소스·테스트·DB·Git 인덱스 변경 없이 분석 완료. XML 요소와 문자열 자료형 구분 학습 대상. 해결 완료, COMMIT-024에 오류 문서 포함.
 - 최종 전체 80건, 해결 77건, 부분 해결 3건, 해결률 96.25%, 다음 ERR-081.
+
+
+### 9~10단계 최종 검증 준비 중 기존 오류 재발
+
+- ERR-056: 파일 목록 점검 과정에서 `rg ... repository/{HearingAidRepository.java,HearingTestRepository.java}` PowerShell `ParserError: Missing argument in parameter list`(exit 1) 재발. 두 실제 경로를 각 인수로 지정해 검색 PASS. 프로그램/DB/Git 인덱스 영향 없음. 기존 해결 상태 유지.
+- 시험용 Uvicorn의 WebSocket upgrade/library 경고가 HTTP transport 시험 중 관측됨. 해당 시험은 HTTP REST 전용이며 2/2 PASS. 미승인 WebSocket 라이브러리 설치 없음. 기존 부분 해결 ERR-013/040/075의 근본 원인 재현·해결 근거 없음, 상태 유지.
+
+## ERR-081. PowerShell 자원 수집기 GPU 값 누락
+
+- 2026-12-23 9~10단계 `src/test/FinalSystemVerification.ps1`, 자원 수집 시험 실제 CSV 2행의 GPU VRAM·utilization이 빈 값. `nvidia-smi.exe --query-gpu=memory.used,utilization.gpu --format=csv,noheader,nounits` 직접 실행은 종료 0 및 실제 숫자 반환. Start-Job 내부 동일 명령 진단에서 `line=839, 26`, `exit=`(공백), `match=True` 확인. 원인은 job에서 `$LASTEXITCODE -eq 0` 조건이 성립하지 않아 유효한 숫자 행도 버린 것. 운영 서비스 오류는 아님.
+- 기존 `if ($LASTEXITCODE -eq 0 -and $gpuLine -match ...)`에서 숫자 두 필드 정규식 일치만 사용하도록 수정. 변경 후 실제 수집 2행 VRAM 839/836 MiB, GPU utilization 10/4 및 RAM 샘플 확인. 오류 해결 완료. 사용자 비밀번호, Oracle 및 운영 코드 변경 없음. PowerShell job native 출력/exit 값 구분 학습 대상. COMMIT-025에 포함.
+- 전체 81건, 해결 78건, 부분 해결 3건, 해결률 96.30%, 다음 ERR-082.
+
+
+### 9~10단계 실제 최종 통합 후속 검증 (2026-12-23 13:24 KST)
+
+- ERR-068 재발: 최초 브라우저 연결 호출 시 inactivity 초기화 메시지, 재연결 후 실제 브라우저 회원가입부터 계정 탈퇴까지 모든 동작 PASS, 기존 해결 상태 유지. ERR-081 해결 후 실제 통합 자원 CSV 60/60행 GPU 값 수집 확인. ERR-063/069/070 해결 상태 유지: 실제 Vite HTML/HTTP PASS, 포트 0 및 lock 0. ERR-074 모델 7종 로딩/교차 분석 PASS. ERR-013/040/075 근본 원인 미확정으로 부분 해결 유지.
+- 실제 Oracle XML 1/1 PASS, Gradle daemon BUILD SUCCESSFUL in 4m33s. 신규 운영 프로그램 실패/ERROR 없음. JDBC fetch size 및 Mockito 동적 Java agent 기존 경고 유지. 분석키/추천 분석ID/추천키 ORA-00001은 계획된 실제 무결성 assertion 모두 PASS이며 신규 오류 번호 부여 대상 아님. 48개 table hash/count 및 fixture 51개 복구 PASS.
+
+## ERR-082. 실제 AI 응답 대기 중 브라우저 선택자 제한
+
+- 발생·해결 2026-12-23, 9~10단계 실제 브라우저 E2E, `AiPage.jsx` 응답 확인. Codex 브라우저 `getByRole('heading',{name:'답변'}).waitFor({timeout:60000})` 호출이 15.0859초 후 `Playwright selector deadline exceeded`/`locator.waitFor(visible) timed out`를 반환. 그 시점 실제 UI는 `조회 중…` 및 개인 기록 조회 상태. 직접 원인은 브라우저 선택자 대기 제한 전에 답변이 도착하지 않은 것. 요청이 실패하거나 백엔드가 timeout했다는 근거 없음.
+- 실제 UI 상태 확인 후 동일 질문을 재전송하지 않고 응답 요소를 추가 대기. 브라우저 한국어 답변(보청기 설정 볼륨 2/소음 감소 1) 표시 확인. 실제 서버 `FINAL_AI` 36530.764ms, 이어 브라우저·Oracle 전체 XML 1/1 PASS. 코드·의존성·데이터 변경 없음. 기존 HTTP deadline 유지. 해결 완료, 오류 문서 COMMIT-025 포함. UI 대기 제한과 실제 서버 응답 시간을 구분하여 학습한다.
+- 최종 전체 82건, 해결 79건, 부분 해결 3건, 해결률 96.34%, 다음 ERR-083.

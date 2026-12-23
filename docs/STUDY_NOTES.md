@@ -1,5 +1,9 @@
 # 학습 내용
 
+## 9~10단계 학습 대상
+
+- 실제 브라우저 E2E와 HTTP 통합 테스트의 차이, Oracle 독립 트랜잭션 및 UNIQUE 충돌/rollback, 정렬된 행·NULL·길이 기반 SHA-256 무결성, JDBC 읽기 일관성, 응답 타임아웃·Thread.interrupt 및 종료 확인, RAM working set/peak와 GPU VRAM 샘플 차이. 학습 필요/코드 분석 필요. 신규 어노테이션 없음.
+
 ## 8단계 학습 대상
 
 - KMeans의 중심·거리·StandardScaler, Silhouette Score의 의미와 검증/테스트 분리, IsolationForest의 분리 경로 및 contamination=auto, Joblib 저장·재로딩/해시, 날짜 및 시간 구간 합집합과 미확인 환경 분모, TransactionTemplate rollback. 실제 구현 위치는 CODE_ANALYSIS.md 8단계 참조. 학습 상태: 학습 필요/코드 분석 필요.

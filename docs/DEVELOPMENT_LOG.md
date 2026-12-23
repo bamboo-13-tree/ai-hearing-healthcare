@@ -1,5 +1,10 @@
 # 개발 과정
 
+## 9~10단계 통합 검증 준비 (2026-12-23)
+
+- COMMIT-024 60ce5a5943c25b1b6d636d3dfaf6fe382d9f82f6 확인. 기존 1~8단계 실제 검증 결과 유지. 필수 누락 범위의 Oracle E2E·데이터 해시·독립 UNIQUE·자원 수집용 테스트 준비 및 컴파일, Java 38/38 및 실제 HTTP 장애 fixture 2/2, Python 15/15·React/Gradle 빌드 PASS. 최초 신규 실제 Oracle/브라우저 실행 및 COMMIT-025 판단 대기.
+- 13:24 KST 사용자 Oracle 스크립트 실행 및 Codex 실제 React E2E 완료, 최신 XML 1/1 PASS, suite 263.825초, 실제 Gradle daemon BUILD SUCCESSFUL in 4m 33s. 7개 모델 저장/공존, UNIQUE 3종 rollback 및 AI 읽기 전용, fixture 51개/16개 테이블 데이터 해시 복구, 실제 자원·HTTP 측정 확인, 9~10단계 완료·COMMIT-025 필요.
+
 ## 8단계 비지도학습 통합 개발 (2026-12-23)
 
 - COMMIT-023 SHA e6d3dd51df4834a83b15b5d84e508528f3c91e7c 및 origin/main 일치 확인. 사용자 승인된 3종 분석의 합성 CSV 생성·학습·평가·저장/예측, 기존 단일 캐시 및 API/저장 구조 확장, React 화면 연결. 실제 Python/Java/HTTP/브라우저 fixture 및 빌드 PASS. 결과는 TEST_RESULTS.md와 PERFORMANCE.md, 오류는 TROUBLESHOOTING.md에 기록. 신규 Oracle 테스트 컴파일 성공, 당시 실제 실행/복구 대기 및 COMMIT-024 보류.

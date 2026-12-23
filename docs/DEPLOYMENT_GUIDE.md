@@ -1,5 +1,21 @@
 # 실행 및 배포 가이드
 
+## 9~10단계 실제 Oracle 및 React 브라우저 검증 실행
+
+- 2026-12-23 13:24 KST 사용자 실제 실행 후 Codex 브라우저 검증 완료. XML 1/1 PASS·RESTORE_PASS fixture_ids=51 및 실제 Gradle daemon BUILD SUCCESSFUL in 4m33s, 자원 CSV 60행 확인. 종료 후 시험 포트 0·Vite lock 0. 테스트 스키마 유지.
+
+PowerShell에서 아래 한 블록을 실행한다. 기존 테스트 전용 Oracle 계정 비밀번호 입력은 한 번이며, Vite·FastAPI·자원 수집 프로세스가 시작된 이후 Gradle 테스트 프로세스에만 전달한다. 테스트 종료 후 해당 프로세스와 환경 변수를 정리한다.
+
+```powershell
+& 'C:\HearingHealthcare\hearinghealthcare\src\test\FinalSystemVerification.ps1'
+```
+
+- `FINAL_STAGE BROWSER_READY`를 Codex에 알리면 실제 브라우저 테스트를 계속한다. `build/final-e2e-stage.txt`에는 합성 fixture 아이디 및 진행 단계만 기록한다. 기존 테스트와 마찬가지로 운영 DB를 사용하지 않는다. 시험 중 Gradle을 강제 중단하면 teardown 복구가 확인되지 않으므로 결과는 BLOCKED로 관리한다.
+- `BROWSER_READY`: 시스템이 생성한 prefix의 owner 가입(이메일 owner@example.test), 로그인, DEMO/A/LEFT 수동 보청기 등록, 설정 음량 2·소음 감소 1, 날짜 target 13:00~15:00 NOISY 사용 기록 입력. 테스트 전용 fixture 비밀번호는 테스트 클래스의 고정 문자열을 사용한다.
+- `BROWSER_MODELS_READY`: 표시된 검사·보청기를 선택해 QUIET 설정 추천, 표시된 기준일 생활환경 분석, 추천 결과 조회. 나머지 5종을 테스트 Java HTTP로 수행한다. `BROWSER_AI_READY`: 브라우저에서 지정된 질문으로 실제 조회 및 한국어 답변 확인.
+- `BROWSER_PROFILE_READY`: 이름 `Final fixture changed`, 표시 이메일로 변경, 테스트 고정 변경 비밀번호로 변경. `BROWSER_ADMIN_READY`: 변경 비밀번호로 로그인을 다시 수행하고 로그아웃, 지정 관리자 로그인/제조사 prefix·모델 FINAL·상품 유형 RIC의 시험 상품 등록 및 로그아웃. `BROWSER_WITHDRAW_READY`: owner 재로그인 후 해당 시험 회원 탈퇴.
+- `RESTORE_PASS`는 cleanup 및 전체 행 count/hash 확인이며 최종 성공은 별도 Gradle XML 및 TEST_EXIT_CODE=0과 실제 브라우저 결과로 판단한다. 자원 표본은 `build/final-system-resources.csv`에 기록하며 빌드 산출물은 Git 제외.
+
 ## 5단계 테스트 전용 HTTP 통합 실행
 
 - 테스트 전용 Oracle은 `HEARING_TEST_DB_PASSWORD`를 프로세스 환경변수로만 전달하고 개발용 DB 대체를 금지한다. 실제 HTTP 테스트 클래스 `AuthOracleHttpIntegrationTests`는 8088의 embedded Spring Boot와 test-only 동적 DataSource 설정, 스키마/PDB 검증 후 fixture DML을 수행한다.

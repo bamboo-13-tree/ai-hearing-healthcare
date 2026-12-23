@@ -1,5 +1,26 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 39. 9~10단계 전체 시스템 통합 및 최종 검증 완료 (2026-12-23)
+
+### 39.1 실제 최종 브라우저·Oracle 통합 결과 (2026-12-23 13:24 KST)
+
+- 사용자 PowerShell 실행/비밀번호 입력, `BROWSER_READY` 확인 후 Codex 실제 React 브라우저 조작. 최신 `FinalSystemOracleIntegrationTests` XML/HTML 13:24:31 KST tests=1, failures/errors/skipped=0, suite 263.825초, `actualBrowserSevenModelsUniqueConstraintsAndFullRestore()` 256.005초 PASS. 동일 시각 Gradle daemon 로그 `BUILD SUCCESSFUL in 4m 33s` 직접 확인, HikariCP shutdown 13:24:30.812, 8000/5174/8088 리스너 및 Vite lock 0. 사용자 콘솔 TEST_EXIT_CODE 독립 미확인(빌드 성공 로그와 XML 직접 확인).
+- 실제 브라우저 회원가입/로그인, DEMO/A/LEFT 보청기·설정 2/1·사용 기록 NOISY 등록, 지도학습 설정 추천 PROFILE_01/BASIC/2/0·score 0.85, 비지도학습 생활환경 군집 3, 추천 1건 조회, AI 실제 한국어 설정 답변(볼륨 2·소음 감소 1), 이름·이메일·비밀번호 변경/재로그인·로그아웃, 관리자 메뉴/상품 실제 등록, 시험 회원 물리 탈퇴 및 비로그인 UI 확인 PASS. 테스트 Java HTTP로 나머지 5개 ML·필요 기록을 준비·검증, 7종 실제 저장·동일 요청 200/재추론 미호출·타 회원 404, AI 중 ML 429, 일반 회원 상품 등록 403, 비밀번호 변경·탈퇴 후 기존 세션 401 PASS.
+- 실제 DML 전 HEARINGHEALTHCARE_TEST/FREEPDB1·동결 구조 16테이블/152컬럼/PK16/FK23/CHECK58/단일 UNIQUE6/복합 UNIQUE1/NOT NULL119/NULL33/DEFAULT14/IDENTITY16/View0 assertion PASS. 실제 ORA-00001 분석키 UNIQUE_ML_ANALYSIS_RESULTS_44, 추천 분석ID UNIQUE_RECOMMENDATIONS_36, 추천키 UNIQUE_RECOMMENDATIONS_39 PASS. UNIQUE rollback/AI SQL 삭제 요구 차단/최종 cleanup 각 16개 데이터 해시와 행 수 일치(48/48); 중간 실제 51개 생성 ID 미존재·3개 fixture 로그인 미존재. 테스트 전 baseline 16개 모두 0행이므로 기존 비어 있는 테이블의 복구를 확인했고, 중간 nonempty 데이터의 rollback/AI 읽기 전용 해시 동일성도 확인. 전체 테이블 실제 값과 비밀번호 해시 미출력, IDENTITY 증가값 복구 대상 제외. 스키마 유지.
+- 실제 성능 60개 표본/274.198초, 평균 간격 4.647초, 전체 RAM 최대 표본 14966.16 MiB, VRAM 999 MiB, GPU 사용률 23%. Spring/Vite/FastAPI 관측 프로세스 lifetime peak 각각 448.04/450.23/169.44 MiB. FastAPI 전체 모델 전환 전후 표본 49.07→169.37 MiB. 실제 7개 모델 호출 및 CRUD/ML/AI 세부 시간은 PERFORMANCE.md 참조. 개별 모델 교체 순간 메모리·학습 peak·실제 HTTPS·실제 Ollama 강제 취소/운영 재시작 복구는 NOT TESTED. 실제 HTTP 장애 fixture 3/3 PASS 유지.
+- 9~10단계 완료, COMMIT-025 필요. 1~8단계 실제 증거 유지. 이번 최종 실행 후 운영 코드·테스트 코드 변경 및 재실행 없음. ERR-068 재발 및 ERR-082 브라우저 답변 대기 제한 발생/해결. 최종 전체 82건, 해결 79, 부분 해결 3, 96.34%, 다음 ERR-083. 기존 세 부분 해결 근거 미확인 유지.
+- COMMIT-025 대상 신규 5개: `python/tests/final_transport_fixture.py`, `src/test/FinalSystemVerification.ps1`, `src/test/java/kim/boot/hearinghealthcare/FinalOracleSnapshot.java`, `FinalSystemOracleIntegrationTests.java`, `FinalTransportTests.java`. 수정 13개: PROGRESS.md, README.md, docs/CODE_ANALYSIS.md, CONTRIBUTIONS.md, DEPLOYMENT_GUIDE.md, DEVELOPMENT_LOG.md, IMPROVEMENTS.md, PERFORMANCE.md, SECURITY_AND_INTEGRITY.md, STUDY_NOTES.md, TECHNICAL_DECISIONS.md, TEST_RESULTS.md, TROUBLESHOOTING.md. 삭제 0·staged 0·모델/metadata 14개 및 build/로그/비밀값 제외. 추천 메시지 `test: 전체 시스템 통합 및 최종 검증 완료`. 사용자 Git 반영 후 11단계 최종 빌드 및 제출 준비.
+
+### 39.2 최초 준비 및 비DB 검증 이력
+
+- COMMIT-024 `60ce5a5943c25b1b6d636d3dfaf6fe382d9f82f6`, 2026-12-23 12:05:25 KST, 24개, HEAD=origin/main·시작 clean 확인. AGENTS.md 로컬 전체 74,610 bytes/40,746자, SHA-256 B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94, config 131072 bytes 설정 기록 확인. 내부 자동 인식 범위 독립 확인 불가.
+- 1~8단계 실제 검증 증거 유지. 필수 신규 검증: 실제 Oracle 브라우저 연속 흐름, 7종 동시 시스템 분석, 독립 UNIQUE 충돌, 16개 스키마 및 기존 전체 행 해시, 실제 Oracle 통합 성능. 신규 `FinalSystemOracleIntegrationTests`, `FinalOracleSnapshot` 및 `FinalSystemVerification.ps1` 작성·컴파일/스크립트 파싱 PASS. 테스트 전용 JDBC 읽기 검증 및 JpaRepository 사용, DB 구조 및 운영 코드 변경 없음.
+- 실제 Java 회귀 38/38, Python 15/15, React build PASS(559ms), Gradle build -x test PASS(28초, UP-TO-DATE 포함). 실제 연결 거부 503/슬롯 반환 1/1 및 시험용 FastAPI HTTP 지연/취소 2/2 PASS(XML 134.526초, 실제 HTTP timeout 130.013초, 취소 4.174초). Java 취소 시 종료 미확인 슬롯을 보수적으로 유지하고 새 ExecutionGate·완료된 원격 fixture 재요청 성공 확인; 실제 Ollama 취소 전파·운영 서버 재기동 복구는 별도 한계. 신규 운영 기술 및 어노테이션 없음.
+- 7개 기존 모델/CSV SHA-256 7/7 동일, 재학습 없음. RAM/VRAM 수집기 시험 2행 PASS(GPU 839/836 MiB 확인), 실제 통합 자원 측정은 신규 Oracle 실행과 함께 수행한다.
+- ERR-056 재발 해결 및 ERR-081 자원 측정기 GPU 누락 원인 확인/해결. 전체 81건/해결 78/부분 해결 3/96.30%, 다음 ERR-082. 기존 부분 해결 3건의 원인 미확정 유지.
+- 실제 Oracle 및 React 브라우저 E2E는 최초 실행 전 BLOCKED였으며 아래 실제 최종 검증으로 해제했다. 테스트 전용 스키마 유지. 11단계 미착수.
+- 실행 명령 `& 'C:\HearingHealthcare\hearinghealthcare\src\test\FinalSystemVerification.ps1'`, 브라우저 시작 표시 `BROWSER_READY` 및 단계 파일 `build/final-e2e-stage.txt`. 이전 프로세스 종료 및 비밀번호 환경변수 부재 확인. COMMIT-025 후보: 신규 테스트 5개(`python/tests/final_transport_fixture.py`, `src/test/FinalSystemVerification.ps1`, `src/test/java/kim/boot/hearinghealthcare/FinalOracleSnapshot.java`, `FinalSystemOracleIntegrationTests.java`, `FinalTransportTests.java`) 및 관련 MD 13개. 모델/metadata·빌드 및 테스트 수집 산출물 제외. 아래 실제 검증 결과를 근거로 COMMIT-025 대상 확정.
+
 ## 38. 8단계 비지도학습 3개 통합 개발 및 최종 완료 (2026-12-23)
 
 - COMMIT-023 `e6d3dd51df4834a83b15b5d84e508528f3c91e7c`, 23개, HEAD=origin/main, 시작 clean. 사용자 Commit/Push 확인. AGENTS.md 전체 로컬 열람 74,610 bytes, SHA-256 B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94. 자동 인식의 내부 범위는 독립 확인 불가. 개발계획서 11장 Feature 16개 계약 적용.
