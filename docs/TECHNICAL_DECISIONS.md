@@ -1,5 +1,11 @@
 # 기술적 의사결정
 
+## 11단계 WAR 배포 결정
+
+- 실제 외부 Tomcat ROOT 컨텍스트 배포 및 전체 종료, WAR SHA/브라우저·5개 직접 경로·API·16개 복구 확인. 외부 공유 드라이버와 WAR 드라이버 공존, 종료 시 JDBC ThreadLocal 검사 경고 확인. 승인된 기존 버전 및 전체 JVM 종료 방식 유지, 같은 JVM 재배포와 드라이버 로딩 정책 변경은 후속 별도 검토 대상.
+
+- 개발계획서 제19장 및 11단계 승인에 따라 Vite 결과는 Gradle generated resources의 static으로 포함하고 소스 static에 중복 저장하지 않는다. 외부 Tomcat ROOT 컨텍스트 사용으로 기존 BrowserRouter·`/api` 주소를 일치시킨다. 실제 페이지 allowlist만 SPA forward, API/미등록 경로와 정적 실제 파일은 제외하고 보안은 GET/HEAD UI·정적 asset만 허용. 기존 API 인터페이스 및 권한 정책 유지. 독립 CATALINA_BASE로 실제 WAR 검증을 준비하여 기존 Tomcat/DB 설정을 변경하지 않는다.
+
 ## 9~10단계 최종 검증 방식
 
 - 실제 최종 통합에서 독립 Oracle UNIQUE 3종, 롤백·AI 읽기 전용·최종 정리에 대해 16개 테이블 동일성(총 48개 비교), 7종 모델의 단일 시스템 내 실행 및 추천 1개, 브라우저 사용자 흐름을 확인했다. 설계 및 운영 코드 변경 없음. 실제 자원 표본 최대치와 개별 전환 순간 미측정을 구분한다.

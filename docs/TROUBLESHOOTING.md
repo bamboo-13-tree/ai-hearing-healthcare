@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 82 |
-| 해결 완료 | 79 |
-| 부분 해결 | 3 |
+| 전체 등록 오류 | 84 |
+| 해결 완료 | 80 |
+| 부분 해결 | 4 |
 | 미해결 | 0 |
-| 미해결·진행 중 합계 | 3 |
-| 해결률(79/82) | 96.34% |
-| 다음 신규 오류 번호 | ERR-083 |
+| 미해결·진행 중 합계 | 4 |
+| 해결률(80/84) | 95.24% |
+| 다음 신규 오류 번호 | ERR-085 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -111,6 +111,8 @@
 | ERR-080 | PowerShell XML 로그 요소 결합 오류 | 2026-12-23 | 해결 완료 |
 | ERR-081 | PowerShell 자원 수집기 GPU 값 누락 | 2026-12-23 | 해결 완료 |
 | ERR-082 | 실제 AI 응답 대기 중 브라우저 선택자 제한 | 2026-12-23 | 해결 완료 |
+| ERR-083 | 결합 Gradle 빌드 명령의 회귀 테스트 제외 | 2026-12-23 | 해결 완료 |
+| ERR-084 | 외부 Tomcat 종료 시 Oracle JDBC ThreadLocal 제거 미확인 | 2026-12-23 | 부분 해결 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -6443,3 +6445,22 @@ ERR-033	RESOLVED
 - 발생·해결 2026-12-23, 9~10단계 실제 브라우저 E2E, `AiPage.jsx` 응답 확인. Codex 브라우저 `getByRole('heading',{name:'답변'}).waitFor({timeout:60000})` 호출이 15.0859초 후 `Playwright selector deadline exceeded`/`locator.waitFor(visible) timed out`를 반환. 그 시점 실제 UI는 `조회 중…` 및 개인 기록 조회 상태. 직접 원인은 브라우저 선택자 대기 제한 전에 답변이 도착하지 않은 것. 요청이 실패하거나 백엔드가 timeout했다는 근거 없음.
 - 실제 UI 상태 확인 후 동일 질문을 재전송하지 않고 응답 요소를 추가 대기. 브라우저 한국어 답변(보청기 설정 볼륨 2/소음 감소 1) 표시 확인. 실제 서버 `FINAL_AI` 36530.764ms, 이어 브라우저·Oracle 전체 XML 1/1 PASS. 코드·의존성·데이터 변경 없음. 기존 HTTP deadline 유지. 해결 완료, 오류 문서 COMMIT-025 포함. UI 대기 제한과 실제 서버 응답 시간을 구분하여 학습한다.
 - 최종 전체 82건, 해결 79건, 부분 해결 3건, 해결률 96.34%, 다음 ERR-083.
+
+
+## ERR-083. 결합 Gradle 빌드 명령의 회귀 테스트 제외
+
+- 2026-12-23 11단계 초기 결합 `gradlew.bat --no-daemon test --tests ... compileTestJava build -x test`에서 BUILD SUCCESSFUL in 31s였으나 출력 task 목록에 `:test`가 없었다. 직접 원인은 전체 명령 `-x test`가 명시한 test 작업에도 적용되어 실제 테스트가 실행되지 않은 것이다. 해당 빌드 결과를 회귀 PASS로 판정하지 않았다.
+- 빌드와 실제 회귀 명령 분리 후 `gradlew.bat --no-daemon test --tests '*AuthSecurityMvcTests' --tests '*RemainingCrudControllerTests' --tests '*MemberControllerTests' --tests '*SupervisedMlTests' --tests '*UnsupervisedMlTests'` BUILD SUCCESSFUL in 38s, XML 합계 37/37 PASS(0 실패/오류/건너뜀). DB 접속 없는 대상만 수행. Gradle task 제외 옵션 범위와 실제 XML 확인 학습 대상. 운영 소스나 DB를 이 오류 해결로 변경하지 않았다. 해결 완료.
+- 전체 83건, 해결 80건, 부분 해결 3건, 해결률 96.39%, 다음 ERR-084.
+
+
+### 11단계 실제 배포 후속 검증 (2026-12-23 16:41 KST)
+
+- ERR-068 재발: 초기 브라우저 호출 inactivity 초기화 메시지, 재연결 후 8088 배포 홈/상품/로그인 및 새로고침 정상, 기존 해결 유지. ERR-083 실제 후속 WAR test 실행 최신 XML 1/1 PASS(44.665초), 해당 Gradle 성공(53초) 확인, 해결 유지. 기존 ERR-013/040/075 근본 미확인 상태 유지.
+
+## ERR-084. 외부 Tomcat 종료 시 Oracle JDBC ThreadLocal 제거 미확인
+
+- 발생일 2026-12-23 16:41:10 KST, Windows Tomcat 11.0.25 실제 ROOT.war 배포 종료. `org.apache.catalina.loader.WebappClassLoaderBase.checkThreadLocalMapForLeaks` SEVERE 3건. 실제 메시지에 Oracle JDBC `oracle.jdbc.driver.AutoKeyInfo$1` 키/`oracle.jdbc.driver.OracleSql` 값의 ThreadLocal 객체가 ROOT 웹앱 중지 시 제거되지 않았으며 잠재 메모리 누수 방지 목적으로 thread를 재생성한다고 표시. 관련 INSERT는 MEMBERS, ML_ANALYSIS_RESULTS, HEARING_AIDS, 값은 SQL placeholder만 출력되었다.
+- 확인된 원인: 외부 컨테이너가 웹앱 종료 시 Oracle JDBC 자동키 처리 ThreadLocal 항목 미제거를 검출했다. 세부 라이브러리 내부 원인과 외부 공유 ojdbc11 23.9.0.25.07·WAR 내 ojdbc17 23.26.3.0.0 공존이 실제 영향을 주는지는 미확정. 런타임 선택된 JDBC 정확한 세부 버전 및 hot redeploy 누수 여부는 미측정.
+- 실제 실행은 Gradle test 1/1 PASS, 16개 전체 테이블 count/hash 동일 및 fixture 로그인 제거, Tomcat shutdown 포트 유효 명령 수신, HikariCP shutdown completed, HTTP stop/destroy, Tomcat/FastAPI PID 및 시험 포트 0 확인. JVM 전체 종료는 정상 완료됐다. 따라서 시스템 기능과 완전 종료는 PASS이나 ThreadLocal 관련 재배포 리스크 해결 여부는 부분 해결. 원인 확인 없이 JDBC 버전·로딩 정책·Tomcat 설치/구조를 변경하지 않았다. 동일 JVM hot redeploy/메모리 영향 및 권장 해결 방식은 후속 검증 대상. 실제 오류 로그는 Git 제외. COMMIT-026에 문서 포함.
+- 최종 전체 84건, 해결 80건, 부분 해결 4건, 해결률 95.24%, 다음 ERR-085.

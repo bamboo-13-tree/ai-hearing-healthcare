@@ -72,6 +72,16 @@ class AuthSecurityMvcTests {
     }
 
     @Test
+    void packagedUiRoutesForwardOnlyToStaticIndexWithoutOpeningApi() throws Exception {
+        for (String path : List.of("/", "/login", "/hearing-aids/1/settings", "/ml/hearing-pattern", "/admin/products")) {
+            mvc.perform(get(path)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+        }
+        mvc.perform(get("/api/unknown")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/unknown-page")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/assets/missing-file.js")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void loginRotatesSessionAndCsrfAndEnforcesRoleAndValidatedId() throws Exception {
         MockHttpSession session = preSession();
         String before = session.getId();

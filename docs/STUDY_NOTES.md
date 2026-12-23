@@ -1,5 +1,11 @@
 # 학습 내용
 
+## 11단계 배포 학습 대상
+
+- Oracle JDBC ThreadLocal/웹앱 ClassLoader와 외부 컨테이너 종료 또는 hot redeploy의 차이, WARN/SEVERE 로그와 실제 정상 종료·복구 증거의 구분. ERR-084 참조, 사용자 학습 필요.
+
+- Gradle task 입력·출력/dependsOn, generated resources와 WAR의 WEB-INF/classes/static 및 providedRuntime, ServletInitializer와 ROOT Context Path, SPA forward와 API/security matcher, 외부 Tomcat isolated CATALINA_BASE 및 JDBC 로딩, SHA 배포 파일 검증, 합성 데이터 모델 재현/로컬 비밀값 관리. 실제 적용 위치는 CODE_ANALYSIS.md. 학습/복습 및 분석 필요 상태이며 사용자 학습 완료로 처리하지 않는다.
+
 ## 9~10단계 학습 대상
 
 - 실제 브라우저 E2E와 HTTP 통합 테스트의 차이, Oracle 독립 트랜잭션 및 UNIQUE 충돌/rollback, 정렬된 행·NULL·길이 기반 SHA-256 무결성, JDBC 읽기 일관성, 응답 타임아웃·Thread.interrupt 및 종료 확인, RAM working set/peak와 GPU VRAM 샘플 차이. 학습 필요/코드 분석 필요. 신규 어노테이션 없음.

@@ -1,5 +1,9 @@
 # 설계 및 변경 이력
 
+## 11단계 배포 구성 (2026-12-23)
+
+- 기존 개발계획서 제19장 승인 WAR 정적 패키징 이행. `build.gradle` reactBuild 후 processResources generated static, 기존 `WebMvcConfig` 승인된 실제 React route whitelist forwarding 및 `WebSecurityConfig` GET/HEAD 공개 UI/해시 asset 범위; API 보호 유지. ROOT.war `/` 컨텍스트를 사용해 기존 Router와 Axios `/api` base를 유지한다. DDL/업무 정책 버전 변경 없음. 실제 빌드와 영향 회귀 37/37 PASS, 실제 외부 Tomcat 11.0.25 ROOT.war 검증 1/1 PASS, 정적 리소스/SPA·보안/API·Oracle 정상 실행, 왕복 및 복구 확인.
+
 ## 1. 목적 및 작성 기준
 
 ERD.md는 기존 구조 문서로 유지하고 여기에는 승인된 설계 변경 이력을 기록한다.

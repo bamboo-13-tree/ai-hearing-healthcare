@@ -26,6 +26,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.function.Supplier;
 
 import kim.boot.hearinghealthcare.service.MemberService;
+import kim.boot.hearinghealthcare.common.WebMvcConfig;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration(proxyBeanMethods = false)
@@ -83,6 +84,10 @@ public class WebSecurityConfig {
                             }
                         }))
                 .authorizeHttpRequests(config -> config
+                        .requestMatchers(HttpMethod.GET, WebMvcConfig.UI_ROUTES.toArray(String[]::new)).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, WebMvcConfig.UI_ROUTES.toArray(String[]::new)).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/index.html", "/assets/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/index.html", "/assets/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/session",
                                 "/api/products", "/api/products/*", "/api/notices", "/api/notices/*",
                                 "/api/faqs", "/api/faqs/*", "/api/company-info", "/api/company-info/*").permitAll()

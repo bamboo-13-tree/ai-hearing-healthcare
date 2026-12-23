@@ -1,5 +1,10 @@
 # 개발 과정
 
+## 11단계 최종 빌드 및 제출 준비 (2026-12-23)
+
+- COMMIT-025 d690529f71a4e25b73a73220d279235c78c310f6 반영 확인. Vite generated static 포함 WAR/허용 UI forwarding 및 GET/HEAD 보호, 테스트 실행 스크립트·회귀. 실제 React/Gradle 빌드, Java 37/37, React 11/11, Python 15/15, 7개 모델/CSV 해시 7/7 PASS. 실행/설치·모델 재현·백업·시연/회고 문서 보완, 최초 실제 외부 WAR Oracle 검증 대기.
+- 16:41 KST 실제 외부 Tomcat 11.0.25 ROOT.war 배포·브라우저/정적·CRUD/인증/AI·ML·Oracle 1/1 PASS. 동일 WAR SHA/16개 count/hash 복구/유효 shutdown 및 프로세스 종료 확인. Oracle JDBC ThreadLocal 종료 경고 3건은 부분 해결 ERR-084로 기록, 운영 코드/의존성 변경 없음. 11단계 완료·COMMIT-026 필요.
+
 ## 9~10단계 통합 검증 준비 (2026-12-23)
 
 - COMMIT-024 60ce5a5943c25b1b6d636d3dfaf6fe382d9f82f6 확인. 기존 1~8단계 실제 검증 결과 유지. 필수 누락 범위의 Oracle E2E·데이터 해시·독립 UNIQUE·자원 수집용 테스트 준비 및 컴파일, Java 38/38 및 실제 HTTP 장애 fixture 2/2, Python 15/15·React/Gradle 빌드 PASS. 최초 신규 실제 Oracle/브라우저 실행 및 COMMIT-025 판단 대기.

@@ -1,5 +1,9 @@
 # 보안 및 데이터 무결성
 
+## 11단계 배포 보안
+
+- UI 및 해시 정적 bundle GET/HEAD만 허용하고 기존 인증·CSRF/API 역할 제어 유지. MockMvc 실제 UI forwarding 5개 및 미등록 API/경로 401·미존재 asset 404, 결합 회귀 37/37 PASS. WAR에는 환경변수 기반 설정·정적 리소스 및 실행 코드가 포함되며 실제 비밀번호·학습 모델/테스트 fixture·로그 제외. 외부 Tomcat 테스트 isolated ROOT 및 loopback, 실제 외부 Tomcat ROOT.war 테스트 1/1 PASS: 보호 스키마/PDB/동결 구조, CSRF 누락 403·비인증 401·일반 회원 관리자 쓰기 403, 세션 ID 회전/HttpOnly, 로그아웃/탈퇴 무효화, fixture 로그인 미존재 및 16개 count/hash 동일. 브라우저 페이지/정적 자산 제공 유지. 실제 HTTPS 공개 운영 및 동일 JVM hot redeploy는 NOT TESTED.
+
 ## 9~10단계 최종 안전성 확인 준비
 
 - 기존 Oracle 인증/소유권/CSRF/세션 ID 회전·만료·무효화/Argon2id 검증 근거 유지. 단일 AI·ML 실행권, 모델 캐시 1개, 교육용 모델/CSV 7종 SHA 재확인. 실제 localhost HTTP 연결 거부·응답 지연·Thread.interrupt 시험에서 알려진 완료 시 슬롯 반환 가능, 종료 미확인시 보수적인 잠금 유지 확인. 실제 HTTPS Secure 동작은 기존 코드 검토로 확인하고 HTTPS 배포 실행은 NOT TESTED.

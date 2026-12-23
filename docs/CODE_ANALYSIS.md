@@ -1,5 +1,9 @@
 # 코드 분석
 
+## 11단계 빌드/배포 분석 대상
+
+- `build.gradle` reactBuild Exec → processResources static 생성/Boot WAR 산출, `WebMvcConfig.addViewControllers` 허용 SPA forward 및 `WebSecurityConfig.securityFilterChain` UI/asset GET·HEAD 접근 제어. `ServletInitializer` 외부 Servlet 컨테이너 기동 경로 유지. `PackagedWarVerification.ps1` 외부 Tomcat isolated base, SHA copy 및 DB guard, `PackagedWarHttpIntegrationTests` 실제 WAR static/CRUD/AI·ML/복구. 상세 사용자 코드 분석은 개발 완료 후 진행.
+
 ## 9~10단계 최종 검증 코드 분석 대상
 
 - `FinalSystemOracleIntegrationTests`: 브라우저 단계 대기, 실제 HTTP 검증·독립 UNIQUE 및 rollback, Member 탈퇴·fixture cleanup. `FinalOracleSnapshot`: 구조 검증·SERIALIZABLE 테이블/PK 정렬 읽기 및 NULL/길이 구분 해시·행 수 복구 확인. `FinalTransportTests`/`final_transport_fixture.py`: 실제 503/504/interrupt 경로와 슬롯 정책 시험. `FinalSystemVerification.ps1`: 테스트 전용 자격증명 전달·서버 생명주기·자원 표본 수집. 사용자 상세 코드 학습은 개발 이후.

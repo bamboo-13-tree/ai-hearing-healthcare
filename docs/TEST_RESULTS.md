@@ -1,5 +1,27 @@
 # 테스트 및 검증
 
+## 11단계 최종 빌드/배포 검증 (2026-12-23)
+
+### 실제 최종 배포 검증 (2026-12-23 16:41 KST)
+
+| 검증 | 근거 | 결과 |
+|---|---|---|
+| WAR 배포 | 외부 Tomcat 11.0.25, ROOT.war SHA 일치, deploy 14.311초/Spring 시작 9.198초 | PASS |
+| 실제 React 렌더링 | 8088 홈·상품 목록(0건)·로그인 및 상품/로그인 페이지 새로고침, Vite 미기동 | PASS |
+| 실제 WAR HTTP | XML 1/1, 실패·오류·건너뜀 0, suite 44.665초/메서드 44.489초, Gradle 53초 | PASS |
+| 정적 및 SPA | HTML·JS/CSS HTTP 200, 허용 5경로 index와 동일, 미존재 asset 404/미등록 UI 401 | PASS |
+| 인증 및 CRUD | CSRF 누락 403, 미인증 401, signup/login/세션 ID 회전·HttpOnly, 보청기 등록·조회·수정, 일반 회원 관리자 POST 403 | PASS |
+| 실제 FastAPI·ML·AI | 소음 분류 201/결과 재조회·중복 200 동일 ID, 실제 Ollama 한국어와 fixture 내용 포함, logout/재로그인/탈퇴 | PASS |
+| Oracle 안전·복구 | HEARINGHEALTHCARE_TEST/FREEPDB1 및 동결 구조 검사, fixture 회원 삭제, 16테이블 전후 row count 0 및 SHA 일치 | PASS |
+| 정상 전체 종료 | shutdown 포트 명령 수신, HikariCP shutdown completed, HTTP stop/destroy 및 해당 프로세스와 포트 종료 | PASS |
+| JDBC hot redeploy ThreadLocal 정리 | 외부 Tomcat 종료 SEVERE 3건, 실제 JVM 종료 완료, 재배포 시 영향/근본 해결 미검증 | NOT TESTED(부분 해결 ERR-084) |
+
+- 실제 Oracle Hikari 연결/DB version 23.26.2, 외부 ROOT.war의 ojdbc17 23.26.3.0.0 및 외부 공유 lib ojdbc11 23.9.0.25.07을 확인했다. 런타임에 선택된 JDBC 세부 버전 자체를 직접 계측하지 않았다. 기존 JDBC/버전 및 배포 정책 임의 변경 없음. 전체 schema baseline이 빈 상태였으므로 nonempty 기존 데이터 복구 검증 범위는 이전 9~10 단계 중간 hash 검증으로 구분한다. 실제 HTTPS / java -jar 별도 시작 / 동일 JVM 재배포 및 신규 PC 설치는 NOT TESTED. 실제 WAR ML/AI 측정값 PERFORMANCE.md 참조.
+
+- 실제 Gradle `reactBuild bootWar war` BUILD SUCCESSFUL in 35s, Vite 455ms·94모듈·index.html/CSS/JS 생성, `compileTestJava build -x test` 31초 성공. 주 Boot WAR 및 plain WAR 내부 세 정적 파일 byte 비교 PASS, Boot manifest WarLauncher/Start-Class 및 JDBC 23.26.3.0.0, Tomcat 11.0.27 provided libs 확인. 외부 설치 Tomcat 11.0.25 확인.
+- 별도 실제 Java 회귀 test BUILD SUCCESSFUL in 38s: AuthSecurityMvcTests 9, MemberControllerTests 13, RemainingCrudControllerTests 6, SupervisedMlTests 6, UnsupervisedMlTests 3 = 37/37 PASS, 실패/오류/건너뜀 0. 추가 SPA 테스트는 5 UI route index.html forwarding, 미승인 API/경로 401, 미존재 asset 404 확인. React 계약 11/11(333.625ms), Python 15/15(2.540s), pip check PASS. 7개 모델 및 CSV hash 일치.
+- 외부 실제 `PackagedWarHttpIntegrationTests` 컴파일/Powershell parse PASS. 당시 Oracle 실제 실행 및 React 화면/정적 리소스 외부 제공, 실제 회원가입·로그인/세션 회전/CSRF/CRUD/AI·ML 및 16개 테이블 SHA 복구, Tomcat 종료 검증은 사용자 비밀번호 입력 전 BLOCKED였으며 위 실제 외부 배포 실행으로 해제했다. 기존 1~10단계 실제 결과는 유지한다.
+
 ## 9~10단계 전체 시스템 최종 검증 결과 (2026-12-23)
 
 ### 실제 최종 통합 실행 (2026-12-23 13:24 KST)

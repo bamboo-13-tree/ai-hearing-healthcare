@@ -49,6 +49,26 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Keep Vite output under generated build resources rather than committing static bundles.
+tasks.register('reactBuild', Exec) {
+    workingDir projectDir
+    inputs.files('package.json', 'package-lock.json', 'vite.config.js', 'index.html')
+    inputs.dir('src/main/react')
+    outputs.dir(layout.projectDirectory.dir('dist'))
+    if (System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+        commandLine 'cmd', '/c', 'npm', 'run', 'build'
+    } else {
+        commandLine 'npm', 'run', 'build'
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn 'reactBuild'
+    from(layout.projectDirectory.dir('dist')) {
+        into 'static'
+    }
+}
+
 tasks.named('test') {
     maxParallelForks = 1
     mustRunAfter 'initialSchemaTest'

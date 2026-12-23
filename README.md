@@ -1,6 +1,18 @@
 # AI 기반 보청기 헬스케어 통합 관리 시스템
 
-보청기 사용자, 기기, 사용 이력, 청력검사 및 고객지원 정보를 통합 관리하는 웹 애플리케이션입니다. Spring Boot와 Oracle을 기반으로 CRUD 기능을 구현하고, 이후 로컬 LLM 기반 AI Agent와 머신러닝 분석 기능을 연동합니다.
+보청기 사용자, 기기, 사용 이력, 청력검사 및 고객지원 정보를 통합 관리하는 웹 애플리케이션입니다. Spring Boot와 Oracle 기반 CRUD·인증 및 권한, 로컬 LLM 기반 AI Agent 9개 Action과 머신러닝 7개 분석 모델을 통합했습니다.
+
+## 시스템 구성 및 최종 실행 안내
+
+```text
+React (브라우저) → Spring Security/MVC → Spring Data JPA → Oracle
+                        └→ FastAPI/Uvicorn → Ollama gemma3:4b 또는 scikit-learn 모델 7개
+```
+
+- 개발 실행은 Vite 5174와 Spring Boot 8088, 배포 실행은 React 정적 파일을 포함한 WAR(Tomcat 8088)를 사용합니다. FastAPI 8000, Ollama 11434, Oracle 1521은 동일합니다.
+- 최종 산출물은 `build/libs/hearinghealthcare-0.0.1-SNAPSHOT.war`이며 `gradlew.bat --no-daemon bootWar`로 React 빌드 및 generated static 포함을 수행합니다. 외부 Tomcat ROOT 컨텍스트(`/`) 사용으로 React Router·`/api` 경로를 유지합니다.
+- [실행 및 배포 가이드](docs/DEPLOYMENT_GUIDE.md): 필수 설치/Oracle 연결, 가상환경, 7개 모델 재생성, 개발·배포, 시연, 제출 및 백업. [검증 결과](docs/TEST_RESULTS.md), [성능](docs/PERFORMANCE.md), [한계 및 개선](docs/IMPROVEMENTS.md)을 참고하세요.
+
 
 ## 1. 개발 환경
 
@@ -10,15 +22,16 @@
 | Java | JDK 21 |
 | Backend | Spring Boot 4.1.2, Spring Data JPA |
 | Database | Oracle Database 26ai |
-| Frontend | React, Vite |
-| Python API | FastAPI 0.165.0, Uvicorn 0.55.0 |
-| Local LLM | Ollama 0.40.21, gemma3:4b |
+| Frontend | React 19.3.1, Vite 8.4.0, Node 24.22.2, npm 11.19.1 |
+| Python API | Python 3.12.10, FastAPI 0.165.0, Uvicorn 0.55.0 |
+| Local LLM | Ollama 0.40.25(현재 설치 확인), gemma3:4b |
 | Machine Learning | NumPy 2.5.5, scikit-learn 1.9.1, SciPy 1.18.1, Joblib 1.6.0 |
-| Build / Version Control | Gradle Wrapper, Git, GitHub |
+| Build / Version Control | Gradle Wrapper 9.9.3, Git, GitHub |
+| WAS | 외부 Apache Tomcat 11.0.25(설치 확인), Boot 내장 11.0.27 |
 
-위 버전은 확정된 개발 환경 기준이며, 모든 기능의 구현 및 연동이 완료되었다는 의미는 아닙니다.
+기존 확정 버전 및 현재 설치 상태를 기록했습니다. Ollama의 과거 확정 기록은 0.40.21이며 현재 설치 버전은 0.40.25로 확인되었습니다. 이번 작업에서 기술 버전을 변경하지 않았습니다.
 
-## 2. 주요 기능 (개발 예정 포함)
+## 2. 주요 기능
 
 | 구분 | 기능 |
 | --- | --- |
@@ -98,7 +111,7 @@ COMMIT-017까지 GitHub 반영을 완료했습니다. 4-6~4-10 보청기 설정�
 
 5단계 로그인, HttpSession, 권한, CSRF, 비밀번호 변경/탈퇴 후 세션 무효화, 관리자 상품 전체 조회를 구현하고 필수 검증을 완료했습니다. 비DB 53/53, React 계약 11/11, 테스트 전용 Oracle HTTP 3/3 및 16개 테이블 fixture 복구 PASS입니다. 실제 브라우저 fixture 인증 연동과 별도의 실제 Vite/Oracle HTTP 검증을 구분합니다. 실제 HTTPS 배포는 미검증이며 테스트 스키마는 이후 AI·ML 통합 검증을 위해 유지합니다. COMMIT-021 반영 완료 상태입니다.
 
-6단계 AI Agent의 9개 Action, USER/CSRF 보호, React 질문 화면 및 FastAPI/Ollama 연결을 구현했습니다. 실제 모델 Action 9개 선택·자동 대상 선택 정책, 비DB Java 20/20·Python 8/8, 실제 브라우저 fixture, 테스트 전용 Oracle HTTP 1/1 및 16개 테이블 fixture 복구 PASS로 6단계를 완료했습니다. 실제 브라우저 fixture와 실제 Vite/Oracle HTTP 검증을 구분합니다. COMMIT-022 반영 완료 상태입니다. 7단계 지도학습 모델 4개 실제 학습·평가·예측, Spring/FastAPI 및 React 분석 연동을 구현했고 테스트 전용 Oracle 통합 검증 1/1, 분석 4건·추천 1건 저장/중복 방지/rollback 및 16개 테이블 fixture 복구 PASS로 7단계를 완료했습니다. COMMIT-023 반영을 확인했습니다. 8단계 비지도학습 3개 모델도 실제 학습·평가·예측 및 분석 화면을 구현했습니다. 실제 FastAPI 7/7, 비DB Java 31/31, Python 15/15, React 브라우저 fixture 및 빌드 PASS입니다. 실제 테스트 전용 Oracle HTTP 통합 1/1, 비지도학습 3종 및 기존 지도학습 소음 모델 교차 분석·중복 방지·rollback·AI 연동과 16개 테이블 fixture 복구 PASS로 8단계를 완료했습니다. COMMIT-024 반영 확인 완료. 9~10단계 실제 React·Spring Boot·Oracle·FastAPI·Ollama·7개 ML 통합 검증 1/1 PASS, UNIQUE 충돌·16개 테이블 행 수/데이터 해시 복구·실제 성능 측정을 완료했습니다. COMMIT-025 반영 대기 상태입니다.
+6단계 AI Agent의 9개 Action, USER/CSRF 보호, React 질문 화면 및 FastAPI/Ollama 연결을 구현했습니다. 실제 모델 Action 9개 선택·자동 대상 선택 정책, 비DB Java 20/20·Python 8/8, 실제 브라우저 fixture, 테스트 전용 Oracle HTTP 1/1 및 16개 테이블 fixture 복구 PASS로 6단계를 완료했습니다. 실제 브라우저 fixture와 실제 Vite/Oracle HTTP 검증을 구분합니다. COMMIT-022 반영 완료 상태입니다. 7단계 지도학습 모델 4개 실제 학습·평가·예측, Spring/FastAPI 및 React 분석 연동을 구현했고 테스트 전용 Oracle 통합 검증 1/1, 분석 4건·추천 1건 저장/중복 방지/rollback 및 16개 테이블 fixture 복구 PASS로 7단계를 완료했습니다. COMMIT-023 반영을 확인했습니다. 8단계 비지도학습 3개 모델도 실제 학습·평가·예측 및 분석 화면을 구현했습니다. 실제 FastAPI 7/7, 비DB Java 31/31, Python 15/15, React 브라우저 fixture 및 빌드 PASS입니다. 실제 테스트 전용 Oracle HTTP 통합 1/1, 비지도학습 3종 및 기존 지도학습 소음 모델 교차 분석·중복 방지·rollback·AI 연동과 16개 테이블 fixture 복구 PASS로 8단계를 완료했습니다. COMMIT-024 반영 확인 완료. 9~10단계 실제 React·Spring Boot·Oracle·FastAPI·Ollama·7개 ML 통합 검증 1/1 PASS, UNIQUE 충돌·16개 테이블 행 수/데이터 해시 복구·실제 성능 측정을 완료했습니다. COMMIT-025 반영을 확인했습니다. 11단계에서는 React 정적 리소스를 포함한 최종 WAR를 실제 외부 Tomcat 11.0.25에 배포하고, 실제 브라우저·정적 리소스·인증·CRUD·AI·ML·Oracle 통합 테스트 1/1 및 16개 테이블 데이터 해시 복구를 완료했습니다. 제출 준비 완료 및 COMMIT-026 반영 대기 상태입니다. 실제 제출·영상 제작·사용자 학습, HTTPS 공개 환경, 동일 JVM hot redeploy는 후속 작업입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 
