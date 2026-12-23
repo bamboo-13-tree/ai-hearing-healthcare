@@ -1,5 +1,10 @@
 # 개발 과정
 
+## 2026-12-23 — 7단계 지도학습
+
+- COMMIT-022 반영 확인. 합성 CSV 4개 및 4개 scikit-learn 모델 순차 학습/평가, 메타데이터 및 Joblib 재로딩 검증. Spring 분석 요청/스냅샷/결과 검증/중복 및 원자 저장, FastAPI 내부 모델 API/공통 실행권·단일 캐시, React 개별 분석 화면 구현.
+- 실제 FastAPI 모델 HTTP 4/4, AI/ML 경쟁 차단, 실제 React 소음 분석 fixture PASS. 비DB 회귀 및 Oracle 통합 테스트 컴파일 확인. 사용자 실제 Oracle 실행 1/1 PASS(Gradle 2m 27s, suite XML 138.178초), 4종 분석·추천 저장/중복/rollback·AI 연동 및 16개 테이블 fixture 복구 확인. ERR-074~076 및 ERR-055·068 기록 유지, ERR-075 근본 원인 미확정. 7단계 완료 및 COMMIT-023 필요.
+
 ### 대상 자동 선택 보완
 
 - 사용자 정책 승인 후 4개 필수 ID Action에 Spring 후보 0/1/복수 처리, 명시 ID 검증, 요청에 따른 구체적 Ollama Schema, React 안내를 보강했다. Java 20개·Python 8개·React/Gradle 빌드 PASS. Oracle assertion 보강 및 컴파일 PASS 후 사용자 실제 실행 1/1 PASS(Gradle 4m 45s, XML 277.010초). 9개 Action, 자동 선택/권한, 16개 테이블 count/fixture 정리 확인. ERR-073 해결 확인, 6단계 완료 및 COMMIT-022 필요.

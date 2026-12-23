@@ -127,7 +127,12 @@ public class AiAgentService {
             if (!value.isString() || value.stringValue().isBlank()
                     || value.stringValue().codePointCount(0, value.stringValue().length()) > 2000
                     || !value.stringValue().matches("(?s).*[가-힣]{2,}.*")) throw invalid();
-            return value.stringValue();
+            String output = value.stringValue();
+            if ("GET_ML_ANALYSIS_RESULTS".equals(action.name()) || "GET_RECOMMENDATIONS".equals(action.name())) {
+                output += "\n교육용 모델 결과는 의료적 판단이나 기기 자동 적용을 의미하지 않습니다.";
+                if (output.codePointCount(0, output.length()) > 2000) throw invalid();
+            }
+            return output;
         } catch (FastApiClient.Failure failure) {
             release = failure.safeToRelease();
             if (failure.getStatusCode().value() == 400) return NARROW;
@@ -256,13 +261,14 @@ public class AiAgentService {
                 var rows = analyses.list(memberId, action.analysisType()).stream()
                         .filter(row -> action.contains(row.analyzedAt())).toList();
                 ArrayNode data = project(rows, "analysis_id", "hearing_aid_id", "analysis_type", "learning_type",
-                        "model_version", "analyzed_at");
+                        "model_version", "data_source", "analyzed_at");
                 for (int i = 0; i < data.size(); i++) {
                     ObjectNode result = mapper.createObjectNode();
                     JsonNode source = rows.get(i).resultData();
                     for (String key : Set.of("environment_code", "model_score", "predicted_change_db",
                             "predicted_threshold_db", "prediction_horizon_days", "recommended_profile_code", "program_name",
-                            "volume_level", "noise_reduction_level", "predicted_fault_status", "fault_score", "cluster_id", "is_anomaly")) {
+                            "volume_level", "noise_reduction_level", "predicted_fault_status", "fault_score", "cluster_id", "is_anomaly",
+                            "educational_model")) {
                         if (source != null && source.has(key) && source.get(key).isValueNode())
                             result.set(key, source.get(key));
                     }

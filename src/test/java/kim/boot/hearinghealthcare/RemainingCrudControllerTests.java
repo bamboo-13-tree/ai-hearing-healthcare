@@ -142,7 +142,7 @@ class RemainingCrudControllerTests {
         verify(service).delete(1L,10L); verify(service).deleteAnswer(2L,10L); verify(service).list(null);
     }
 
-    @Test void analysisHttpJsonObjectsFilterAndNoExecutionOrPatchRoute() throws Exception {
+    @Test void analysisHttpJsonObjectsFilterExecutionAndNoPatchRoute() throws Exception {
         var service=mock(MlAnalysisService.class);
         var response=new MlAnalysisResponse("10",null,"HEARING_CHANGE_PREDICTION","SUPERVISED","v1",null,null,
                 json.createObjectNode().put("feature",1),json.createObjectNode().put("score",0.5),"SYNTHETIC",AT,AT);
@@ -154,7 +154,14 @@ class RemainingCrudControllerTests {
         mvc.perform(get("/api/ml/analyses/10").requestAttr("verifiedMemberId",1L)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.result_data.score").value(0.5)).andExpect(jsonPath("$.analysis_key").doesNotExist());
         mvc.perform(delete("/api/ml/analyses/10").requestAttr("verifiedMemberId",1L)).andExpect(status().isNoContent());
-        mvc.perform(post("/api/ml/analyses").requestAttr("verifiedMemberId",1L).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isMethodNotAllowed());
+        mvc.perform(post("/api/ml/analyses").requestAttr("verifiedMemberId",1L).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
+        when(service.analyze(eq(1L), any())).thenReturn(new MlAnalysisService.AnalysisOutcome(response, true),
+                new MlAnalysisService.AnalysisOutcome(response, false));
+        String input = "{\"analysis_type\":\"HEARING_CHANGE_PREDICTION\",\"hearing_test_id\":\"8\",\"ear_side\":\"LEFT\",\"frequency_hz\":1000}";
+        mvc.perform(post("/api/ml/analyses").requestAttr("verifiedMemberId",1L).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.analysis_id").value("10"));
+        mvc.perform(post("/api/ml/analyses").requestAttr("verifiedMemberId",1L).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.analysis_id").value("10"));
         mvc.perform(patch("/api/ml/analyses/10").requestAttr("verifiedMemberId",1L).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isMethodNotAllowed());
         verify(service).list(1L,"HEARING_CHANGE_PREDICTION"); verify(service).delete(1L,10L);
     }

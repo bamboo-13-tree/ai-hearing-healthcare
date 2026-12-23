@@ -19,13 +19,13 @@
 
 | 항목 | 건수 |
 |---|---:|
-| 전체 등록 오류 | 73 |
-| 해결 완료 | 71 |
-| 부분 해결 | 2 |
+| 전체 등록 오류 | 76 |
+| 해결 완료 | 73 |
+| 부분 해결 | 3 |
 | 미해결 | 0 |
-| 미해결·진행 중 합계 | 2 |
-| 해결률(71/73) | 97.26% |
-| 다음 신규 오류 번호 | ERR-074 |
+| 미해결·진행 중 합계 | 3 |
+| 해결률(73/76) | 96.05% |
+| 다음 신규 오류 번호 | ERR-077 |
 
 | 기존 번호 | 기존 오류 제목 | 발생일/기간 | 최종 상태 |
 |---|---|---|---|
@@ -102,6 +102,9 @@
 | ERR-071 | React 코드 변경 중 PowerShell 배열 치환 및 JSX 구문 오류 | 2026-12-23 | 해결 완료 |
 | ERR-072 | Ollama 답변의 한국어 계약 불일치 | 2026-12-23 | 해결 완료 |
 | ERR-073 | 대상 ID 생략 질문의 Ollama 임의 파라미터 생성 | 2026-12-23 | 해결 완료 |
+| ERR-074 | 소음 모델 Pipeline Feature 이름 접근 실패 | 2026-12-23 | 해결 완료 |
+| ERR-075 | Gradle JVM 일시 EXCEPTION_ACCESS_VIOLATION | 2026-12-23 | 부분 해결 |
+| ERR-076 | 분석 POST 허용 후 기존 HTTP 405 기대값 불일치 | 2026-12-23 | 해결 완료 |
 
 - 해결 완료: 정상 재검증 또는 대체 검증 방법을 통해 해당 오류에 따른 작업 실패를 해결한 기록. 별도 후속 검증이 남아 있어도 해당 오류 자체의 해결 여부와 구분한다.
 - 부분 해결: 실패 원인과 작업 결과는 확인하였으나 오류 자체의 수정·재실행 성공은 확인되지 않은 기록.
@@ -6351,3 +6354,27 @@ ERR-033	RESOLVED
 - 운영 Java/Python의 입력 계약 및 검증을 보강했고 외부 REST·DB 구조·의존성 변경 없음. 재발 방지: 구조화 출력 속성을 질문에서 확인한 허용 범위로 제한하고 서버에서 독립적으로 값·권한을 검증한다. 해결 완료. COMMIT-022 후보.
 
 - 2026-12-23 10:17 KST 사용자 실제 Oracle 통합 재검증: FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 4m 45s, TEST_EXIT_CODE=0. 최신 XML tests=1, failures/errors/skipped=0, suite 277.010초. 실제 9개 Action, 단일·복수·빈 대상 및 타 회원·미존재 ID 차단 assertion PASS, 16개 테이블 count와 생성 ID 복구 PASS. ERR-073 해결 상태 최종 확인, 집계/번호 유지.
+
+## ERR-074. 소음 모델 Pipeline Feature 이름 접근 실패
+
+- 2026-12-23 7단계 실제 FastAPI POST /internal/ml/NOISE_ENVIRONMENT_CLASSIFICATION → HTTP 503 MODEL_NOT_READY, Python 실제 HTTP assertion 실패. 파일/CSV SHA-256 및 library version 일치 확인, Joblib 로딩 자체 성공. passthrough Pipeline의 feature_names_in_은 None, 내부 RandomForest estimator의 feature_names_in_은 ['noise_level_db']임을 실제 출력으로 확인했다.
+- routes.load_model에서 전처리 없는 모델은 estimator, OneHot/ColumnTransformer 모델은 Pipeline Feature 이름을 검사하도록 수정했다. 기존 모델 재학습/교체 없음. 실제 최종 FastAPI 모델 호출 4개 모두 200, Python 12/12 PASS. 해결 완료.
+
+## ERR-075. Gradle JVM 일시 EXCEPTION_ACCESS_VIOLATION
+
+- 2026-12-23 7단계 Gradle 비DB 회귀 실행 중 Unable to start the daemon process / Could not parse daemon handshake response / EXCEPTION_ACCESS_VIOLATION (0xc0000005), JDK 21+35, jvm.dll+0x6a47fe. 실제 종료 1. JVM 내부의 확정 근본 원인은 미확인.
+- 동일 기존 Java/Gradle 환경에서 재실행하여 Gradle 데몬 기동 및 테스트 실행 정상 복구. 이어 별도 HTTP 기대값 수정 후 41/41 PASS, 실제 브라우저 fixture 및 빌드 PASS 확인. 의존성/JVM 설정 변경 없음. 실행 상태 복구, 근본 원인 미확정으로 부분 해결. 오류 로그는 Git 제외.
+
+## ERR-076. 분석 POST 허용 후 기존 HTTP 405 기대값 불일치
+
+- 2026-12-23 7단계 RemainingCrudControllerTests.analysisHttpJsonObjectsFilterAndNoExecutionOrPatchRoute 157행. Status expected:<405> but was:<400>, 40개 중 1개 실패, BUILD FAILED in 19s. 승인된 분석 POST 경로 활성화로 이전 CRUD 단계의 미구현 405 assertion이 현재 계약과 불일치했다.
+- 기존 조회/삭제/PATCH 차단 assertion 유지, 잘못된 POST 400 및 정상 요청 201/기존 동일 결과 200 assertion으로 변경. 관련 회귀 41/41 PASS, BUILD SUCCESSFUL in 41s. 해결 완료.
+
+### 7단계 기존 오류 재발
+
+- ERR-055: 기존 Oracle 실패 경로 테스트에 분석 서비스 생성자 변경을 반영하며 Mockito mock static import 누락, compileTestJava cannot find symbol method mock 오류 4건(BUILD FAILED in 20s). import 추가 후 compileJava/compileTestJava PASS(33초). 기존 import 누락 유형 재발, 해결 완료 유지.
+- ERR-068: 브라우저 초기 연결 중 inactivity 초기화 메시지, 재연결 후 실제 React 소음 분석 결과 표시와 로그아웃 성공, AuthBrowserFixtureTests 1/1 PASS, XML 35.895초, Gradle 1m 11s. 기존 해결 완료 상태 유지.
+
+### 7단계 실제 Oracle 최종 후속 검증 (2026-12-23 11:22 KST)
+
+- 사용자 실제 SupervisedMlOracleHttpIntegrationTests 1/1 PASS, XML 138.178초, Gradle BUILD SUCCESSFUL in 2m 27s, TEST_EXIT_CODE=0. ERR-074 모델 로딩/추론 및 ERR-076 POST 201·동일 200 실제 assertion PASS로 기존 해결 상태 유지. ERR-075 JVM 오류는 재발 없이 Gradle 실행 성공했으나 근본 원인은 계속 미확정으로 부분 해결 유지. 신규 실제 오류 없음. 의도적으로 주입한 추천 저장 예외의 500/rollback 확인은 정상 예외 테스트이며 신규 오류 번호 발급 대상이 아니다. 기존 Hibernate/Mockito 경고만 확인, 집계 전체 76·해결 73·부분 해결 3·96.05%, 다음 ERR-077 유지.

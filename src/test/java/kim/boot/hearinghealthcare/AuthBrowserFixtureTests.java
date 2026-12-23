@@ -47,6 +47,7 @@ class AuthBrowserFixtureTests {
     @Autowired JsonMapper mapper;
     @Autowired HearingAidService aiAids;
     @Autowired HearingAidSettingService aiSettings;
+    @Autowired MlAnalysisSaveService mlSaves;
 
     @Test
     void proxyHttpClientPreservesCookiesRotatesSessionAndEnforcesCsrf() throws Exception {
@@ -109,6 +110,16 @@ class AuthBrowserFixtureTests {
     }
 
     @Test
+    void actualBrowserSubmitsEducationalNoiseAndDisplaysRealModelResult() throws Exception {
+        verify(mlSaves, timeout(150000)).save(eq(11L), any(), any(), anyString(), any());
+        @SuppressWarnings("unchecked")
+        Map<Long, ?> active = (Map<Long, ?>) ReflectionTestUtils.getField(sessions, "sessions");
+        long deadline = System.nanoTime() + java.time.Duration.ofSeconds(90).toNanos();
+        while (!active.isEmpty() && System.nanoTime() < deadline) Thread.sleep(200);
+        assertTrue(active.isEmpty());
+    }
+
+    @Test
     void actualBrowserUsesSpringSecurityForUserAndAdminLoginAndLogout() throws Exception {
         var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(java.time.Duration.ofSeconds(5)).build();
@@ -131,7 +142,7 @@ class AuthBrowserFixtureTests {
     @Profile("auth-browser-fixture")
     @EnableAutoConfiguration(excludeName = "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration")
     @Import({SecurityConfig.class, WebSecurityConfig.class, CustomUserDetailsService.class, AuthSessionService.class,
-            AuthController.class, ProductController.class, MemberController.class, AiAgentController.class,
+            AuthController.class, ProductController.class, MemberController.class, AiAgentController.class, MlAnalysisController.class,
             GlobalExceptionHandler.class, JacksonConfig.class})
     static class Fixture {
         @Bean MemberRepository members(PasswordEncoder encoder) {
@@ -169,12 +180,40 @@ class AuthBrowserFixtureTests {
             return service;
         }
 
+        @Bean ExecutionGate executionGate() { return new ExecutionGate(); }
+
         @Bean AiAgentService aiAgentService(JsonMapper mapper, MemberService members,
-                                            HearingAidService aiAids, HearingAidSettingService aiSettings) {
-            return new AiAgentService(new ExecutionGate(), new FastApiClient(mapper), mapper, members, aiAids,
+                                            HearingAidService aiAids, HearingAidSettingService aiSettings, ExecutionGate gate) {
+            return new AiAgentService(gate, new FastApiClient(mapper), mapper, members, aiAids,
                     aiSettings, mock(HearingAidUsageLogService.class),
                     mock(HearingAidStatusLogService.class), mock(HearingTestService.class),
                     mock(UserFeedbackService.class), mock(MlAnalysisService.class), mock(RecommendationService.class));
+        }
+
+        @Bean MlAnalysisSaveService mlSaves(JsonMapper mapper) {
+            MlAnalysisSaveService service = mock(MlAnalysisSaveService.class);
+            when(service.save(eq(11L), any(), any(), anyString(), any())).thenAnswer(invocation -> {
+                MlAnalysisInputService.Snapshot snapshot = invocation.getArgument(2);
+                var row = new MlAnalysisResult();
+                ReflectionTestUtils.setField(row, "analysisId", 301L);
+                row.setMemberId(11L); row.setAnalysisType(snapshot.type()); row.setLearningType("SUPERVISED");
+                row.setModelVersion(snapshot.modelVersion()); row.setDataSource(snapshot.dataSource());
+                row.setInputData(mapper.writeValueAsString(snapshot.inputData()));
+                row.setResultData(mapper.writeValueAsString(invocation.getArgument(4)));
+                row.setAnalyzedAt(LocalDateTime.now()); row.setCreatedAt(LocalDateTime.now());
+                return new MlAnalysisSaveService.Saved(row, true);
+            });
+            return service;
+        }
+
+        @Bean MlAnalysisService mlAnalysisService(JsonMapper mapper, MemberRepository members, HearingAidService aiAids,
+                                                   HearingAidSettingService aiSettings, MlAnalysisSaveService mlSaves,
+                                                   ExecutionGate gate) {
+            var inputs = new MlAnalysisInputService(aiAids, mock(HearingTestService.class), aiSettings,
+                    mock(HearingAidStatusLogService.class), mock(HearingAidUsageLogRepository.class), mapper);
+            return new MlAnalysisService(members, mock(HearingAidRepository.class), mock(HearingAidSettingRepository.class),
+                    mock(MlAnalysisResultRepository.class), mock(RecommendationRepository.class), mapper, inputs, mlSaves,
+                    new MlResponseValidator(mapper), new FastApiClient(mapper), gate);
         }
 
         @Bean ProductService productService(MemberRepository members) {

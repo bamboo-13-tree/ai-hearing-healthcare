@@ -1,5 +1,9 @@
 # 코드 분석
 
+## 7단계 코드 분석 대상
+
+- MlAnalysisRequest.fromJson → MlAnalysisController.create → MlAnalysisService.analyze → MlAnalysisInputService.prepare/Snapshot.key → FastApiClient.callMl → MlResponseValidator.validate → MlAnalysisSaveService.save/findCommitted. Python supervised/contracts, train.train, routes.load_model/predict/analyze, AI begin_work/finish_work. React MlPage, App/Layout/api.js, SupervisedMlTests 및 SupervisedMlOracleHttpIntegrationTests의 guard/cleanup, 실제 4종 분석 snapshot·추천, 중복 재사용, AI 경쟁 및 실제 rollback assertion. 학습은 개발 이후 진행한다.
+
 ### 대상 선택 보강 분석 대상
 
 - AiAgentService.explicitTarget/mergeTarget/applyExplicitTarget 및 chat의 후보 분기와 getMine/get 소유권 확인, Python action_schema/ActionRequest, AiAgentServiceTests 및 실제 Oracle 통합의 guard/cleanup, 8개 spy Bean과 9개 Service 호출, 16개 테이블 count 비교 assertion. 정규식, 동적 JSON Schema const, 명시 ID와 후보 결정 구분은 개발 종료 후 학습 필요.

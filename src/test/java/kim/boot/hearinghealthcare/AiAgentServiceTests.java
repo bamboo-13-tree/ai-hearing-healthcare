@@ -14,6 +14,7 @@ import kim.boot.hearinghealthcare.common.ExecutionGate;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
 import kim.boot.hearinghealthcare.dto.HearingAidResponse;
 import kim.boot.hearinghealthcare.dto.HearingTestResponse;
+import kim.boot.hearinghealthcare.dto.MlAnalysisResponse;
 import kim.boot.hearinghealthcare.service.*;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.PropertyNamingStrategies;
@@ -227,6 +228,23 @@ class AiAgentServiceTests {
 
     private HearingAidResponse aid(String id) {
         return new HearingAidResponse(id, "1", "2", "fixture", "model", null, "LEFT", null, "ACTIVE", null, null);
+    }
+
+    @Test
+    void analysisProjectionIncludesEducationalModelAndAddsWarning() {
+        select("[{\"action\":\"GET_ML_ANALYSIS_RESULTS\",\"parameters\":{}}]");
+        var result = mapper.createObjectNode().put("environment_code", "QUIET").put("educational_model", true);
+        when(analyses.list(1L, null)).thenReturn(List.of(new MlAnalysisResponse("10", null,
+                "NOISE_ENVIRONMENT_CLASSIFICATION", "SUPERVISED", "noise-environment-v1.0.0", null, null,
+                mapper.createObjectNode(), result, "SYNTHETIC", null, null)));
+        when(client.call(eq("answer"), anyString(), anyMap())).thenAnswer(call -> {
+            Map<?, ?> body = call.getArgument(2);
+            var row = mapper.valueToTree(body.get("data")).get(0);
+            assertEquals("SYNTHETIC", row.get("data_source").stringValue());
+            assertTrue(row.get("result_data").get("educational_model").asBoolean());
+            return mapper.readTree("{\"request_id\":\"" + call.getArgument(1) + "\",\"answer\":\"분석 결과입니다.\"}");
+        });
+        assertTrue(agent.chat(1L, "내 분석 결과").contains("교육용 모델"));
     }
 
     private HearingTestResponse test(String id) {

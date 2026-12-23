@@ -4,6 +4,7 @@ import { authApi } from './api/authApi.js'
 import { Guard, Layout } from './components/Layout.jsx'
 import ResourcePage from './pages/ResourcePage.jsx'
 import AiPage from './pages/AiPage.jsx'
+import MlPage, { MlHomePage } from './pages/MlPage.jsx'
 import StatusVerificationPage from './pages/StatusVerificationPage.jsx'
 import { LoginPage, MyPage, PasswordPage, SignupPage, WithdrawPage } from './pages/AccountPages.jsx'
 import './styles.css'
@@ -61,7 +62,8 @@ function App() {
         {publicRoutes.map(([path, key]) => <Route key={path} path={path} element={<ResourcePage resourceKey={key} session={session} />} />)}
         {userRoutes.map(([path, key]) => <Route key={path} path={path} element={protect(<ResourcePage resourceKey={key} session={session} />, 'USER')} />)}
         <Route path="ai" element={protect(<AiPage />, 'USER')} />
-        <Route path="ml" element={protect(<section className="surface"><h1>분석</h1><p>분석 실행은 머신러닝 단계에서 연결합니다.</p><div className="d-flex gap-3"><Link to="/ml/results">분석 이력</Link><Link to="/recommendations">추천 결과</Link></div></section>, 'USER')} />
+        <Route path="ml" element={protect(<MlHomePage />, 'USER')} />
+        {['noise-environment', 'hearing-change', 'setting-recommendation', 'device-anomaly'].map(kind => <Route key={kind} path={'ml/' + kind} element={protect(<MlPage key={kind} kind={kind} />, 'USER')} />)}
         <Route path="admin" element={protect(<AdminPage />, 'ADMIN')} />
         {publicRoutes.map(([path, key]) => <Route key={'admin/' + path} path={'admin/' + path} element={protect(<ResourcePage resourceKey={key} session={session} />, 'ADMIN')} />)}
         <Route path="admin/inquiries" element={protect(<ResourcePage resourceKey="inquiries" session={session} />, 'ADMIN')} />

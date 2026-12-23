@@ -1,5 +1,7 @@
 package kim.boot.hearinghealthcare;
 
+import static org.mockito.Mockito.mock;
+
 import static org.junit.jupiter.api.Assertions.*;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -399,7 +401,7 @@ class RemainingCrudOracleIntegrationTests {
                 assertFalse(recommendations.existsById(ids[3])); assertTrue(analyses.existsById(ids[2]));
                 throw forced;
             }).when(failing).delete(org.mockito.ArgumentMatchers.any(MlAnalysisResult.class));
-            var failureService=new MlAnalysisService(members,aids,settings,failing,recommendations,mapper);
+            var failureService=new MlAnalysisService(members,aids,settings,failing,recommendations,mapper, mock(MlAnalysisInputService.class), mock(MlAnalysisSaveService.class), mock(MlResponseValidator.class), mock(FastApiClient.class), new kim.boot.hearinghealthcare.common.ExecutionGate());
             assertSame(forced,assertThrows(IllegalStateException.class,()->independent().executeWithoutResult(s->
                     failureService.delete(ids[0],ids[2]))));
             independent().executeWithoutResult(s->{

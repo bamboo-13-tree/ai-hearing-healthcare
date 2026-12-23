@@ -1,5 +1,12 @@
 # 기술적 의사결정
 
+## 7단계 지도학습
+
+- 외부 POST 201/동일 200과 내부 /internal/ml/{analysis_type} (request_id, expected_model_version, feature_schema_version, data_source, input_data) 사용. DB 변경 없음. Spring이 읽기 스냅샷/고정 순서 SHA-256 키 생성·모델 호출·유효 범위 확인, 별도 저장 트랜잭션의 Member→기기(관련 상품) 잠금 및 원본 재조회, 추천 1개 저장. UNIQUE 충돌 rollback 후 별도 읽기 트랜잭션에서 기존 결과 조회.
+- 100 synthetic subject 그룹 단위 결정적 seed 42 분리, OneHotEncoder/ColumnTransformer/Pipeline 및 RandomForestClassifier n_estimators=100/n_jobs=1/random_state=42(별도의 최적 파라미터 명세 없음으로 초기 기본값), LinearRegression 기본값. 실제 의료 Label이 아닌 합성 규칙이며 실제 회원 CSV를 복제하지 않았다. 모델 metadata는 경로·버전·Feature 순서·라이브러리·CSV/바이너리 SHA 확인 후 로딩. 모델 버전 디렉터리 덮어쓰기 거부.
+- 상품 코드는 교육용 DEMO_A/DEMO_B(제조사 DEMO, 모델 A/B)만 학습하여 지원한다. 실제 상품 임의 매핑/재학습 없음. 수동 소음 기록의 측정 근거 컬럼 부재로 422 처리, 직접 교육용 소음값만 분석. 오류 기록 관측 경계 및 실제 기간 기록 확인, 중복 건수는 상태 기록 수이며 전체 발생 수/연속 관측을 보장하지 않는다.
+- 기존 Python AI 실행 상태와 Spring ExecutionGate를 공유하며 다른 모델 로딩 전 기존 캐시 해제. 학습은 FastAPI 비실행·Ollama 미로딩 상태에서 순차 수행. 외부 요청 429와 내부 ML_BUSY 503 구분. 실제 timeout 취소 전파는 미검증. 최종 Oracle 통합에서 201/동일 200, 재추론 미호출 및 추천 저장 예외 시 실제 DB rollback·AI/ML 경합 429를 확인했다. 실제 UNIQUE 충돌 독립 검증은 이전 계약을 유지하며 이번 실행에서는 미수행.
+
 ## 6단계 AI Agent
 
 - Spring이 기존 Service를 호출하고 Python은 LLM의 구조화 선택·답변만 담당한다. Ollama generate의 JSON Schema format, stream=false, CPU num_gpu=0, temperature=0, num_ctx=4096, 256/512 예측, keep_alive=5m를 사용한다. [Ollama Generate API](https://docs.ollama.com/api/generate), [Ollama FAQ](https://docs.ollama.com/faq).

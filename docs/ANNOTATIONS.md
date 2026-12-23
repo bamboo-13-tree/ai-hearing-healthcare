@@ -1,5 +1,9 @@
 # 어노테이션 학습
 
+## 7단계 어노테이션 활용
+
+- 기존 @Transactional(readOnly=true) 입력 조립 및 커밋 결과 조회, @Transactional 저장, @Service/@Component, @PostMapping, 기존 @MockitoSpyBean으로 실제 분석/추천/외부 호출 관찰 및 rollback 시험을 구성했다. FastAPI @router.post/@router.get 재사용. 신규 Java 어노테이션 없음. 실제 Oracle 시험에서 @MockitoSpyBean 실제 FastApiClient/분석·추천 Service 호출 및 추천 저장 예외 주입을 검증했다. 신규 어노테이션 추가 없음. 상세 학습은 개발 후 진행한다.
+
 ## 6단계 신규 활용
 
 - `@MockitoSpyBean` (AiAgentOracleHttpIntegrationTests의 8개 실제 읽기 Service 필드): 실제 Bean 동작을 유지하며 호출을 관찰하여 Action별 실제 서비스 호출을 확인할 수 있게 한다. 테스트에서 verify(service).list(...) 등으로 검증한다. 최종 실제 Oracle HTTP에서 8개 spy Bean으로 9개 Action 실제 Service 호출을 검증했다. 프로젝트 개발 완료 후 학습 필요.

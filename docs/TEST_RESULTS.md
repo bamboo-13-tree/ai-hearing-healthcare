@@ -1,5 +1,23 @@
 # 테스트 및 검증
 
+## 7단계 지도학습 실제 Oracle HTTP 최종 검증 (2026-12-23)
+
+- 사용자 실행 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.SupervisedMlOracleHttpIntegrationTests"`, FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 2m 27s, TEST_EXIT_CODE=0. 최신 XML 및 HTML 11:22:23 KST, tests=1, failures/errors/skipped=0, suite 138.178초, `actualFourModelsViteOracleAndAiWithAtomicSaveAndDuplicateReuse()` 130.331초 PASS.
+- 실제 분석 POST 201 4개 및 독립 Repository/HTTP 조회, 64자리 분석키·소유자·교육용 flag PASS. 소음은 교육용 직접 입력 SYNTHETIC으로 저장, 실제 측정 근거 없는 사용 기록 422. 청력 변화는 이전/현재 역치 30/35 및 간격 90일, 설정 추천은 대상 기기·현재 설정 참조, 이상 감지는 상태 기록 오류 중복 제거 count=1(미래 기록 제외). 청력·설정·이상 감지 원본은 실제 생성 Oracle fixture 조회.
+- 추천 1건만 저장, 추천키 및 대상 분석/기기/설정 참조와 기존 볼륨 2 유지 PASS. 동일 4종 요청 각각 200/동일 ID, FastAPI 재추론 미호출, 분석 4건/추천 1건 count 유지 PASS. 추천 saveAndFlush에 DataIntegrityViolationException 주입 시 500, 분석·추천 원자 rollback 및 전후 16개 count 동일 PASS. 실제 Oracle UNIQUE 제약 충돌 자체를 일으키는 독립 경쟁 테스트는 이번에 수행하지 않았다.
+- 미인증 401, 관리자 및 CSRF 누락 403, 잘못된 입력 400, 타 회원 원본/분석/추천 404, 분석 자료 부족 422 PASS. 실제 AI Agent 분석/추천 조회 HTTP 200·한국어 답변 및 기존 Service spy 호출, AI 추론 중 추가 ML HTTP 429 PASS.
+- guard DML 전 실제 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1 및 16개 baseline count, Vite HTML/공개 HTTP 검증 PASS. cleanup fixture 회원·상품 prefix 미존재, 생성 ID 23개 미존재, 전체 16개 테이블 count 목록 동일 PASS. 실제 count 개별 숫자는 기록하지 않았고 전체 기존 데이터 해시는 NOT TESTED. HikariCP 정상 종료. 테스트 전용 스키마 유지.
+- 기존 Java 고유 43/43, Python 12/12, 실제 FastAPI 모델 4/4, 실제 React 브라우저 fixture 1/1(모의 저장소), React/Gradle 빌드 PASS 유지. 실제 Oracle HTTP는 Java HTTP 클라이언트 경유 Vite/백엔드 연동이며 Oracle 직접 React 브라우저 화면 E2E는 NOT TESTED. 개별 HTTP 시간/통합 peak RAM·VRAM/실제 강제 단절 및 취소 복구도 미측정. 7단계 완료, COMMIT-023 필요.
+
+## 7단계 지도학습 검증 (2026-12-23)
+
+- 실제 모델 학습 4/4, 생성 CSV 400행/모델, 그룹 70/15/15 분리, Joblib 재로딩 4/4 실제 예측. 학습/검증/테스트 성능 및 실행 시간은 PERFORMANCE.md 참조.
+- 실제 FastAPI HTTP 4/4 PASS (정확한 모델/Feature 버전의 4종 합성 입력; 각각 예측 결과 출력), AI 실제 추론 RUNNING 중 ML 503 ML_BUSY, AI 완료 200 후 ML 200. Python 테스트 12/12 PASS(신규 4/4, 기존 AI 8/8), cache 단일 모델 교체/재사용, Feature 자료형·범위·미학습 범주, 모델 버전/해시 거절, 공유 실행권 양방향 모의 경쟁.
+- Java 결합 회귀 41/41 PASS: SupervisedMlTests 5, RemainingCrudServiceTests 9, RemainingCrudControllerTests 6, AiAgentServiceTests 13, AuthSecurityMvcTests 8 (XML 실패/오류/건너뜀 0), Gradle 41초. 명시 ID/잘못된 Feature·소음 근거 부족, 검사 간격·기준일, 교육용 단계, 오류 시각·코드 중복 제거, 결과 검증 실패 저장 미호출, 신규 POST 201/중복 200·PATCH 차단 및 실제 Security mock 401/403/CSRF PASS.
+- 실제 React/Vite/Spring Security/모델 HTTP(모의 저장소) 교육용 소음 62.4 요청→CONVERSATION/score 1 및 결과 표시·로그아웃 PASS (XML AuthBrowserFixtureTests 1/1, 35.895초, Gradle 1m 11s). React 빌드 490ms PASS. 지도학습 Oracle HTTP 테스트 컴파일 PASS.
+- 최종 AI 교육용 분석 projection/경고 및 모델 중복/스냅샷 변경 거부 보강 이후 AiAgentServiceTests 14/14, SupervisedMlTests 최종 6/6(XML 1.983초, Gradle 33초) PASS, 기존 Security 8/8, Remaining CRUD Controller/Service 15/15와 합산 고유 43개 PASS. 최종 비접속 build 7초 PASS.
+- SupervisedMlOracleHttpIntegrationTests 최초 사용자 실행 대기 단계: 스키마/16개 테이블 전후 count, 4개 모델 분석 저장 & 추천 1개, 201/중복 200 및 재추론 미호출, 직접 조회/소유권/CSRF, 데이터 부족, 파생 Feature 값, 추천 저장 실패 후 전체 rollback, AI 조회/권한·경쟁 및 생성 fixture ID 정리 assertion 작성. 당시 Oracle 실행 대기였으며 위 7단계 최종 실제 실행에서 결과와 복구를 확인했다. 전체 해시 NOT TESTED 유지.
+
 ## 6단계 실제 Oracle HTTP 최종 검증 (2026-12-23)
 
 - 사용자 실행 `gradlew.bat --no-daemon test --tests "kim.boot.hearinghealthcare.AiAgentOracleHttpIntegrationTests"`, FASTAPI_READY/PASSWORD_ENV_CHECK/VITE_READY=PASS, BUILD SUCCESSFUL in 4m 45s, TEST_EXIT_CODE=0. 최신 XML/HTML 10:17:13 KST, suite tests=1, failures=0, errors=0, skipped=0, time=277.010초. `realNineActionsThroughViteOracleAndOllama()` 269.613초 PASS. 실제 9개 Action을 하나의 통합 테스트에서 검증했다.

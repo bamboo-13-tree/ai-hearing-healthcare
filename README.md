@@ -80,7 +80,7 @@ React 개발 서버는 프로젝트 루트에서 별도 PowerShell로 실행합�
 npm run dev
 ```
 
-브라우저에서 `http://localhost:5174`를 열면 React 화면이 렌더링됩니다. REST 요청은 기존 Vite 프록시를 사용합니다. 5단계에서 실제 Spring Security 인증 체인, 세션 및 CSRF 연결을 구현했습니다. AI Agent는 프로젝트 루트에서 `.\.venv\Scripts\python.exe -m uvicorn python.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log`로 기동하며 기존 Ollama 서버와 gemma3:4b 모델을 사용합니다. 머신러닝 실행은 후속 단계입니다.
+브라우저에서 `http://localhost:5174`를 열면 React 화면이 렌더링됩니다. REST 요청은 기존 Vite 프록시를 사용합니다. 5단계에서 실제 Spring Security 인증 체인, 세션 및 CSRF 연결을 구현했습니다. AI Agent는 프로젝트 루트에서 `.\.venv\Scripts\python.exe -m uvicorn python.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log`로 기동하며 기존 Ollama 서버와 gemma3:4b 모델을 사용합니다. 지도학습 모델은 서비스 및 Ollama가 실행되지 않는 상태에서 프로젝트 루트의 `.\.venv\Scripts\python.exe -m python.machine_learning.supervised.train`으로 순차 학습합니다. 기존 모델 버전을 덮어쓰지 않으며, 학습된 모델 4개는 같은 FastAPI 서버에서 로딩됩니다. 모델 바이너리 및 로컬 메타데이터는 Git 제외 대상입니다.
 
 ## 6. 개발 순서 및 현재 상태
 
@@ -98,7 +98,7 @@ COMMIT-017까지 GitHub 반영을 완료했습니다. 4-6~4-10 보청기 설정�
 
 5단계 로그인, HttpSession, 권한, CSRF, 비밀번호 변경/탈퇴 후 세션 무효화, 관리자 상품 전체 조회를 구현하고 필수 검증을 완료했습니다. 비DB 53/53, React 계약 11/11, 테스트 전용 Oracle HTTP 3/3 및 16개 테이블 fixture 복구 PASS입니다. 실제 브라우저 fixture 인증 연동과 별도의 실제 Vite/Oracle HTTP 검증을 구분합니다. 실제 HTTPS 배포는 미검증이며 테스트 스키마는 이후 AI·ML 통합 검증을 위해 유지합니다. COMMIT-021 반영 완료 상태입니다.
 
-6단계 AI Agent의 9개 Action, USER/CSRF 보호, React 질문 화면 및 FastAPI/Ollama 연결을 구현했습니다. 실제 모델 Action 9개 선택·자동 대상 선택 정책, 비DB Java 20/20·Python 8/8, 실제 브라우저 fixture, 테스트 전용 Oracle HTTP 1/1 및 16개 테이블 fixture 복구 PASS로 6단계를 완료했습니다. 실제 브라우저 fixture와 실제 Vite/Oracle HTTP 검증을 구분합니다. COMMIT-022 반영 대기 상태입니다.
+6단계 AI Agent의 9개 Action, USER/CSRF 보호, React 질문 화면 및 FastAPI/Ollama 연결을 구현했습니다. 실제 모델 Action 9개 선택·자동 대상 선택 정책, 비DB Java 20/20·Python 8/8, 실제 브라우저 fixture, 테스트 전용 Oracle HTTP 1/1 및 16개 테이블 fixture 복구 PASS로 6단계를 완료했습니다. 실제 브라우저 fixture와 실제 Vite/Oracle HTTP 검증을 구분합니다. COMMIT-022 반영 완료 상태입니다. 7단계 지도학습 모델 4개 실제 학습·평가·예측, Spring/FastAPI 및 React 분석 연동을 구현했고 테스트 전용 Oracle 통합 검증 1/1, 분석 4건·추천 1건 저장/중복 방지/rollback 및 16개 테이블 fixture 복구 PASS로 7단계를 완료했습니다. COMMIT-023 반영 대기 상태입니다.
 
 상세 개발 현황과 미완료 검증은 [PROGRESS.md](PROGRESS.md), 개발 및 AI 작업 규칙은 [AGENTS.md](AGENTS.md)를 참고합니다.
 

@@ -31,7 +31,7 @@ export async function request(method, path, data, params) {
             headers = { 'X-CSRF-TOKEN': csrf.data.csrf_token }
         }
         const response = await client.request({
-            method, url: path, data, params, headers, ...(path === '/ai/chat' ? { timeout: 280000 } : {})
+            method, url: path, data, params, headers, ...(path === '/ai/chat' ? { timeout: 280000 } : path === '/ml/analyses' && method === 'POST' ? { timeout: 140000 } : {})
         })
         if (response.status === 204) return null
         if (!response.headers['content-type']?.includes('application/json')) {

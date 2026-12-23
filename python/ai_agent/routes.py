@@ -107,18 +107,30 @@ def unique_object(pairs):
     return result
 
 
-def generate(request_id, stage, system, prompt, schema, prediction):
+def begin_work(key, busy_status, busy_code):
     global _active
-    key = (request_id, stage)
-    if len((system + prompt).encode("utf-8")) > 4096 - prediction - 128:
-        raise HTTPException(400, "CONTEXT_LIMIT")
     with _lock:
         if _active is not None or key in _states:
-            raise HTTPException(429, "AI_BUSY")
+            raise HTTPException(busy_status, busy_code)
         _active = key
         _states[key] = "RUNNING"
         while len(_states) > 64:
             _states.popitem(last=False)
+
+
+def finish_work(key, finished):
+    global _active
+    with _lock:
+        _states[key] = "FINISHED" if finished else "UNKNOWN"
+        if finished:
+            _active = None
+
+
+def generate(request_id, stage, system, prompt, schema, prediction):
+    key = (request_id, stage)
+    if len((system + prompt).encode("utf-8")) > 4096 - prediction - 128:
+        raise HTTPException(400, "CONTEXT_LIMIT")
+    begin_work(key, 429, "AI_BUSY")
     finished = False
     started = time.monotonic()
     try:
@@ -158,10 +170,7 @@ def generate(request_id, stage, system, prompt, schema, prediction):
     except (ValueError, KeyError, TypeError):
         raise HTTPException(502, "INVALID_AI_RESPONSE") from None
     finally:
-        with _lock:
-            _states[key] = "FINISHED" if finished else "UNKNOWN"
-            if finished:
-                _active = None
+        finish_work(key, finished)
 
 
 @router.post("/action")

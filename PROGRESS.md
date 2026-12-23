@@ -1,5 +1,47 @@
 # PROGRESS.md — 개발 진행 기록
 
+## 37. 7단계 지도학습 4개 통합 개발 및 최종 완료 (2026-12-23)
+
+- COMMIT-022 확인: 284fa827130f5637fba13a8dc528b7ad0440a12b, feat: AI Agent 9개 Action 구현 및 로컬 LLM 통합 연동, 2026-12-23 10:46:39 KST, HEAD=origin/main, 누적 22개, 시작 clean. AGENTS.md 전체 열람, 74,610 bytes, SHA-256 B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94. 내부 자동 인식 범위 독립 확인 불가.
+- Python 3.12.10, scikit-learn 1.9.1, pandas 3.1.2, numpy 2.5.5, joblib 1.6.0 및 FastAPI/Uvicorn 기존 설치 확인. 추가 설치/버전 변경 없음. 개발계획서 11장 Feature 19개(1/5/9/4), Label, 버전, 공개 분석 API, SHA-256 키 및 저장 계약 적용.
+- 합성 CSV 4개, 각 400행/100 가명 교육용 subject, 280/60/60행 및 70/15/15 subject 분리, 학습 데이터로 전처리 fit. 모델 4개 순차 실제 학습·검증·테스트·Joblib 저장 및 재로딩 예측 PASS. 모델/데이터 SHA-256, Feature 순서/타입, 버전·평가 메타데이터 저장. 실제 회원 데이터 학습용 복제 없음. 수치와 버전은 PERFORMANCE.md 참조.
+- 기존 Service/Repository 기반 입력 스냅샷 생성, 외부 POST /api/ml/analyses, 실제 USER 인증/CSRF/소유권, 외부 호출 외부 쓰기 트랜잭션 금지, Member→관련 잠금 후 원본/중복 재검증, 분석·설정 추천 동일 트랜잭션과 동일 키 기존 결과 반환(201/200), AI 교육용 표시 및 React 4개 화면 구현. 8단계 기능 미착수. 측정 의미 근거가 없는 기존 수동 소음 기록은 422, 교육용 직접 소음값은 SYNTHETIC. 교육용 DEMO_A/DEMO_B 범주 외는 422, 0~100 설정을 교육 단계로 임의 환산하지 않는다.
+- 실제 FastAPI 모델 4/4 HTTP 200, 실제 AI 추론 중 ML 503 ML_BUSY 및 종료 후 200, Python 모델/AI 12/12 PASS, Java 결합 회귀 41/41 PASS(최종 영향 범위 추가 확인은 TEST_RESULTS.md), 실제 브라우저 교육용 소음 분석 및 mock 저장 1/1 PASS, React 빌드 PASS. Oracle 신규 통합 테스트 컴파일 PASS.
+- 최종 변경 영향 검증: AI 교육용 출력 보강 AiAgentServiceTests 14/14, SupervisedMlTests 최종 6/6 (XML 1.983초, Gradle 33초), 이전 Security 8/8 및 Remaining CRUD 15/15와 합산 고유 Java 43개 PASS. 최종 Gradle build -x test PASS(7초).
+- Oracle 실제 HTTP/DML/16개 테이블 fixture 복구 및 실제 AI 분석·추천 조회는 사용자 비밀번호 입력 후 실행 대기. 스키마 유지. 학습/추론 시간·실측 순간 RAM 기록, peak RAM/VRAM 및 실제 의료 성능 NOT TESTED/N/A. COMMIT-023 보류.
+- ERR-055·068 기존 재발 기록 갱신 및 ERR-074~076 신규 기록. 전체 76건·해결 73·부분 해결 3·96.05%, 다음 ERR-077. JVM 일시 오류 재실행 성공, 발생 원인 미확정.
+
+### 37.1 실제 Oracle 통합 최종 검증 (2026-12-23 11:22 KST)
+
+- 사용자 실행 FASTAPI_READY/VITE_READY/PASSWORD_ENV_CHECK=PASS, BUILD SUCCESSFUL in 2m 27s, TEST_EXIT_CODE=0. 최신 XML/HTML 11:22:23 KST, SupervisedMlOracleHttpIntegrationTests 1/1 PASS (tests=1, failures/errors/skipped=0, suite 138.178초, actualFourModelsViteOracleAndAiWithAtomicSaveAndDuplicateReuse 130.331초). Tomcat 8088 및 HikariCP 시작/정상 종료 11:22:23.208 로그 확인.
+- 실제 4종 분석 POST 201, 저장 ID 재조회/분석키/회원 ID/교육용 flag, 소음 직접 교육용 입력 SYNTHETIC·측정 근거 없는 사용 기록 422, 청력 변화 이전/현재 30/35 dB HL 및 90일, 이상 감지 24시간 중복 오류 기록 count=1, 설정 추천 1건 및 대상 기기·설정 참조/추천키·기존 볼륨 유지 PASS. 설정·청력·이상 감지는 실제 생성 Oracle fixture 원본 조회; 소음 모델은 합성 교육용 직접 입력으로 분석 결과 저장 PASS.
+- 동일 4개 분석 POST 200 및 동일 ID/재추론 미호출, 분석 4건·추천 1건 유지 PASS. 실제 추천 저장 경로에 DataIntegrityViolationException 주입 후 HTTP 500·16개 count 및 분석 4건 그대로 확인하여 분석+추천 rollback PASS. 실제 독립 Oracle UNIQUE 제약 충돌 자체는 이번 테스트에서 유발하지 않았다.
+- 미인증 401, ADMIN/CSRF 누락 403, 잘못된 소음 입력 400, 타 회원 원본·분석·추천 조회 404, 부족한 청력 기록 422 PASS. 실제 AI 분석/추천 조회 200 및 Service 호출, AI 실행 중 동시 ML HTTP 429 PASS. 선행 실제 FastAPI ML_BUSY 503 및 Python 단일 모델 캐시 검증 유지.
+- 실제 USER/CURRENT_SCHEMA=HEARINGHEALTHCARE_TEST, CON_NAME=FREEPDB1, ddl-auto=validate, SQL 초기화 비활성. @BeforeEach DML 전 16개 테이블 count baseline 확보, @AfterEach fixture USER 탈퇴·ADMIN 삭제·상품 prefix 잔존 검사·생성 ID 23개 미존재 및 16개 테이블 전후 count 일치 PASS. 각 행 수 숫자/전체 데이터 해시는 입력·출력으로 기록되지 않았고 전체 해시는 NOT TESTED. 테스트 전용 스키마 유지.
+- Java 고유 43개·Python 12개·실제 브라우저 fixture 1/1, 모델 4개 학습/평가/실제 FastAPI 예측 및 React/Gradle 빌드 PASS 유지. 학습/추론 시간과 순간 RAM 측정값은 PERFORMANCE.md 참조. Oracle 통합 개별 요청 시간, 학습/통합 peak RAM·VRAM, 실제 의료 성능, 실제 장애 강제 단절·취소 복구 NOT TESTED/N/A. 실제 React 브라우저 fixture와 실제 Vite/Oracle HTTP 검증 구분.
+- ERR-074·076 후속 실제 통합 성공, ERR-075 Gradle 정상 실행이나 JVM 근본 원인 미확정으로 부분 해결 유지. 신규 실패·ERROR 로그 없음. 전체 76건·해결 73·부분 해결 3·96.05%, 다음 ERR-077 유지. 기존 Hibernate fetch size/Mockito 동적 agent 경고 확인, 테스트 종료 후 8000/5174/8088 수신 0, 현재 비밀번호 환경변수 없음, Vite lock 파일 0.
+- 7단계 완료, COMMIT-023 필요. 추천 메시지 `feat: 지도학습 모델 4개 구현 및 분석·추천 시스템 연동`. 신규 14개·수정 31개·삭제 0·staged 0, HEAD=origin/main 및 COMMIT-022 SHA 유지. 모델 바이너리와 로컬 metadata Git 제외 확인. 사용자 Git 반영 후 8단계 비지도학습 3개 통합 개발. 이번 최종 확인 중 코드/테스트 변경 및 재실행 없음.
+
+- 최종 Git 확인: working tree/index 공백 검사 0, 신규 파일 후행 공백 0, 민감정보 정규식 후보 0. 기존 4개 모델 및 CSV의 metadata SHA-256 재계산 일치 4/4. 모델 바이너리 4개·로컬 metadata 4개 모두 ignore, tracked model 0개.
+
+#### COMMIT-023 대상 45개 (신규 14, 수정 31)
+
+| 구분 | 경로 기준 | 포함 파일 |
+|---|---|---|
+| 신규 CSV 4 | data/training/ | hearing_aid_fault_detection.csv, hearing_aid_setting_recommendation.csv, hearing_change_prediction.csv, noise_environment.csv |
+| 신규 Python 4 | python/ | machine_learning/supervised/contracts.py, machine_learning/supervised/routes.py, machine_learning/supervised/train.py, tests/test_supervised.py |
+| 신규 Java 3 | src/main/java/kim/boot/hearinghealthcare/ | dto/MlAnalysisRequest.java, service/MlAnalysisInputService.java, service/MlResponseValidator.java |
+| 신규 React 1 | src/main/react/ | pages/MlPage.jsx |
+| 신규 Java 테스트 2 | src/test/java/kim/boot/hearinghealthcare/ | SupervisedMlOracleHttpIntegrationTests.java, SupervisedMlTests.java |
+| 수정 Python 2 | python/ | ai_agent/routes.py, main.py |
+| 수정 Java 6 | src/main/java/kim/boot/hearinghealthcare/ | common/GlobalExceptionHandler.java, controller/MlAnalysisController.java, service/AiAgentService.java, service/FastApiClient.java, service/MlAnalysisSaveService.java, service/MlAnalysisService.java |
+| 수정 React 3 | src/main/react/ | App.jsx, api/api.js, components/Layout.jsx |
+| 수정 Java 테스트 6 | src/test/java/kim/boot/hearinghealthcare/ | AiAgentServiceTests.java, AuthBrowserFixtureTests.java, AuthSecurityMvcTests.java, RemainingCrudControllerTests.java, RemainingCrudOracleIntegrationTests.java, RemainingCrudServiceTests.java |
+| 수정 MD 2 | 프로젝트 루트 | PROGRESS.md, README.md |
+| 수정 MD 12 | docs/ | ANNOTATIONS.md, CODE_ANALYSIS.md, CONTRIBUTIONS.md, DEVELOPMENT_LOG.md, FEATURE_SPECIFICATIONS.md, IMPROVEMENTS.md, PERFORMANCE.md, SECURITY_AND_INTEGRITY.md, STUDY_NOTES.md, TECHNICAL_DECISIONS.md, TEST_RESULTS.md, TROUBLESHOOTING.md |
+
+- 제외: data/models/ 아래 Joblib 및 metadata.json 로컬 8개, build/, .gradle/, .venv/, node_modules/, dist/, __pycache__/, 로그, 실제 회원 정보·비밀번호·DB 백업. AGENTS.md 및 기존 DB/의존성 무변경.
+
 ## 36. 6단계 AI Agent 9개 Action 통합 개발 및 최종 완료 (2026-12-23)
 
 - COMMIT-021 확인: `838308a3ca0187eaefe93de14b1ee3aa149690dd`, feat: 로그인·세션 인증·권한 및 CSRF 보호 구현, 2026-12-23 02:59:16 KST, HEAD=origin/main, 누적 21개, 작업 시작 clean. AGENTS.md 실제 74,610 bytes, SHA-256 B4D1D9C8619AA7435238A5B629AE22C4FB76589FE3CADA996B98361BD0025D94, 전체 열람 및 project_doc_max_bytes=131072 설정 확인. 런타임 내부 자동 인식 범위와 실제 설정 적용은 독립 확인 불가.

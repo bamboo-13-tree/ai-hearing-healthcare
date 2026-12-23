@@ -4,7 +4,7 @@ import { authApi } from '../api/authApi.js'
 import { ErrorMessage } from './FormFields.jsx'
 
 const publicLinks = [['/products', '보청기 상품'], ['/notices', '공지사항'], ['/faqs', '자주 묻는 질문'], ['/company-info', '회사 소개']]
-const memberLinks = [['/ai', 'AI 기록 조회'], ['/mypage', '내 정보'], ['/hearing-aids', '내 보청기'], ['/hearing-tests', '청력검사'], ['/feedbacks', '사용자 피드백'], ['/inquiries', '문의'], ['/ml/results', '분석 이력'], ['/recommendations', '추천 결과']]
+const memberLinks = [['/ai', 'AI 기록 조회'], ['/mypage', '내 정보'], ['/hearing-aids', '내 보청기'], ['/hearing-tests', '청력검사'], ['/feedbacks', '사용자 피드백'], ['/inquiries', '문의'], ['/ml', '분석'], ['/ml/results', '분석 이력'], ['/recommendations', '추천 결과']]
 const adminLinks = [['/admin', '관리자 메뉴'], ['/admin/products', '상품 관리'], ['/admin/notices', '공지사항 관리'], ['/admin/faqs', 'FAQ 관리'], ['/admin/company-info', '회사 정보 관리'], ['/admin/inquiries', '문의 답변'], ['/admin/status-verification', '고장 확인']]
 
 export function Layout({ session, onLogout }) {

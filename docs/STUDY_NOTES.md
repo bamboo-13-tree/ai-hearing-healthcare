@@ -1,5 +1,9 @@
 # 학습 내용
 
+## 7단계 학습 대상
+
+- 사용자 그룹 학습/검증/테스트 분리, One-Hot Encoding과 Pipeline, RandomForestClassifier/LinearRegression, Accuracy/Macro F1/Precision/Recall/Confusion Matrix/MAE/RMSE, 파생 Feature 선택·누출 방지, 모델 score와 의료적 사실의 구분, Joblib 메타데이터/무결성/캐시, SHA-256, 원본 스냅샷 및 별도 저장 트랜잭션. 실제 Oracle 테스트에서 확인한 중복 200/재추론 방지, 추천 저장 예외 주입과 DB rollback, 16개 테이블 count 복구 근거도 분석한다. 실제 코드 위치는 CODE_ANALYSIS.md 참고. 사용자 학습 완료로 처리하지 않는다.
+
 ### 대상 선택 보강 학습 대상
 
 - Java Pattern/Matcher를 이용한 질문의 명시 ID 형식 확인, JSON Schema const·additionalProperties 및 동적 필드 구성, 서버 후보 조회의 0/1/복수 분기, 소유권 재검증, 실제 Oracle 통합의 Mockito spy/fixture ID 정리와 count 비교의 검증 범위. 사용자 학습 완료로 처리하지 않는다.

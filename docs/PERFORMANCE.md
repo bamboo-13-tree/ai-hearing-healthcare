@@ -1,5 +1,30 @@
 # 성능 측정 및 개선
 
+## 7단계 실제 Oracle HTTP 통합 실행 관측 (2026-12-23)
+
+- 실제 사용자 전체 Gradle 실행 2m 27s, XML suite 138.178초, 통합 테스트 메서드 130.331초, Spring 시작 로그 7.358초. 실제 4개 모델 및 오류·저장·중복·AI 연동·fixture 정리 전체 소요 시간이다.
+- 모델별 단독 학습/평가/추론 및 Python working set 실측은 아래 기존 결과 유지. 통합 구간 개별 HTTP 응답 시간과 peak RAM·VRAM, 실제 임상 성능은 미측정 또는 해당 없음. 합성 평가를 의료적 성능으로 해석하지 않는다.
+
+## 7단계 지도학습 실제 교육용 모델 평가 (2026-12-23)
+
+| 모델 버전 | 테스트 지표 | 학습 초 | 재로딩 예측 초 | Joblib bytes |
+|---|---|---:|---:|---:|
+| noise-environment-v1.0.0 | Accuracy 0.7000 / Macro F1 0.7093 | 0.1956 | 0.0081 | 1,142,562 |
+| hearing-change-v1.0.0 | MAE 3.7570 / RMSE 4.9200 dB HL | 0.0230 | 0.0038 | 3,137 |
+| setting-recommendation-v1.0.0 | Accuracy 0.9500 / Macro F1 0.9494 | 0.1337 | 0.0100 | 890,034 |
+| fault-detection-v1.0.0 | Precision 0.9655 / Recall 0.9333 / F1 0.9492 / [[29,1],[2,28]] | 0.1202 | 0.0106 | 297,650 |
+
+- 각 합성 CSV 400행/100 subject, 분리 280/60/60행(70/15/15 subject), 테스트 데이터는 모델 fit에 미사용. 검증 지표: noise 0.6833/0.6828, change MAE 3.3236/RMSE 4.7921, setting 0.9333/0.9332, fault precision/recall/F1=1.0/1.0/1.0, [[30,0],[0,30]]. 모든 지표는 합성 규칙을 평가한 것으로 실제 의료적 성능/임상적 신뢰도를 의미하지 않는다.
+| 모델 버전 | Joblib SHA-256 | 학습 CSV SHA-256 |
+|---|---|---|
+| fault-detection-v1.0.0 | c0e8cae7ee64875c62bf30a9eaf6e8fb372e78fde8c253ab1814ba45de2e2d65 | 0328f34a344a1c511e51843b5d5973e811714d049543d13251e2aae991ba7c87 |
+| hearing-change-v1.0.0 | 06092e2308f7785cbcc80380b12d44a3afcabad3666e7c5644872b5a78e36811 | 1c597a10927d84a087ebc673f351c21beafc3026f10aacca8191d0e5ddf5f822 |
+| noise-environment-v1.0.0 | 569e56812be4bb124f7e8b2a14a442278fcca227dadd9399590ad411b5d4a2bb | ef695e308586273f0025cb441daacddde26540b8997a44185ff9098e7b7118da |
+| setting-recommendation-v1.0.0 | bb600309b10ba99c84255c1040780cf3c3678a20066a0044949ce8c87a4a6450 | 0d7b4b98cd908c1881f034267cb03f672037469535614b481de8bb73804905fe |
+
+- CPU, n_jobs=1, RandomForest 100 trees·seed 42, LinearRegression 기본값, schema 2.0.0, dataset 20261223.001. 교육용 CSV와 모델 버전 디렉터리 metadata.json에 Feature/Label/모델·데이터 SHA-256 및 실제 평가 기록.
+- 실제 FastAPI HTTP 순서 noise 1.7353초(최초 모델/라이브러리 로딩 포함), change 0.0328초, setting 0.0606초, fault 0.0400초. 모델 4개 순차 교체 후 Python working set 167.29MiB, OS 전체 16,724,252KiB/여유 4,906,780KiB 순간 관측. 브라우저 fixture 추론 시 Python 165.77MiB. 학습 peak RAM, VRAM 및 실제 Oracle 통합 응답 시간은 미측정.
+
 ## 6단계 실제 Oracle HTTP 통합 실행 시간 (2026-12-23)
 
 - 사용자 전체 Gradle 실행 4m 45s, 최신 XML suite time 277.010초, 통합 테스트 메서드 269.613초, Spring 시작 시간 6.943초(로그).

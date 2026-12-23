@@ -251,7 +251,7 @@ class RemainingCrudServiceTests {
     @Test void analysisReadFilterJsonOwnershipAndDeleteOrder() {
         var aids=mock(HearingAidRepository.class); var settings=mock(HearingAidSettingRepository.class);
         var analyses=mock(MlAnalysisResultRepository.class); var recs=mock(RecommendationRepository.class);
-        var service=new MlAnalysisService(members,aids,settings,analyses,recs,JsonMapper.builder().build());
+        var service=new MlAnalysisService(members,aids,settings,analyses,recs,JsonMapper.builder().build(), mock(MlAnalysisInputService.class), mock(MlAnalysisSaveService.class), mock(MlResponseValidator.class), mock(FastApiClient.class), new kim.boot.hearinghealthcare.common.ExecutionGate());
         var first=analysis(10L,1L,4L,"HEARING_AID_SETTING_RECOMMENDATION");
         var noAid=analysis(11L,1L,null,"HEARING_CHANGE_PREDICTION");
         var wrong=analysis(12L,3L,4L,"HEARING_AID_SETTING_RECOMMENDATION");
@@ -291,7 +291,7 @@ class RemainingCrudServiceTests {
     @Test void analysisRejectsMalformedJsonAndInconsistentRecommendationBeforeDelete() {
         var aids=mock(HearingAidRepository.class); var settings=mock(HearingAidSettingRepository.class);
         var analyses=mock(MlAnalysisResultRepository.class); var recs=mock(RecommendationRepository.class);
-        var service=new MlAnalysisService(members,aids,settings,analyses,recs,JsonMapper.builder().build());
+        var service=new MlAnalysisService(members,aids,settings,analyses,recs,JsonMapper.builder().build(), mock(MlAnalysisInputService.class), mock(MlAnalysisSaveService.class), mock(MlResponseValidator.class), mock(FastApiClient.class), new kim.boot.hearinghealthcare.common.ExecutionGate());
         var row=analysis(10L,1L,4L,"HEARING_AID_SETTING_RECOMMENDATION");
         when(analyses.findById(10L)).thenReturn(Optional.of(row));
         when(analyses.findLockedByAnalysisId(10L)).thenReturn(Optional.of(row));

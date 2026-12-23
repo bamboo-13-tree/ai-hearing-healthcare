@@ -1,5 +1,11 @@
 # 개인 기여도 및 AI 활용
 
+## 7단계 지도학습 기여
+
+- 사용자: 확정 Feature/Label/데이터 분리/알고리즘 및 개발 범위 승인, COMMIT-022 반영, 테스트 Oracle 비밀번호 입력 및 Git 작업 담당.
+- ChatGPT: 작업 범위 및 결과 검토 역할.
+- Codex: 합성 CSV와 실제 학습/평가/저장/예측, Python/Java/React 구현, 테스트·실제 FastAPI 및 브라우저 fixture 검증/오류 해결·문서화, 실제 Oracle 테스트 작성 및 컴파일. 사용자가 테스트 비밀번호를 안전하게 입력하고 실제 Oracle 통합 테스트를 직접 실행(1/1 PASS)했으며 Codex가 최신 XML/HTML과 assertion, 실제 데이터 복구 근거를 확인하고 최종 MD를 갱신했다. 사용자 학습 미완료.
+
 ### 대상 선택 보강 기여
 
 - 사용자: ID 명시·생략의 0/1/복수 후보 정책 승인. Codex: 서버 ID·소유권 재검증, 동적 선택 스키마, 화면 안내, Java/Python/Oracle 테스트 보강 및 로컬 빌드·검증, 오류와 문서 기록. ChatGPT: 작업 범위·결과 검토. 사용자가 비밀번호를 안전하게 전달해 실제 Oracle HTTP 통합 테스트를 직접 실행(1/1 PASS)했고 Codex가 최신 XML/HTML·assertion 및 데이터 복구 근거를 대조하여 최종 문서를 갱신했다.

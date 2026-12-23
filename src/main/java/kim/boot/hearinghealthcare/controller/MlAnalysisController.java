@@ -6,13 +6,23 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import kim.boot.hearinghealthcare.common.JsonInputValidator;
 import kim.boot.hearinghealthcare.dto.MlAnalysisResponse;
+import kim.boot.hearinghealthcare.dto.MlAnalysisRequest;
 import kim.boot.hearinghealthcare.service.MlAnalysisService;
+import org.springframework.http.HttpStatus;
+import tools.jackson.databind.JsonNode;
 
 @RestController
 @RequestMapping(path="/api/ml/analyses", produces=MediaType.APPLICATION_JSON_VALUE)
 public class MlAnalysisController {
     private final MlAnalysisService service;
     public MlAnalysisController(MlAnalysisService service) { this.service = service; }
+
+    @PostMapping(consumes=MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<MlAnalysisResponse> create(@RequestAttribute(name="verifiedMemberId", required=false) Long memberId,
+            @RequestBody JsonNode input) {
+        var outcome = service.analyze(memberId, MlAnalysisRequest.fromJson(input));
+        return ResponseEntity.status(outcome.created() ? HttpStatus.CREATED : HttpStatus.OK).body(outcome.response());
+    }
 
     @GetMapping
     public List<MlAnalysisResponse> list(@RequestAttribute(name="verifiedMemberId", required=false) Long memberId,

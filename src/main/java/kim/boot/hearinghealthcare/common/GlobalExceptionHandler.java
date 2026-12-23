@@ -44,6 +44,15 @@ public class GlobalExceptionHandler {
             Map.entry("INVALID_ML_RESPONSE", HttpStatus.BAD_GATEWAY),
             Map.entry("AI_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE),
             Map.entry("ML_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE),
+            Map.entry("ML_SERVICE_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE),
+            Map.entry("MODEL_NOT_READY", HttpStatus.SERVICE_UNAVAILABLE),
+            Map.entry("MODEL_VERSION_MISMATCH", HttpStatus.SERVICE_UNAVAILABLE),
+            Map.entry("ML_BUSY", HttpStatus.SERVICE_UNAVAILABLE),
+            Map.entry("INSUFFICIENT_DATA", HttpStatus.UNPROCESSABLE_ENTITY),
+            Map.entry("INVALID_FEATURE", HttpStatus.UNPROCESSABLE_ENTITY),
+            Map.entry("UNSUPPORTED_CATEGORY", HttpStatus.UNPROCESSABLE_ENTITY),
+            Map.entry("PREDICTION_OUT_OF_RANGE", HttpStatus.UNPROCESSABLE_ENTITY),
+            Map.entry("ANALYSIS_SAVE_FAILED", HttpStatus.INTERNAL_SERVER_ERROR),
             Map.entry("AI_TIMEOUT", HttpStatus.GATEWAY_TIMEOUT),
             Map.entry("ML_TIMEOUT", HttpStatus.GATEWAY_TIMEOUT));
 
@@ -68,6 +77,15 @@ public class GlobalExceptionHandler {
             Map.entry("INVALID_ML_RESPONSE", "분석 응답을 처리할 수 없습니다."),
             Map.entry("AI_UNAVAILABLE", "AI 서비스를 사용할 수 없습니다."),
             Map.entry("ML_UNAVAILABLE", "분석 서비스를 사용할 수 없습니다."),
+            Map.entry("ML_SERVICE_UNAVAILABLE", "분석 서비스를 사용할 수 없습니다."),
+            Map.entry("MODEL_NOT_READY", "분석 모델이 준비되지 않았습니다."),
+            Map.entry("MODEL_VERSION_MISMATCH", "분석 모델 버전이 일치하지 않습니다."),
+            Map.entry("ML_BUSY", "분석 시스템이 사용 중입니다."),
+            Map.entry("INSUFFICIENT_DATA", "분석에 필요한 기록 또는 측정 근거가 부족합니다."),
+            Map.entry("INVALID_FEATURE", "분석 입력값이 유효하지 않습니다."),
+            Map.entry("UNSUPPORTED_CATEGORY", "교육용 모델이 학습하지 않은 범주입니다."),
+            Map.entry("PREDICTION_OUT_OF_RANGE", "예측 결과가 허용 범위를 벗어났습니다."),
+            Map.entry("ANALYSIS_SAVE_FAILED", "분석 결과를 저장할 수 없습니다."),
             Map.entry("AI_TIMEOUT", "AI 응답 시간이 초과되었습니다."),
             Map.entry("ML_TIMEOUT", "분석 응답 시간이 초과되었습니다."));
 

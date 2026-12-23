@@ -1,13 +1,20 @@
 package kim.boot.hearinghealthcare.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.server.ResponseStatusException;
 import kim.boot.hearinghealthcare.dto.MlAnalysisResponse;
+import kim.boot.hearinghealthcare.dto.MlAnalysisRequest;
+import kim.boot.hearinghealthcare.common.ExecutionGate;
 import kim.boot.hearinghealthcare.entity.HearingAid;
 import kim.boot.hearinghealthcare.entity.Member;
 import kim.boot.hearinghealthcare.entity.MlAnalysisResult;
@@ -27,15 +34,70 @@ public class MlAnalysisService {
     private final MlAnalysisResultRepository analyses;
     private final RecommendationRepository recommendations;
     private final JsonMapper mapper;
+    private final MlAnalysisInputService inputs;
+    private final MlAnalysisSaveService saves;
+    private final MlResponseValidator validator;
+    private final FastApiClient client;
+    private final ExecutionGate gate;
 
     public MlAnalysisService(MemberRepository members, HearingAidRepository aids, HearingAidSettingRepository settings,
-            MlAnalysisResultRepository analyses, RecommendationRepository recommendations, JsonMapper mapper) {
+            MlAnalysisResultRepository analyses, RecommendationRepository recommendations, JsonMapper mapper,
+            MlAnalysisInputService inputs, MlAnalysisSaveService saves, MlResponseValidator validator,
+            FastApiClient client, ExecutionGate gate) {
         this.members = members;
         this.aids = aids;
         this.settings = settings;
         this.analyses = analyses;
         this.recommendations = recommendations;
         this.mapper = mapper;
+        this.inputs = inputs;
+        this.saves = saves;
+        this.validator = validator;
+        this.client = client;
+        this.gate = gate;
+    }
+
+    public AnalysisOutcome analyze(Long memberId, MlAnalysisRequest request) {
+        requireUser(memberId, false);
+        gate.acquire();
+        boolean release = true;
+        try {
+            var snapshot = inputs.prepare(memberId, request);
+            String key = snapshot.key(memberId, mapper);
+            var existing = analyses.findByAnalysisKey(key);
+            if (existing.isPresent()) return new AnalysisOutcome(existingResponse(existing.get(), memberId), false);
+            String requestId = UUID.randomUUID().toString();
+            JsonNode returned = client.callMl(snapshot.type(), requestId, Map.of("request_id", requestId,
+                    "expected_model_version", snapshot.modelVersion(), "feature_schema_version", MlAnalysisInputService.SCHEMA_VERSION,
+                    "data_source", snapshot.dataSource(), "input_data", snapshot.features()));
+            var result = validator.validate(requestId, snapshot, returned);
+            try {
+                var saved = saves.save(memberId, request, snapshot, key, result);
+                return new AnalysisOutcome(response(saved.row()), saved.created());
+            } catch (DataIntegrityViolationException exception) {
+                return saves.findCommitted(key).map(row -> new AnalysisOutcome(existingResponse(row, memberId), false))
+                        .orElseThrow(MlAnalysisService::saveFailed);
+            } catch (DataAccessException | TransactionException exception) {
+                throw saveFailed();
+            }
+        } catch (FastApiClient.Failure failure) {
+            release = failure.safeToRelease();
+            throw failure;
+        } finally {
+            if (release) gate.release();
+        }
+    }
+
+    public record AnalysisOutcome(MlAnalysisResponse response, boolean created) {}
+
+    private MlAnalysisResponse existingResponse(MlAnalysisResult row, Long memberId) {
+        requireUser(memberId, false);
+        if (!memberId.equals(row.getMemberId()) || !aidOwned(memberId, row.getHearingAidId())) throw notFound();
+        return response(row);
+    }
+
+    private static ResponseStatusException saveFailed() {
+        return new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "ANALYSIS_SAVE_FAILED");
     }
 
     @Transactional(readOnly = true)

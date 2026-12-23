@@ -26,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 import kim.boot.hearinghealthcare.common.JacksonConfig;
 import kim.boot.hearinghealthcare.controller.*;
 import kim.boot.hearinghealthcare.dto.MemberResponse;
+import kim.boot.hearinghealthcare.dto.MlAnalysisResponse;
 import kim.boot.hearinghealthcare.entity.Member;
 import kim.boot.hearinghealthcare.repository.MemberRepository;
 import kim.boot.hearinghealthcare.security.*;
@@ -33,7 +34,7 @@ import kim.boot.hearinghealthcare.service.*;
 import tools.jackson.databind.json.JsonMapper;
 
 @WebMvcTest(controllers = {AuthController.class, MemberController.class, ProductController.class, HearingAidController.class,
-        AiAgentController.class})
+        AiAgentController.class, MlAnalysisController.class})
 @Import({SecurityConfig.class, WebSecurityConfig.class, CustomUserDetailsService.class, AuthSessionService.class, JacksonConfig.class})
 class AuthSecurityMvcTests {
     private static final String PASSWORD = "  Fixture password 15! 🔒  ";
@@ -45,6 +46,7 @@ class AuthSecurityMvcTests {
     @MockitoBean ProductService products;
     @MockitoBean HearingAidService aids;
     @MockitoBean AiAgentService agent;
+    @MockitoBean MlAnalysisService ml;
     private String user;
     private String admin;
 
@@ -172,6 +174,32 @@ class AuthSecurityMvcTests {
                 .header("member_id", "12").contentType(MediaType.APPLICATION_JSON).content(question))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.answer").value("fixture answer"));
         verify(agent).chat(11L, "fixture");
+    }
+
+    @Test
+    void mlEndpointRequiresUserSessionCsrfAndValidatedInput() throws Exception {
+        MockHttpSession guest = preSession();
+        MockHttpSession member = authenticated(user);
+        MockHttpSession administrator = authenticated(admin);
+        String input = "{\"analysis_type\":\"NOISE_ENVIRONMENT_CLASSIFICATION\",\"noise_level_db\":62.4}";
+        mvc.perform(post("/api/ml/analyses").session(guest).header("X-CSRF-TOKEN", token(guest))
+                .contentType(MediaType.APPLICATION_JSON).content(input)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/ml/analyses").session(administrator).header("X-CSRF-TOKEN", token(administrator))
+                .contentType(MediaType.APPLICATION_JSON).content(input)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/ml/analyses").session(member).contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/ml/analyses").session(member).header("X-CSRF-TOKEN", token(member))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"analysis_type\":\"NOISE_ENVIRONMENT_CLASSIFICATION\",\"noise_level_db\":62.4,\"member_id\":\"12\"}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(ml);
+        var response = new MlAnalysisResponse("123", null, "NOISE_ENVIRONMENT_CLASSIFICATION", "SUPERVISED",
+                "noise-environment-v1.0.0", null, null, mapper.createObjectNode(),
+                mapper.createObjectNode().put("educational_model", true), "SYNTHETIC", null, null);
+        when(ml.analyze(eq(11L), any())).thenReturn(new MlAnalysisService.AnalysisOutcome(response, true));
+        mvc.perform(post("/api/ml/analyses").session(member).header("X-CSRF-TOKEN", token(member))
+                .header("member_id", "12").contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.analysis_id").value("123"));
+        verify(ml).analyze(eq(11L), any());
     }
 
     private void stubMember(long id, String login, String role) {
